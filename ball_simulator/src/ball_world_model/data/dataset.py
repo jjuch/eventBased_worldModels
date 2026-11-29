@@ -153,6 +153,9 @@ class RenderedTrajectoryDataset(Dataset[dict[str, object]]):
             "future_rgb": future_rgb,
         }
 
+        if self.config.focal_length_px is not None:
+            sample["focal_length_px"] = torch.tensor(self.config.focal_length_px)
+
         for name, array in data.items():
             sample[f"context_{name}"] = self._tensor(array[context_indices])
             sample[f"future_{name}"] = self._tensor(array[future_indices])

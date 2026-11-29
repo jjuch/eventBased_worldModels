@@ -117,6 +117,8 @@ class AnchorWindowTargets:
 
     object, camera     the two bodies; camera frame poses are identity at the last frame
     object_in_camera   T_C_O for every context frame (the directly observable pose)
+    object_image_centre  the object origin projected into every context frame, [B, T, 2] in
+                       image coordinates (see image_coordinates); None without a focal length
     gravity            [B, 3] m/s^2
     object_future, camera_future
                        future poses for rollouts and for drawing future frames
@@ -126,10 +128,27 @@ class AnchorWindowTargets:
     object: BodyTargets
     camera: BodyTargets
     object_in_camera: Pose
+    object_image_centre: Tensor | None
     gravity: Tensor
     object_future: FuturePoses
     camera_future: FuturePoses
     anchor_in_world: Pose
+
+
+def image_coordinates(
+    points_camera: Tensor, focal_length_px: Tensor, height: int, width: int
+) -> Tensor:
+    """Pinhole projection of points [B, N, 3] (m, OpenCV camera axes) -> [B, N, 2] (x, y).
+
+    The convention of the frame encoder: x right, y down, the centres of the first and last pixel
+    at -1 and +1. The renderer's principal point is the image centre, and pixel i covers
+    [i, i + 1) in continuous pixel coordinates (rendering/camera_axes.CameraIntrinsics).
+    """
+    size = points_camera.new_tensor([width, height])
+    pixels = size / 2 + focal_length_px[:, None, None] * points_camera[..., :2] / points_camera[
+        ..., 2:3
+    ]
+    return -1.0 + 2.0 * (pixels - 0.5) / (size - 1)
 
 
 def _interval_rate(values: Tensor, dt: Tensor) -> Tensor:
@@ -242,10 +261,17 @@ def anchor_window_targets(
         )
 
     gravity = _rotate(anchor_from_world[1], batch["gravity_world"].double())
+    object_image_centre = None
+    if "focal_length_px" in batch:
+        height, width = batch["context_rgb"].shape[-2:]
+        object_image_centre = image_coordinates(
+            object_in_camera[0], batch["focal_length_px"].double(), height, width
+        ).float()
     return AnchorWindowTargets(
         object=_float(object_),
         camera=_float(camera),
         object_in_camera=Pose(object_in_camera[0].float(), object_in_camera[1].float()),
+        object_image_centre=object_image_centre,
         gravity=gravity.float(),
         object_future=future(""),
         camera_future=future("camera_"),

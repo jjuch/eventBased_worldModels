@@ -18,6 +18,9 @@ Every term is dimensionless and O(1) when errors are of typical size:
     gravity:
         direction error 2 (1 - cos angle) / gravity_scale^2, plus the magnitude error divided by
         the RMS std of the object's linear acceleration (gravity is an acceleration)
+    locator ("glimpse" read-out only):
+        KL divergence (nats) from a Gaussian heatmap of LOCATOR_SIGMA_CELLS feature cells around
+        the projected object origin to the locator's softmax; zero when they match
     pose_twist (pose-twist consistency):
         exp(dt omega_hat[k]) R_hat[k] against R_hat[k+1] and (p_hat[k+1] - p_hat[k]) / dt against
         v_hat[k], per body; the object uses its derived anchor-frame poses, so gradients reach the
@@ -32,7 +35,7 @@ The total is
     pose * (object + camera pose) + twist * (object + camera twist)
     + acceleration * (object + camera acceleration) + rollout * (object + camera rollout)
     + kinematic * (object + camera kinematic) + gravity * (direction + magnitude)
-    + pose_twist * (object + camera pose-twist)
+    + pose_twist * (object + camera pose-twist) + locator * locator
 """
 
 from __future__ import annotations
@@ -49,11 +52,16 @@ from ball_world_model.geometry.se3 import (
     rotation_angle,
     so3_exp,
 )
+from ball_world_model.models.glimpse import gaussian_window
 from ball_world_model.models.state import BodyPrediction, ObserverPrediction
 
 from .targets import AnchorWindowTargets, BodyTargets, FuturePoses
 
 BODIES = ("object", "camera")
+# Width of the locator's target heatmap in feature cells (16 px). A heatmap target, not a
+# regression of the soft-argmax centre: from a near-uniform softmax over h x w cells the centre
+# moves only once one cell dominates, and a short run with centre regression did not learn.
+LOCATOR_SIGMA_CELLS = 1.0
 
 
 @dataclass(frozen=True)
@@ -68,6 +76,7 @@ class LossSettings:
     gravity: float = 1.0
     gravity_scale_deg: float = 5.0
     pose_twist: float = 0.0
+    locator: float = 1.0
 
     @property
     def orientation_scale_rad(self) -> float:
@@ -162,6 +171,22 @@ def _motion_terms(
     return terms
 
 
+def locator_loss(weights: Tensor, target_centres: Tensor | None) -> Tensor:
+    """KL(target heatmap || locator softmax), weights [B, T, h, w], target centres [B, T, 2] in
+    image coordinates."""
+    if target_centres is None:
+        raise ValueError(
+            "The glimpse read-out needs the projected object centre: the data config has no "
+            "focal_length_px (rebuild the effective configs with ball_project)."
+        )
+    height, width = weights.shape[-2:]
+    target = gaussian_window(target_centres.flatten(0, 1), height, width, LOCATOR_SIGMA_CELLS)
+    predicted = weights.flatten(0, 1)
+    tiny = 1.0e-12
+    divergence = target * (torch.log(target + tiny) - torch.log(predicted + tiny))
+    return divergence.sum(dim=(-2, -1)).mean()
+
+
 def gravity_losses(
     prediction: Tensor, target: Tensor, magnitude_scale: Tensor, scale_rad: float
 ) -> tuple[Tensor, Tensor]:
@@ -207,6 +232,11 @@ def observer_losses(
         **_motion_terms("object", prediction.object, targets.object, scales),
         **_motion_terms("camera", prediction.camera, targets.camera, scales),
     }
+    components["object_locator"] = (
+        locator_loss(prediction.object_locator_weights, targets.object_image_centre)
+        if prediction.object_locator_weights is not None
+        else zero
+    )
     magnitude_scale = scales["object_linear_acceleration"].square().mean().sqrt()
     components["gravity_direction"], components["gravity_magnitude"] = gravity_losses(
         prediction.gravity, targets.gravity, magnitude_scale, settings.gravity_scale_rad
@@ -262,13 +292,14 @@ def observer_losses(
         + settings.kinematic * both("kinematic_linear", "kinematic_angular")
         + settings.gravity * (components["gravity_direction"] + components["gravity_magnitude"])
         + settings.pose_twist * both("pose_twist_rotation", "pose_twist_translation")
+        + settings.locator * components["object_locator"]
     )
     return total, components
 
 
 @torch.no_grad()
 def physical_metrics(
-    prediction: ObserverPrediction, targets: AnchorWindowTargets
+    prediction: ObserverPrediction, targets: AnchorWindowTargets, image_width: int
 ) -> dict[str, Tensor]:
     """Errors in physical units for logging (anchor frame; object pose relative to the camera)."""
 
@@ -293,6 +324,11 @@ def physical_metrics(
             )
         ).mean(),
     }
+    if prediction.object_image_centre is not None and targets.object_image_centre is not None:
+        pixels_per_unit = (image_width - 1) / 2.0
+        metrics["object_locator_error_px"] = pixels_per_unit * torch.linalg.vector_norm(
+            prediction.object_image_centre - targets.object_image_centre, dim=-1
+        ).mean()
     for name in BODIES:
         body, target = getattr(prediction, name), getattr(targets, name)
         metrics[f"{name}_linear_velocity_rmse_mps"] = rmse(

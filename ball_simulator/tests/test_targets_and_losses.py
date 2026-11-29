@@ -3,6 +3,7 @@ by a camera that translates with constant acceleration and rotates about a fixed
 
 from __future__ import annotations
 
+import dataclasses
 import math
 
 import numpy as np
@@ -15,7 +16,7 @@ from ball_world_model.models.observer import body_prediction
 from ball_world_model.models.state import Acceleration, ObserverPrediction, Pose, Twist
 from ball_world_model.training.losses import LossSettings, observer_losses, pose_twist_consistency
 from ball_world_model.training.statistics import target_values
-from ball_world_model.training.targets import anchor_window_targets
+from ball_world_model.training.targets import anchor_window_targets, image_coordinates
 
 GRAVITY = torch.tensor([0.0, 0.0, -9.81], dtype=torch.float64)
 CONTEXT, FUTURE, DT = 8, 5, 0.01
@@ -296,3 +297,46 @@ def test_target_values_cover_every_standardised_quantity():
     assert set(values) == set(STANDARDISED_QUANTITIES)
     assert all(value.shape[-1] == 3 for value in values.values())
     assert np.isfinite(torch.cat(list(values.values())).numpy()).all()
+
+
+def test_image_coordinates_match_the_renderer_projection():
+    """Same pinhole as the renderer, mapped to the frame encoder's pixel-centre coordinates."""
+    from ball_simulator.rendering.camera_axes import CameraIntrinsics
+
+    intrinsics = CameraIntrinsics(width=384, height=384, focal_length_mm=42.0, sensor_width_mm=36.0)
+    points = np.array([[[0.1, -0.05, 2.0], [-0.3, 0.2, 1.5]]])
+    pixels = intrinsics.project(points)  # continuous px, (0, 0) at the top-left corner
+    projected = image_coordinates(
+        torch.as_tensor(points), torch.tensor([intrinsics.focal_pixels]), 384, 384
+    ).numpy()
+    # Pixel centre i (continuous i + 0.5) sits at -1 + 2 i / (W - 1).
+    assert np.allclose(projected, -1.0 + 2.0 * (pixels - 0.5) / 383.0)
+    # The principal point is the image centre, coordinate 0.
+    assert torch.allclose(
+        image_coordinates(torch.tensor([[[0.0, 0.0, 1.0]]]), torch.tensor([400.0]), 384, 384),
+        torch.zeros(2),
+    )
+
+
+def test_locator_loss_prefers_the_heatmap_at_the_projected_centre():
+    from ball_world_model.models.glimpse import gaussian_window
+    from ball_world_model.training.losses import LOCATOR_SIGMA_CELLS
+
+    batch = _batch()
+    batch["context_rgb"] = torch.zeros(2, CONTEXT, 3, 64, 64)
+    batch["focal_length_px"] = torch.full((2,), 60.0)
+    targets = anchor_window_targets(batch, future_steps=FUTURE)
+    assert targets.object_image_centre.shape == (2, CONTEXT, 2)
+    settings = LossSettings(rollout_steps=FUTURE)
+
+    def locator_term(centres):
+        weights = gaussian_window(centres.flatten(0, 1), 4, 4, LOCATOR_SIGMA_CELLS)
+        prediction = dataclasses.replace(
+            _perfect_prediction(targets), object_locator_weights=weights.reshape(2, CONTEXT, 4, 4)
+        )
+        return observer_losses(prediction, targets, _unit_scales(targets), settings)[1][
+            "object_locator"
+        ]
+
+    assert locator_term(targets.object_image_centre) < 1e-6
+    assert locator_term(targets.object_image_centre + torch.tensor([0.5, 0.0])) > 0.1

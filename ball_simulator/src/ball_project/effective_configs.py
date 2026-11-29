@@ -4,6 +4,7 @@ from pathlib import Path
 
 import yaml
 
+from ball_simulator.rendering.camera_axes import CameraIntrinsics
 from ball_simulator.trajectories.config import ExperimentConfig
 
 from .discovery import ProjectContext, RunContext, DatasetContext
@@ -29,9 +30,10 @@ def effective_data_config(
     settings_from: Path | None = None,
     destination: Path | None = None,
 ) -> Path:
-    """data.yaml with the dataset's render folder, manifest and gravity injected.
+    """data.yaml with the dataset's render folder, manifest, gravity and focal length injected.
 
-    Gravity comes from the dataset's trajectories.yaml, the single source of the simulated physics.
+    Gravity comes from the dataset's trajectories.yaml, the single source of the simulated physics;
+    the focal length in px from its rendering.yaml, the single source of the camera.
 
     ``destination`` is the file to write; by default ``<dataset>/effective/data.yaml``.
     ``settings_from`` takes image, timing and loader settings from another data.yaml (a run's training snapshot), so a run is evaluated on this dataset exactly as it was trained.
@@ -42,6 +44,9 @@ def effective_data_config(
     value["manifest_path"] = str(dataset.manifest)
     simulation = ExperimentConfig.from_yaml(dataset.trajectories_config).simulation
     value["gravity_world"] = list(simulation.gravity)
+    if dataset.rendering_config.is_file():
+        render = _read(dataset.rendering_config)
+        value["focal_length_px"] = CameraIntrinsics.from_render_config(render).focal_pixels
     return _write(destination or dataset.effective / "data.yaml", value)
 
 

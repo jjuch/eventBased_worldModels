@@ -85,6 +85,9 @@ class ObserverPrediction:
     gravity               gravity vector in the anchor frame, [B, 3] m/s^2
     interval_dt           interval durations in s, [B, I]
     keypoint_coordinates  soft keypoints in image coordinates, [B, T, K, 2] (diagnostics only)
+    object_image_centre   located object centre per frame, image coordinates, [B, T, 2]
+    object_locator_weights  the locator's softmax over the feature map, [B, T, h, w]
+                          (both "glimpse" read-out only, trained by the locator loss; else None)
     """
 
     object_in_camera: Pose
@@ -93,3 +96,5 @@ class ObserverPrediction:
     gravity: Tensor
     interval_dt: Tensor
     keypoint_coordinates: Tensor
+    object_image_centre: Tensor | None = None
+    object_locator_weights: Tensor | None = None

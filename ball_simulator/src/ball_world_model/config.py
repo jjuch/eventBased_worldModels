@@ -69,10 +69,14 @@ class DataConfig(BaseModel):
 
     gravity_world  gravity vector [3] in m/s^2, world frame. One constant per dataset, injected
                    from the dataset's trajectories.yaml by ball_project.
+    focal_length_px  focal length of the rendered camera in px (one value for both axes),
+                   injected from the dataset's rendering.yaml by ball_project. Needed for the
+                   object locator target of the glimpse read-out.
     """
     root: Path
     manifest_path: Path | None = None
     gravity_world: tuple[float, float, float]
+    focal_length_px: float | None = Field(default=None, gt=0.0)
     image: ImageConfig = ImageConfig()
     temporal: TemporalConfig = TemporalConfig()
     sampling: SamplingConfig = SamplingConfig()
@@ -107,6 +111,8 @@ class ObserverModelConfig(StrictModel):
     standardiser_momentum: float = Field(default=0.01, gt=0.0, le=1.0)
     # Defaults reproduce the networks of earlier checkpoints; see models/observer.py.
     normalisation: Literal["group", "channel"] = "group"
+    object_readout: Literal["image", "glimpse"] = "image"
+    glimpse_px: int = Field(default=96, ge=16)
 
 
 class ObserverLossConfig(StrictModel):
@@ -121,6 +127,7 @@ class ObserverLossConfig(StrictModel):
     gravity: float = Field(default=1.0, ge=0.0)
     gravity_scale_deg: float = Field(default=5.0, gt=0.0)
     pose_twist: float = Field(default=0.0, ge=0.0)
+    locator: float = Field(default=1.0, ge=0.0)
 
 
 class OptimiserConfig(StrictModel):

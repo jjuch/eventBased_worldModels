@@ -28,13 +28,17 @@ class SE3ObserverModule(L.LightningModule):
         prediction = self.model(batch["context_rgb"], batch["context_time"])
         targets = anchor_window_targets(batch, self.loss_settings.rollout_steps)
         total, components = observer_losses(
-            prediction, targets, self.model.scales(), self.loss_settings
+            prediction,
+            targets,
+            self.model.scales(),
+            self.loss_settings,
         )
 
         batch_size = len(batch["context_rgb"])
         self.log(f"{stage}/loss", total, prog_bar=True, on_epoch=True, batch_size=batch_size)
         logged = {f"{stage}/loss_{name}": value.detach() for name, value in components.items()}
-        logged.update({f"{stage}/{name}": value for name, value in physical_metrics(prediction, targets).items()})
+        metrics = physical_metrics(prediction, targets, image_width=batch["context_rgb"].shape[-1])
+        logged.update({f"{stage}/{name}": value for name, value in metrics.items()})
         self.log_dict(logged, on_step=False, on_epoch=True, batch_size=batch_size)
         return total
 

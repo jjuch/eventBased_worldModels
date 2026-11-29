@@ -108,12 +108,15 @@ class SpatialKeypointEncoder(nn.Module):
             nn.SiLU(),
         )
 
-    def forward(self, maps: Tensor) -> SpatialFeatures:
+    def forward(
+        self, maps: Tensor, origin: Tensor | None = None, extent: float = 1.0
+    ) -> SpatialFeatures:
+        """maps [B, T, C, h, w]. Keypoint coordinates are ``origin + extent * u`` with u in the
+        map's own [-1, 1] coordinates; origin [B, T, 2] places a crop's map in the full image."""
         with torch.autocast(device_type=maps.device.type, enabled=False):
-            return self._read_out(maps.float())
+            return self._read_out(maps.float(), origin, extent)
 
-
-    def _read_out(self, maps: Tensor) -> SpatialFeatures:
+    def _read_out(self, maps: Tensor, origin: Tensor | None, extent: float) -> SpatialFeatures:
         batch, time, channels, height, width = maps.shape
         flat = maps.flatten(0, 1)
         logits = self.attention(flat).flatten(-2)
@@ -125,6 +128,8 @@ class SpatialKeypointEncoder(nn.Module):
         grid = torch.stack((xx, yy), dim=-1).reshape(-1, 2)
 
         coordinates = torch.einsum("bkn,nc->bkc", weights, grid)
+        if origin is not None:
+            coordinates = origin.float().reshape(-1, 1, 2) + extent * coordinates
         descriptor_map = self.descriptor_map(flat).flatten(-2)
         descriptors = torch.einsum("bkn,bdn->bkd", weights, descriptor_map)
         confidence = weights.amax(dim=-1)

@@ -8,7 +8,8 @@ Wiring:
 
     frames -> CoordinateAwareFrameEncoder -> maps[k]
       maps -> SpatialKeypointEncoder -> pose_head            T_camera_object[k]  (observable)
-      maps -> object IntervalMotionEncoder -> mixer --+
+           or (object_readout "glimpse") maps, frames -> ObjectGlimpse -> pose_head
+      maps -> object IntervalMotionEncoder -> mixer --+       (glimpse: pooled around the object)
       maps -> camera IntervalMotionEncoder -> mixer --+-> camera twist / acceleration heads
                                                       +-> object twist / acceleration heads
                                                           (object heads read both pathways)
@@ -18,8 +19,10 @@ Wiring:
     T_anchor_camera[T-1] = identity                      (by construction, not predicted)
     T_anchor_object[k]   = T_anchor_camera[k] ∘ T_camera_object[k]   (derived, never predicted)
 
-The camera pathways pool over the whole image, so the static scene dominates them; the object
-pose keeps the soft-keypoint read-out. Object motion relative to the scene is its motion relative
+The camera pathways pool over the whole image, so the static scene dominates them. The object
+read-out is either the soft keypoints of the whole image ("image", earlier checkpoints) or
+object-centred ("glimpse", models/glimpse.py): pose from a crop around the located object and
+object motion pooled in a window around it, so distant background cannot shift either. Object motion relative to the scene is its motion relative
 to the camera plus ego-motion, hence the object heads read the camera features too.
 
 Why interval quantities: two consecutive frames reveal the *mean* twist over the interval, which
@@ -34,13 +37,20 @@ rollout, follows under constant acceleration as xi(t_last) = xi_mean(last) + 0.5
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Literal
 
 import torch
 from torch import Tensor, nn
 
 from ball_world_model.geometry.se3 import compose, rotation_6d_to_matrix
 
-from .frame_encoder import CoordinateAwareFrameEncoder, Normalisation, SpatialKeypointEncoder
+from .frame_encoder import (
+    CoordinateAwareFrameEncoder,
+    Normalisation,
+    SpatialFeatures,
+    SpatialKeypointEncoder,
+)
+from .glimpse import Glimpse, ObjectGlimpse
 from .state import Acceleration, BodyPrediction, KinematicState, ObserverPrediction, Pose, Twist
 from .temporal_encoder import IntervalMotionEncoder, IntervalTemporalMixer, group_count
 
@@ -90,6 +100,10 @@ class SE3ObserverConfig:
                      quantities use mean 0 and std 1.
     normalisation    frame encoder: "group" (whole-image statistics; earlier checkpoints) or
                      "channel" (per pixel, so distant background cannot shift object features)
+    object_readout   "image": soft keypoints over the whole image, object motion averaged over
+                     the whole map (earlier checkpoints). "glimpse": object-centred, see
+                     models/glimpse.py; the object motion encoder then normalises per pixel.
+    glimpse_px       crop size in px for "glimpse"; must hold the object's largest image disc
     """
 
     feature_channels: int = 128
@@ -102,6 +116,8 @@ class SE3ObserverConfig:
     default_dt: float = 0.01
     standardiser_momentum: float = 0.01
     normalisation: Normalisation = "group"
+    object_readout: Literal["image", "glimpse"] = "image"
+    glimpse_px: int = 96
     standardisation: dict[str, dict[str, list[float]]] = field(default_factory=dict)
 
 
@@ -139,10 +155,24 @@ class SE3Observer(nn.Module):
         self.config = config
         motion_dim = config.motion_dim
 
-        self.frame_encoder = CoordinateAwareFrameEncoder(config.feature_channels, config.normalisation)
-        self.spatial_encoder = SpatialKeypointEncoder(
-            config.feature_channels, config.keypoints, config.keypoint_dim, config.descriptor_dim
+        self.frame_encoder = CoordinateAwareFrameEncoder(
+            config.feature_channels, config.normalisation
         )
+        if config.object_readout == "glimpse":
+            self.glimpse = ObjectGlimpse(
+                config.feature_channels,
+                config.keypoints,
+                config.keypoint_dim,
+                config.descriptor_dim,
+                config.glimpse_px,
+            )
+        else:
+            self.spatial_encoder = SpatialKeypointEncoder(
+                config.feature_channels,
+                config.keypoints,
+                config.keypoint_dim,
+                config.descriptor_dim,
+            )
         # Object pose relative to the camera: position (3) and continuous 6D rotation (6).
         self.pose_head = nn.Sequential(
             nn.Linear(config.descriptor_dim, config.descriptor_dim),
@@ -151,7 +181,10 @@ class SE3Observer(nn.Module):
         )
 
         self.object_motion_encoder = IntervalMotionEncoder(
-            config.feature_channels, motion_dim, config.standardiser_momentum
+            config.feature_channels,
+            motion_dim,
+            config.standardiser_momentum,
+            "channel" if config.object_readout == "glimpse" else "group",
         )
         self.object_temporal_mixer = IntervalTemporalMixer(motion_dim, config.temporal_layers)
         self.camera_motion_encoder = IntervalMotionEncoder(
@@ -207,6 +240,21 @@ class SE3Observer(nn.Module):
             self._decode(raw[..., 3:], f"{body}_angular_{kind}"),
         )
 
+    def object_glimpse(self, context_rgb: Tensor) -> Glimpse:
+        """The crops and keypoints behind the object pose (diagnostics; "glimpse" only)."""
+        return self.glimpse(context_rgb, self.frame_encoder(context_rgb))
+
+    def _object_read_out(
+        self, context_rgb: Tensor, maps: Tensor
+    ) -> tuple[SpatialFeatures, Tensor | None, Glimpse | None]:
+        """Keypoints for the pose head, pooling weights [B, I, h, w] for the object motion
+        encoder (None: average over the whole map) and the glimpse ("glimpse" only)."""
+        if self.config.object_readout == "image":
+            return self.spatial_encoder(maps), None, None
+        glimpse = self.glimpse(context_rgb, maps)
+        windows = ObjectGlimpse.interval_windows(glimpse.centres, *maps.shape[-2:])
+        return glimpse.keypoints, windows, glimpse
+
     def forward(
         self, context_rgb: Tensor, context_time: Tensor | None = None
     ) -> ObserverPrediction:
@@ -215,7 +263,7 @@ class SE3Observer(nn.Module):
             raise ValueError("At least three frames are needed to observe acceleration.")
 
         maps = self.frame_encoder(context_rgb)
-        spatial = self.spatial_encoder(maps)
+        spatial, object_windows, glimpse = self._object_read_out(context_rgb, maps)
         time = self._times(context_time, context_rgb)
         dt = torch.diff(time, dim=1).clamp_min(1.0e-6)
 
@@ -239,7 +287,9 @@ class SE3Observer(nn.Module):
         )
 
         camera_motion = self.camera_temporal_mixer(self.camera_motion_encoder(maps, dt))
-        object_motion = self.object_temporal_mixer(self.object_motion_encoder(maps, dt))
+        object_motion = self.object_temporal_mixer(
+            self.object_motion_encoder(maps, dt, object_windows)
+        )
         object_features = torch.cat((object_motion, camera_motion), dim=-1)
 
         object_poses = Pose(
@@ -279,6 +329,8 @@ class SE3Observer(nn.Module):
             gravity=gravity,
             interval_dt=dt,
             keypoint_coordinates=spatial.coordinates,
+            object_image_centre=None if glimpse is None else glimpse.centres,
+            object_locator_weights=None if glimpse is None else glimpse.locator_weights,
         )
 
 
