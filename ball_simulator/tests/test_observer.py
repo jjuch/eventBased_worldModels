@@ -74,3 +74,23 @@ def test_every_interval_has_its_own_estimate():
     output = model(torch.randn(1, 8, 3, 64, 64))
     assert output.object.interval_twists.linear.std(dim=1).max() > 0
     assert output.camera.interval_twists.linear.std(dim=1).max() > 0
+
+
+def test_channel_normalisation_keeps_features_local():
+    """With per-pixel normalisation, changing a distant image region leaves features unchanged.
+
+    The backbone's receptive field is 91 px; pixels 200 px away must not matter. GroupNorm,
+    with whole-image statistics, fails this.
+    """
+    from ball_world_model.models.frame_encoder import CoordinateAwareFrameEncoder
+
+    torch.manual_seed(0)
+    images = torch.randn(1, 1, 3, 256, 256)
+    changed = images.clone()
+    changed[..., :, :48] = -3.0  # a dark band at the left edge
+    for normalisation, should_match in (("channel", True), ("group", False)):
+        encoder = CoordinateAwareFrameEncoder(16, normalisation).eval()
+        with torch.no_grad():
+            right = encoder(images)[..., -4:]  # last 4 cells = rightmost 64 px
+            right_changed = encoder(changed)[..., -4:]
+        assert torch.allclose(right, right_changed, atol=1e-5) == should_match

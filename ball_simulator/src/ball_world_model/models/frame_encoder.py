@@ -3,19 +3,48 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
+
 import torch
 from torch import Tensor, nn
 
+# "group": GroupNorm, statistics over the whole image, so distant background shifts the features
+#          at the object. "channel": LayerNorm over the channels of each pixel; a feature depends
+#          only on its receptive field.
+Normalisation = Literal["group", "channel"]
+
+
+class ChannelNorm(nn.Module):
+    """LayerNorm over the channels at every pixel: [N, C, H, W] -> [N, C, H, W]."""
+
+    def __init__(self, channels: int) -> None:
+        super().__init__()
+        self.norm = nn.LayerNorm(channels)
+
+    def forward(self, value: Tensor) -> Tensor:
+        return self.norm(value.permute(0, 2, 3, 1)).permute(0, 3, 1, 2)
+
+
+def normalisation_layer(kind: Normalisation, channels: int, groups: int) -> nn.Module:
+    if kind == "group":
+        return nn.GroupNorm(groups, channels)
+    if kind == "channel":
+        return ChannelNorm(channels)
+    raise ValueError(f"Unknown normalisation {kind!r}.")
+
+
 class ConvBlock(nn.Module):
-    def __init__(self, input_channels: int, output_channels: int) -> None:
+    def __init__(
+        self, input_channels: int, output_channels: int, normalisation: Normalisation = "group"
+    ) -> None:
         super().__init__()
         groups = min(8, output_channels)
         self.net = nn.Sequential(
             nn.Conv2d(input_channels, output_channels, 3, stride=2, padding=1, bias=False),
-            nn.GroupNorm(groups, output_channels),
+            normalisation_layer(normalisation, output_channels, groups),
             nn.SiLU(),
             nn.Conv2d(output_channels, output_channels, 3, padding=1, bias=False),
-            nn.GroupNorm(groups, output_channels),
+            normalisation_layer(normalisation, output_channels, groups),
             nn.SiLU(),
         )
 
@@ -24,13 +53,15 @@ class ConvBlock(nn.Module):
 
 
 class CoordinateAwareFrameEncoder(nn.Module):
-    def __init__(self, feature_channels: int = 128) -> None:
+    """RGB + image coordinates [B, T, 3, H, W] -> feature maps [B, T, C, H/16, W/16]."""
+
+    def __init__(self, feature_channels: int = 128, normalisation: Normalisation = "group") -> None:
         super().__init__()
         self.backbone = nn.Sequential(
-            ConvBlock(5, 32), 
-            ConvBlock(32, 64),
-            ConvBlock(64, feature_channels), 
-            ConvBlock(feature_channels, feature_channels),
+            ConvBlock(5, 32, normalisation),
+            ConvBlock(32, 64, normalisation),
+            ConvBlock(64, feature_channels, normalisation),
+            ConvBlock(feature_channels, feature_channels, normalisation),
         )
 
         self.feature_channels = feature_channels

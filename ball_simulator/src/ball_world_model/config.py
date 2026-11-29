@@ -105,6 +105,8 @@ class ObserverModelConfig(StrictModel):
     scene_dim: int = Field(default=256, ge=16)
     default_dt: float = Field(default=0.01, gt=0.0)
     standardiser_momentum: float = Field(default=0.01, gt=0.0, le=1.0)
+    # Defaults reproduce the networks of earlier checkpoints; see models/observer.py.
+    normalisation: Literal["group", "channel"] = "group"
 
 
 class ObserverLossConfig(StrictModel):
@@ -134,6 +136,8 @@ class TrainerConfig(StrictModel):
     precision: str | int = "32-true"
     gradient_clip_norm: float = Field(default=1.0, ge=0.0)
     deterministic: bool = True
+    # Seeds model initialisation, shuffling and loader workers, so runs compare at equal seeds.
+    seed: int = 0
     log_every_n_steps: int = Field(default=10, ge=1)
     num_sanity_val_steps: int = Field(default=2, ge=0)
 

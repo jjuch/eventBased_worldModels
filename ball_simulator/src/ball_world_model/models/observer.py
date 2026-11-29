@@ -40,7 +40,7 @@ from torch import Tensor, nn
 
 from ball_world_model.geometry.se3 import compose, rotation_6d_to_matrix
 
-from .frame_encoder import CoordinateAwareFrameEncoder, SpatialKeypointEncoder
+from .frame_encoder import CoordinateAwareFrameEncoder, Normalisation, SpatialKeypointEncoder
 from .state import Acceleration, BodyPrediction, KinematicState, ObserverPrediction, Pose, Twist
 from .temporal_encoder import IntervalMotionEncoder, IntervalTemporalMixer, group_count
 
@@ -88,6 +88,8 @@ class SE3ObserverConfig:
 
     standardisation  {quantity: {"mean": [3], "std": [3]}} for STANDARDISED_QUANTITIES; missing
                      quantities use mean 0 and std 1.
+    normalisation    frame encoder: "group" (whole-image statistics; earlier checkpoints) or
+                     "channel" (per pixel, so distant background cannot shift object features)
     """
 
     feature_channels: int = 128
@@ -99,6 +101,7 @@ class SE3ObserverConfig:
     keypoint_dim: int = 32
     default_dt: float = 0.01
     standardiser_momentum: float = 0.01
+    normalisation: Normalisation = "group"
     standardisation: dict[str, dict[str, list[float]]] = field(default_factory=dict)
 
 
@@ -136,7 +139,7 @@ class SE3Observer(nn.Module):
         self.config = config
         motion_dim = config.motion_dim
 
-        self.frame_encoder = CoordinateAwareFrameEncoder(config.feature_channels)
+        self.frame_encoder = CoordinateAwareFrameEncoder(config.feature_channels, config.normalisation)
         self.spatial_encoder = SpatialKeypointEncoder(
             config.feature_channels, config.keypoints, config.keypoint_dim, config.descriptor_dim
         )

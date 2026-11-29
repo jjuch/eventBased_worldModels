@@ -33,6 +33,7 @@ def _report_statistics(statistics: StateStatistics) -> None:
 
 def train_kinematic(config_path: str | Path) -> Path:
     config = KinematicTrainingConfig.from_yaml(config_path)
+    L.seed_everything(config.training.seed, workers=True)
     data_config = DataConfig.from_yaml(config.data_config)
 
     manifest = data_config.manifest_path or data_config.root / "manifest.parquet"
