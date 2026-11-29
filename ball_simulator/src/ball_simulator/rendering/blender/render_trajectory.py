@@ -764,8 +764,37 @@ def clean_output_directory(output_root: Path, job: dict) -> None:
         success_marker.unlink()
 
 
+def apply_room_appearance(context: RendererContext, job: dict) -> None:
+    """Per-trajectory wall colours, checkers, open walls and light energies, drawn outside
+    Blender (rendering/room_appearance.py). The room is built once; this only updates it."""
+    appearance = job.get("room_appearance")
+    if appearance is None:
+        return
+    walls = {obj.name: obj for obj in context.environment_objects}
+    for name, wall in appearance["walls"].items():
+        obj = walls[name]
+        obj.hide_render = bool(wall["open"])
+        nodes = obj.data.materials[0].node_tree.nodes
+        mapping = next(node for node in nodes if node.type == "MAPPING")
+        checker = next(node for node in nodes if node.type == "TEX_CHECKER")
+        size = float(wall["checker_size"])
+        mapping.inputs["Scale"].default_value = [max(1.0, float(d) / size) for d in obj.dimensions]
+        colour = tuple(float(value) for value in wall["colour"])
+        contrast = float(wall["checker_contrast"])
+        checker.inputs["Color1"].default_value = lighten_color(colour, contrast / 2.0)
+        checker.inputs["Color2"].default_value = darken_color(colour, contrast / 2.0)
+    lighting = job["render"]["lighting"]
+    key_energy = float(lighting["key_energy"]) * float(appearance["key_energy_scale"])
+    fill_energy = float(lighting["fill_energy"]) * float(appearance["fill_energy_scale"])
+    bpy.data.objects["Key"].data.energy = key_energy
+    bpy.data.objects["Fill"].data.energy = fill_energy
+    background = context.scene.world.node_tree.nodes["Background"]
+    background.inputs["Strength"].default_value = float(appearance["world_strength"])
+
+
 def render_one_job(context: RendererContext | None, job: dict) -> RendererContext:
     context = ensure_compatibility_context(context, job)
+    apply_room_appearance(context, job)
     output_root = Path(job["output_directory"])
     output_root.mkdir(parents=True, exist_ok=True)
 
@@ -1437,6 +1466,7 @@ def write_sidecar(job: dict, states: dict[str, np.ndarray], output_root: Path):
         "camera_axes": "opencv: x right, y down, z forward",
         "environment": job["environment"],
         "render": job["render"],
+        "room_appearance": job.get("room_appearance"),
         "frame_count": frame_count,
         "quaternion_input_order": "xyzw",
         "blender_quaternion_order": "wxyz",

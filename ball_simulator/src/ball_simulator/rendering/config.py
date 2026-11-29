@@ -29,6 +29,51 @@ class OutputConfig(BaseModel):
     keep_exr: bool = False
 
 
+def _ordered(bounds: tuple[float, float], name: str) -> None:
+    if bounds[0] > bounds[1]:
+        raise ValueError(f"{name}: lower bound exceeds upper bound.")
+
+
+class RoomRandomisationConfig(BaseModel):
+    """Per-trajectory room appearance (see room_appearance.py); needs ``enclosure: true``.
+
+    seed                 seed of the appearance stream, independent of trajectories and cameras
+    saturation, value    HSV ranges of each wall's base colour; the hue is uniform
+    checker_size         m, range of each wall's checker cell size
+    checker_contrast     range of each wall's checker contrast
+    open_wall_probability  chance that a wall (never the floor) is left out, showing the dark
+                         world background
+    key_energy_scale, fill_energy_scale  ranges of factors on the configured light energies
+    world_strength       range of the world background strength
+    """
+
+    seed: int = 0
+    saturation: tuple[float, float] = (0.05, 0.6)
+    value: tuple[float, float] = (0.12, 0.6)
+    checker_size: tuple[float, float] = (0.1, 0.5)
+    checker_contrast: tuple[float, float] = (0.05, 0.4)
+    open_wall_probability: float = Field(default=0.15, ge=0.0, le=1.0)
+    key_energy_scale: tuple[float, float] = (0.6, 1.5)
+    fill_energy_scale: tuple[float, float] = (0.5, 2.0)
+    world_strength: tuple[float, float] = (0.0, 0.25)
+
+    @model_validator(mode="after")
+    def valid_ranges(self) -> "RoomRandomisationConfig":
+        for name in (
+            "saturation", "value", "checker_size", "checker_contrast",
+            "key_energy_scale", "fill_energy_scale", "world_strength",
+        ):
+            bounds = getattr(self, name)
+            _ordered(bounds, name)
+            if bounds[0] < 0.0:
+                raise ValueError(f"{name} must be non-negative.")
+        if self.saturation[1] > 1.0 or self.value[1] > 1.0:
+            raise ValueError("saturation and value lie in [0, 1].")
+        if self.checker_size[0] <= 0.0:
+            raise ValueError("checker_size must be positive.")
+        return self
+
+
 class EnvironmentRenderConfig(BaseModel):
     representation: Literal[
         "opaque",
@@ -53,6 +98,14 @@ class EnvironmentRenderConfig(BaseModel):
     # Close the free-flight scene into a textured room around the base camera, so a moving camera
     # always sees static texture. Needed for camera motion; off for fixed-camera datasets.
     enclosure: bool = False
+    # Randomise the room per trajectory (background variety); None keeps the fixed room colours.
+    randomisation: RoomRandomisationConfig | None = None
+
+    @model_validator(mode="after")
+    def randomisation_needs_room(self) -> "EnvironmentRenderConfig":
+        if self.randomisation is not None and not self.enclosure:
+            raise ValueError("environment.randomisation acts on the room: set enclosure: true.")
+        return self
 
 CameraMotionMode = Literal["static", "drift", "tracking", "co_moving"]
 

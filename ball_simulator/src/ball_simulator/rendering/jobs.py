@@ -22,6 +22,7 @@ from .camera_axes import flip_camera_axes
 from .camera_paths import camera_path_ids, load_camera_path
 from .config import RenderConfig
 from .resampling import resample_states
+from .room_appearance import draw_room_appearance
 
 def _continuous_quaternions(quaternions: np.ndarray) -> np.ndarray:
     """Flip signs so consecutive quaternions [N, 4] lie in the same hemisphere (q and -q are the
@@ -121,6 +122,9 @@ def prepare_render_job(
         },
         "render": config.model_dump(mode="json"),
     }
+    randomisation = config.environment.randomisation
+    if randomisation is not None:
+        job["room_appearance"] = draw_room_appearance(randomisation, resolved_id)
     job_path = job_directory / f"trajectory_{resolved_id}.json"
     job_path.write_text(json.dumps(job, indent=2), encoding="utf-8")
     return job_path
