@@ -33,7 +33,7 @@ def generate_trajectories(context: ProjectContext, dataset: DatasetContext, *, d
     try:
         run_command(context, command, stage="trajectories", scope=dataset, dry_run=dry_run)
     except subprocess.CalledProcessError:
-        dataset.trajaectories.unlink(missing_ok=True)
+        dataset.trajectories.unlink(missing_ok=True)
         raise
 
 
