@@ -74,7 +74,8 @@ the locator needs its own target (without it, it stays at its initial 24\,px err
 rather than a regressed centre, and a stopped gradient from the pose loss (with an attached centre it
 drifted from 1.5 to 40--80\,px in a full run); and the crop must be read from the shared encoder,
 since a separate crop encoder never learned the absolute orientation (chance level after 22
-epochs), while the shared read-out reached $12^\circ$ after 8 epochs. Full-length results of A2, A3
+epochs), while the shared read-out reached $9^\circ$ after 12 epochs, with the angular velocity starting to
+improve from epoch 10. Full-length results of A2, A3
 and A3 with randomised rooms are pending and will be added to the tables of
 Section~\ref{sec:results}.
 \end{abstract}
@@ -295,18 +296,26 @@ each quantity; the same standard deviations scale the losses. On \code{ball\_mag
 gravity.
 
 \subsection{Architecture}
-Figure~\ref{fig:anchor} shows A1. The frame encoder is unchanged. Five pathways read the maps.
+Figure~\ref{fig:anchor} shows A1. The frame encoder is unchanged, and so is the interval motion
+encoder of A0: it reads two feature maps and their standardised difference quotient, 384 channels
+together. A1 uses three copies of it, each with its own weights and rate statistics. The two motion
+pathways read consecutive frames with the rate $\dot F_k=(F_{k+1}-F_k)/\Delta t_k$; the anchor-pair
+encoder reads each earlier frame and the anchor frame with
+$\dot F_{k\to T-1}=(F_{T-1}-F_k)/(t_{T-1}-t_k)$, which over several frames is a mean rate over the
+gap rather than a derivative. The pose and gravity read-outs read single maps. Five pathways read
+the maps.
 \begin{itemize}
 \item \textbf{Object pose relative to the camera} from the soft-keypoint descriptor $d_k$ and a pose
 head, as in A0.
 \item \textbf{Camera pose relative to the anchor} (ego-motion; cf.\ learned camera pose and
 ego-motion estimation \cite{kendall2015posenet,zhou2017unsupervised}) from an anchor-pair encoder: the interval motion
-encoder applied to each earlier frame paired with the anchor frame, $(F_k,F_{T-1})$ with their rate
-over the gap $t_{T-1}-t_k$, gives $q_k\in\R^{128}$; a two-layer head gives position and 6D rotation.
+encoder applied to each earlier frame paired with the anchor frame,
+$(F_k,F_{T-1},\dot F_{k\to T-1})$, gives $q_k\in\R^{128}$; a two-layer head gives position and 6D rotation.
 $T^A_{C,T-1}=I$ is inserted, not predicted.
-\item \textbf{Camera motion pathway}: its own interval motion encoder and temporal mixer
-($m^C_k\in\R^{128}$) and linear heads for the camera's twist and acceleration.
-\item \textbf{Object motion pathway}: its own encoder and mixer ($m^O_k$). The object heads read
+\item \textbf{Camera motion pathway}: its own interval motion encoder on $(F_k,F_{k+1},\dot F_k)$
+and temporal mixer ($m^C_k\in\R^{128}$) and linear heads for the camera's twist and acceleration.
+\item \textbf{Object motion pathway}: its own encoder, with the same three inputs, and mixer
+($m^O_k$). The object heads read
 $[m^O_k,m^C_k]$, because the object's motion relative to the scene is its motion relative to the
 camera plus ego-motion.
 \item \textbf{Gravity} from a layout-preserving scene descriptor of the anchor frame's map: a
@@ -319,7 +328,9 @@ construction and needs no loss.
 \begin{figure}[h]\centering
 \resizebox{\textwidth}{!}{\input{architecture_anchor.tikz}}
 \caption{Anchor-frame observer A1. Green: object; orange: camera; blue: shared. The object read-out
-is the soft-keypoint encoder in A1 and A2 and the glimpse of Figure~\ref{fig:glimpse} in A3.}
+is the soft-keypoint encoder in A1 and A2 and the glimpse of Figure~\ref{fig:glimpse} in A3.
+$\dot F_k$ and $\dot F_{k\to T-1}$ are the standardised feature rates between consecutive frames and
+from frame $k$ to the anchor frame.}
 \label{fig:anchor}
 \end{figure}
 
@@ -512,8 +523,32 @@ the designs. Reading the shared encoder's features instead of encoding the crop 
 pose loss train the backbone together with the motion, camera and gravity losses, as in A1. With
 this read-out the orientation error fell from $134^\circ$ to $97^\circ$ at epoch 2 and to $11.9^\circ$
 at epoch 7 (A1: epoch 5--6 to leave the plateau), and the position error from 0.13 to 0.07\,m; the
-angular velocity had not started to fall by epoch 7 (21\,rad/s). A longer check is running.
+angular velocity had not started to fall by epoch 7 (21\,rad/s). A second run of 12 epochs, again
+with the 75-epoch schedule, showed that it follows a few epochs later (Table~\ref{tab:check}): from
+epoch 10 the angular-velocity error fell, to 7.7\,rad/s at epoch 11, where the orientation error was
+$8.9^\circ$, the position error 0.05\,m and the locator error 1.0\,px.
 \end{enumerate}
+\begin{table}[h]\centering
+\begin{tabular}{rrrrr}
+\toprule
+epoch & locator (px) & position (m) & orientation ($^\circ$) & angular velocity (rad/s) \\
+\midrule
+0 & 1.97 & 0.128 & 133.7 & 21.0 \\
+2 & 1.61 & 0.127 & 97.1 & 22.4 \\
+4 & 1.62 & 0.115 & 19.1 & 22.2 \\
+7 & 1.41 & 0.071 & 11.9 & 21.1 \\
+9 & 1.30 & 0.054 & 9.7 & 17.5 \\
+10 & 1.01 & 0.050 & 9.4 & 9.0 \\
+11 & 0.97 & 0.050 & 8.9 & 7.7 \\
+\bottomrule
+\end{tabular}
+\caption{12-epoch check of the final A3 design on \code{ball\_magnus\_moving} (seed 0, learning rate
+of the 75-epoch cosine schedule, standardisation statistics of the A1 run). Errors after each epoch
+(counted from 0) on the first 10 validation batches: medians for locator, object position and orientation
+in the camera frame, RMSE for the object's interval angular velocity. These are early-training
+values on a subset, not comparable with the test results of Section~\ref{sec:results}.}
+\label{tab:check}
+\end{table}
 The privileged centre target exists only in simulation, like the pose targets themselves.
 
 \subsection{Background randomisation of the training data}
@@ -672,8 +707,7 @@ Purple: the A3 run with a separate crop encoder and a detached centre, stopped a
 
 \subsection{Results of A2, A3 and A3 with randomised rooms}
 \begin{pending}
-The runs of A2, A3 and A3 on randomised rooms (Table~\ref{tab:runs}) are training one after another; the randomised dataset is still being
-rendered. Their rows in Tables~\ref{tab:fixed}, \ref{tab:moving} and \ref{tab:background} and their
+The runs of A2, A3 and A3 on randomised rooms (Table~\ref{tab:runs}) are trained one after another. Their rows in Tables~\ref{tab:fixed}, \ref{tab:moving} and \ref{tab:background} and their
 curves in Figure~\ref{fig:curves} fill in when the data are collected again. The questions they
 answer:
 \begin{enumerate}

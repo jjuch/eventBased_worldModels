@@ -9,12 +9,12 @@ arr/.style={-{Latex[length=2.2mm]},thick}]
 \node[obj,above right=14mm and 10mm of cnn] (read) {object read-out\\(soft keypoints or glimpse)};
 \node[obj,right=of read] (pose) {pose head\\$T^{C}_{O,k}$};
 % camera pose
-\node[cam,above right=1mm and 10mm of cnn] (pair) {anchor-pair encoder\\$(F_k,F_{T-1})\mapsto q_k$};
+\node[cam,above right=1mm and 10mm of cnn] (pair) {anchor-pair encoder\\$(F_k,F_{T-1},\dot F_{k\to T-1})\mapsto q_k$};
 \node[cam,right=of pair] (cpose) {camera pose head\\$T^{A}_{C,k}$, $T^A_{C,T-1}=I$};
 \node[obj,right=12mm of cpose,yshift=7mm] (compose) {composition\\$T^A_{O,k}=T^A_{C,k}\,T^C_{O,k}$};
 % motion
-\node[obj,below right=4mm and 10mm of cnn] (omotion) {object motion pathway\\$m^O_k\in\mathbb R^{128}$};
-\node[cam,below=of omotion] (cmotion) {camera motion pathway\\$m^C_k\in\mathbb R^{128}$};
+\node[obj,below right=4mm and 10mm of cnn] (omotion) {object motion pathway\\$(F_k,F_{k+1},\dot F_k)\mapsto m^O_k\in\mathbb R^{128}$};
+\node[cam,below=of omotion] (cmotion) {camera motion pathway\\$(F_k,F_{k+1},\dot F_k)\mapsto m^C_k\in\mathbb R^{128}$};
 \node[obj,right=of omotion] (oheads) {object heads on $[m^O_k,m^C_k]$\\$v^A_{O,k},\omega^A_{O,k},a^A_{O,k},\alpha^A_{O,k}$};
 \node[cam,right=of cmotion] (cheads) {camera heads on $m^C_k$\\$v^A_{C,k},\omega^A_{C,k},a^A_{C,k},\alpha^A_{C,k}$};
 % gravity
