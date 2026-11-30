@@ -14,6 +14,7 @@ from ball_world_model.data.inspection import describe_batch, save_batch_inspecti
 from ball_world_model.data.manifest import build_manifest, load_manifest, save_manifest
 from ball_world_model.training import train_kinematic
 from .evaluation_cli import register_evaluation_command
+from .rollout_cli import register_rollout_commands
 
 
 app = typer.Typer(
@@ -157,3 +158,4 @@ def train_kinematic_command(
 
 
 register_evaluation_command(app)
+register_rollout_commands(app)

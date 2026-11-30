@@ -154,6 +154,13 @@ Choices the plan left open, fixed here:
 - **Pilots are scored on the validation split only.** The test split and the extrapolation sets
   are not evaluated before the full comparison.
 - **Split:** the existing seeded hash split by trajectory (`data/splits.py`).
+  With 5000 trajectories it gives 4011 / 480 / 509.
+- **Integration offset:** the simulator's semi-implicit Euler (1 ms) differs from the exact SE(3)
+  step by h/2 times the change of the twist: about 3 mm per 6 m/s and 0.3° per 10 rad/s. M1 with
+  the true accelerations carries this offset (tested); it is small against the noisy-context
+  errors expected, and the oracles replay the simulator's own scheme.
+- **Training details not fixed above:** gradient clipping at 1.0, 32-bit floats, window starts
+  uniform over the trajectory.
 
 ## 8. Compute
 
