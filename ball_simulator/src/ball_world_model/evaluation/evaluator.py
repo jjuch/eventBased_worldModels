@@ -30,6 +30,7 @@ from ball_world_model.models.state import BodyPrediction, ObserverPrediction
 from ball_world_model.training.module import SE3ObserverModule
 from ball_world_model.training.targets import AnchorWindowTargets, anchor_window_targets
 
+from .attention import attention_plots
 from .plots import (
     camera_mode_plot,
     horizon_statistics,
@@ -843,6 +844,14 @@ def evaluate_kinematic_observer(
         )
 
     camera_mode_plot(output / "object_error_by_camera_mode.png", records)
+    attention_plots(
+        output / "attention",
+        module.model,
+        loader,
+        device,
+        settings.trajectory_plots,
+        data_config.image.normalization,
+    )
     trajectory_window_plots(output / "trajectories", records, settings.trajectory_plots)
     rollout_horizon_plot(output / "rollout_error_vs_horizon.png", records)
     if images is not None:

@@ -25,7 +25,7 @@ from .stages.ball import (
     render,
     train,
 )
-from .stages.evaluation import evaluate_observer
+from .stages.evaluation import compare_backgrounds, evaluate_observer
 from .status import inspect_status
 
 
@@ -216,6 +216,35 @@ def evaluate_command(
             split=split, checkpoint=checkpoint, force=force, dry_run=dry_run,
         )
         print(f"[green]Evaluation:[/green] {output}")
+
+@app.command("compare-backgrounds")
+def compare_backgrounds_command(
+    run: RunOption = None,
+    datasets: Annotated[
+        list[str],
+        typer.Option("--dataset", help="Give exactly two datasets (A and B)."),
+    ] = None,
+    split: Annotated[str, typer.Option("--split", help="train, validation, test or all.")] = "test",
+    checkpoint: Annotated[
+        Path | None,
+        typer.Option(
+            "--checkpoint", exists=True, dir_okay=False,
+            help="Checkpoint to evaluate instead of the run's best.",
+        ),
+    ] = None,
+    dry_run: DryRunOption = False,
+) -> None:
+    """Same windows in two datasets that differ only in background: how far the run's
+    predictions move. Results go to runs/<run>/background_comparisons/<A>_vs_<B>/."""
+    if not datasets or len(datasets) != 2:
+        raise typer.BadParameter("Give --dataset exactly twice.")
+    context = discover_project()
+    output = compare_backgrounds(
+        context, context.run(run), (context.dataset(datasets[0]), context.dataset(datasets[1])),
+        split=split, checkpoint=checkpoint, dry_run=dry_run,
+    )
+    print(f"[green]Background comparison:[/green] {output}")
+
 
 @app.command("report")
 def report_command() -> None:

@@ -77,3 +77,50 @@ def evaluate_observer(
     run_command(
         context, command, stage=f"evaluation_{plan.output.name}", scope=run, dry_run=dry_run)
     return plan.output
+
+def compare_backgrounds(
+    context: ProjectContext,
+    run: RunContext,
+    datasets: tuple[DatasetContext, DatasetContext],
+    *,
+    split: str = "test",
+    checkpoint: Path | None = None,
+    dry_run: bool = False,
+) -> Path:
+    """Run's predictions on the same windows in two datasets that differ only in background,
+    into runs/<run>/background_comparisons/<A>_vs_<B>/ (see evaluation/attention.py)."""
+    for dataset in datasets:
+        plan = plan_evaluation(run, dataset, split)
+        if plan.mismatches:
+            raise ValueError(
+                f"Dataset {dataset.name!r} differs from run {run.name!r}'s training data in "
+                f"settings the observer depends on:\n{describe_mismatches(plan)}"
+            )
+    checkpoint = Path(checkpoint) if checkpoint is not None else find_best_checkpoint(run)
+    output = run.root / "background_comparisons" / f"{datasets[0].name}_vs_{datasets[1].name}"
+    data_configs = [
+        effective_data_config(
+            dataset,
+            settings_from=run.dataset_snapshot / "data.yaml",
+            destination=output / "effective" / f"data_{label}.yaml",
+        )
+        for label, dataset in zip("ab", datasets, strict=True)
+    ]
+    command = [
+        executable("ball_world_model"),
+        "compare-backgrounds",
+        "--checkpoint",
+        str(checkpoint),
+        "--data-config",
+        str(data_configs[0]),
+        "--data-config",
+        str(data_configs[1]),
+        "--output",
+        str(output),
+        "--split",
+        split,
+    ]
+    run_command(
+        context, command, stage=f"background_comparison_{output.name}", scope=run, dry_run=dry_run
+    )
+    return output

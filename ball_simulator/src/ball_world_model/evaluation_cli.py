@@ -7,6 +7,7 @@ import typer
 from rich import print
 
 from ball_world_model.evaluation import EvaluationSettings, evaluate_kinematic_observer
+from ball_world_model.evaluation.attention import compare_backgrounds
 
 
 def register_evaluation_command(app: typer.Typer) -> None:
@@ -64,3 +65,30 @@ def register_evaluation_command(app: typer.Typer) -> None:
             split=split,
         )
         print(f"[green]Saved observer evaluation:[/green] {saved}")
+    @app.command("compare-backgrounds")
+    def compare_backgrounds_command(
+        checkpoint: Annotated[
+            Path,
+            typer.Option("--checkpoint", exists=True, file_okay=True, readable=True),
+        ],
+        data_configs: Annotated[
+            list[Path],
+            typer.Option(
+                "--data-config",
+                exists=True,
+                help="Effective data.yaml of a dataset; give exactly two (A and B).",
+            ),
+        ],
+        output: Annotated[Path, typer.Option("--output", "-o")],
+        split: Annotated[
+            str, typer.Option("--split", help="train, validation, test, or all.")
+        ] = "test",
+        maximum_windows: Annotated[int, typer.Option("--maximum-windows", min=1)] = 2_000,
+    ) -> None:
+        """Same windows in two datasets that differ only in background: prediction differences."""
+        if len(data_configs) != 2:
+            raise typer.BadParameter("Give --data-config exactly twice.")
+        saved = compare_backgrounds(
+            checkpoint, data_configs, output, split=split, maximum_windows=maximum_windows
+        )
+        print(f"[green]Saved background comparison:[/green] {saved}")
