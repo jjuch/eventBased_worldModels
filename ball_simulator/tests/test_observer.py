@@ -165,9 +165,14 @@ def test_glimpse_object_pose_ignores_pixels_outside_the_crop(monkeypatch):
     )
 
 
-def test_glimpse_locator_learns_through_the_keypoint_coordinates():
-    """The crop placement is detached, but the pose loss must still reach the locator."""
+def test_glimpse_locator_learns_only_from_its_own_target():
+    """The pose must not pull on the locator (it would use the centre as a free bias and move
+    the crop off the object); the locator heatmap loss must reach it."""
+    from ball_world_model.training.losses import locator_loss
+
     model = _small_glimpse_observer()
     output = model(torch.randn(1, 4, 3, 64, 64))
-    output.object_in_camera.position.sum().backward()
+    output.object_in_camera.position.sum().backward(retain_graph=True)
+    assert model.glimpse.locator.weight.grad is None or not model.glimpse.locator.weight.grad.any()
+    locator_loss(output.object_locator_weights, torch.zeros(1, 4, 2)).backward()
     assert model.glimpse.locator.weight.grad.abs().sum() > 0

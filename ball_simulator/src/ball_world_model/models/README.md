@@ -61,5 +61,8 @@ F[k], F[k+1] ── object IntervalMotionEncoder, pooled in a Gaussian window ar
   `focal_length_px` comes from the dataset's rendering.yaml). Without it the crop rarely contains
   the ball, no pose gradient reaches the crop, and the locator does not learn.
 - Keypoints in image coordinates (`c[k]` + offset in the crop) make the crop placement cancel.
+- `c[k]` is detached everywhere except in the locator loss. Attached, the pose loss uses it as
+  a free bias and drags the crop off the object (seen in a 75-epoch run: 1.5 px after epoch 0,
+  40-80 px from epoch 4 on).
 - Diagnostics: `evaluate-kinematic` writes `attention/`; `compare-backgrounds` measures how far
   the predictions move between two renders of the same windows with different backgrounds.

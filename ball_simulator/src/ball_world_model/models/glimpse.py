@@ -9,10 +9,13 @@ Only pixels inside the crop reach the object pose, so background far from the ob
 shift it. Expressing the keypoints in image coordinates makes the crop placement cancel: a crop
 placed further left shifts the in-crop offsets right by the same amount.
 
-The locator is trained by its own target, a heatmap around the object origin projected into the
-image (loss.locator). Without it the locator does not find the ball: a crop without the ball
-carries no pose signal, so no gradient moves the crop (a short run stayed at its initial 24 px
-median error).
+The locator is trained only by its own target, a heatmap around the object origin projected
+into the image (loss.locator); c[k] is detached wherever else it is used. Both parts matter:
+- without the target the locator does not find the ball: a crop without the ball carries no pose
+  signal, so no gradient moves the crop (a short run stayed at its initial 24 px median error);
+- with c[k] attached in the keypoint coordinates the pose loss pulls on it as a free bias, which
+  moves the crop off the ball: in a 75-epoch run the locator reached 1.5 px after one epoch and
+  drifted to 40-80 px once the pose head started learning position.
 
 Image coordinates follow the frame encoder: x right, y down, the centres of the first and last
 pixel at -1 and +1.
@@ -136,7 +139,7 @@ class ObjectGlimpse(nn.Module):
         crop_maps = crop_maps.reshape(batch, time, *crop_maps.shape[1:])
         # The crop's map spans (G - 1) pixel steps, i.e. +-(G - 1) / (W - 1) in image coordinates.
         extent = (self.glimpse_px - 1) / (width - 1)
-        keypoints = self.keypoints(crop_maps, origin=centres, extent=extent)
+        keypoints = self.keypoints(crop_maps, origin=centres.detach(), extent=extent)
         return Glimpse(
             centres=centres,
             locator_weights=locator_weights,
