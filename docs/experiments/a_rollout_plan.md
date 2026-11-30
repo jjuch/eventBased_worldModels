@@ -48,13 +48,13 @@ seeds. I wrote 5000 earlier without giving this reason.
 
 | set | factor | range |
 |---|---|---|
-| O-spin | spin | ±45 to ±60 rad/s |
+| O-spin | spin | each axis: magnitude 45–60 rad/s, random sign |
 | O-magnus | Magnus coefficient | 0.05–0.10 |
 | O-drag | rotational drag | 0.005–0.015 |
 | O-horizon | evaluation horizon | 0.5 s → 1.0 s, models trained for 0.5 s |
 
-**Observation model** (applied to every input frame, the same for all models): position noise
-N(0, 3 mm²) per axis and rotation noise of 0.6° per axis, chosen so that the median perception error
+**Observation model** (applied to every input frame, the same for all models): Gaussian position noise with a standard deviation of 3 mm per axis and rotation noise with a
+standard deviation of 0.6° per axis, chosen so that the median perception error
 equals the 5 mm and 1° of the image observer. The target is always the noise-free state.
 
 ## 3. Inputs and targets
@@ -130,6 +130,30 @@ Outcome rules, as with the background study:
 - item 2 fails → the structure does not extrapolate; report this as the main result.
 
 Changes after seeing results are reported as such, not as the pre-registered outcome.
+
+## 7a. Corrections found while implementing, before any training
+
+Found by reading the simulator code, before any model was trained.
+
+1. **Pass limit 3 as written cannot be met.** The oracle was defined with the noise-free state, whose
+   rollout error is essentially zero, so "within 2× of the oracle" excludes every model that gets
+   noisy input. **Proposed replacement (awaiting approval):** the *noisy-context oracle*: the true
+   simulator with the true per-trajectory parameters, whose state is the least-squares fit to the
+   same 10 noisy poses the models get. The noise-free oracle stays as a check of the simulator
+   replay. Items 1, 2, 4 and 5 are unaffected.
+2. **Noise notation:** the standard deviation is 3 mm per axis (earlier written as a variance).
+
+Choices the plan left open, fixed here:
+- **Shared invariances.** Every learned model sees positions relative to the last context frame and
+  rotations as frame-to-frame increments, so none can use absolute position or orientation.
+- **Shared context features** (M1, M3, M4): a straight-line fit of the noisy poses (no force law)
+  and the residuals from it. M1 and M4 also share the encoder that corrects the state and produces
+  `c`; they differ only in the dynamics. The dynamics see velocity, angular velocity and `c`.
+- **References without a force law** use a quadratic fit (constant twist). Gravity only uses a fit
+  with known gravity.
+- **Pilots are scored on the validation split only.** The test split and the extrapolation sets
+  are not evaluated before the full comparison.
+- **Split:** the existing seeded hash split by trajectory (`data/splits.py`).
 
 ## 8. Compute
 
