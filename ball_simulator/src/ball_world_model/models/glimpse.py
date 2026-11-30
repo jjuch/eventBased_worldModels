@@ -7,8 +7,14 @@
            from the crop centre -> object pose head
 
 With per-pixel normalisation in the frame encoder a feature depends only on its receptive field,
-so only pixels within the crop (plus the receptive-field margin) reach the object pose: background
-far from the object cannot shift it.
+so for a fixed centre c[k] only pixels in the receptive field of the cropped cells reach the object
+pose: background far from the object cannot shift it through the crop's features.
+
+This is not full background invariance. The locator looks at the whole image, and c[k] places the
+crop, is an input of the pose head and places the motion window. The object motion encoder uses
+GroupNorm, whose statistics cover the whole map although only the window is pooled. The crop also
+contains the background next to the object. Insensitivity to the background therefore has to be
+learned from the training data and measured (compare-backgrounds).
 
 Why shared features and not a separate crop encoder: a separate glimpse CNN, trained only by the
 pose loss, stayed at chance orientation (127 degrees after 22 epochs), with soft keypoints inside
