@@ -490,16 +490,24 @@ schedule kept the locator at 0.8--2.1\,px median (95th percentile below 3\,px) t
 range where the attached run diverged.
 \end{itemize}
 \paragraph{Status of the corrected A3 run (in progress).}
-With the detached centre, the full A3 run keeps the locator at 0.5--1.5\,px and learns the
-object's velocity (RMSE from 0.92 to 0.37\,m/s over 12 epochs), but after 13 epochs its orientation
-error is still at chance level ($127^\circ$; A1 left this plateau after 5 epochs). The predicted
-rotation \emph{changes} correctly over a window (89$^\circ$ against 88$^\circ$ in one example), so the
-spin is seen but the absolute orientation is not. The cause is visible in the attention figures: all
-eight keypoints inside the crop are uniform (confidence $0.007=1/144$), i.e.\ plain averages over the
-crop. Inside an object-centred crop the uniform average is already informative, so nothing pushes the
-keypoints to peak, and an average discards where the markers are. A layout-preserving crop
-descriptor (a $1\times1$ convolution to 16 channels, the flattened $12\times12$ layout and a linear
-layer, as in the gravity pathway's scene descriptor) is being tested as the replacement.
+With the detached centre, the full A3 run keeps the locator at 0.4--1.5\,px and learns the
+object's linear velocity (RMSE from 0.92 to 0.33\,m/s), but after 22 epochs it has learned neither
+the absolute orientation (still at chance, $127$--$129^\circ$) nor the angular velocity (RMSE
+21--22\,rad/s, worse than predicting the mean; the standard deviation is 14\,rad/s). A1 left the
+orientation plateau after 5 epochs. The predicted rotation does change correctly over a window
+(89$^\circ$ against 88$^\circ$ in one example), and all eight keypoints inside the crop are uniform
+(confidence $0.007=1/144$), i.e.\ plain averages over the crop.
+
+Replacing the crop keypoints by a layout-preserving crop descriptor (a $1\times1$ convolution to 16
+channels, the flattened $12\times12$ layout and a linear layer) did \emph{not} help: in a 10-epoch
+test with the same schedule the orientation error stayed at chance ($137^\circ$) and the position
+error at the data spread (0.14\,m). The uniform keypoints are therefore a symptom, not the cause.
+Two comparisons narrow the cause down. Per-pixel normalisation alone (A2, partial run) learned the
+orientation from epoch 5 ($12.9^\circ$ at epoch 10). The first A3 run, in which the pose loss also
+reached the backbone through the attached locator centre, learned orientation and spin slowly
+($87^\circ$ and 16\,rad/s at epoch 11). With the centre detached, neither object pathway learns the
+object's appearance. The A3 read-out therefore needs a revised design before its full-length
+results are meaningful; the diagnosis is ongoing.
 
 The privileged centre target exists only in simulation, like the pose targets themselves.
 
