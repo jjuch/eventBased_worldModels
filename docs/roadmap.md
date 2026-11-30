@@ -23,6 +23,21 @@ Evaluating on a cube (`cube_tetr4`) exposed the limits of that formulation:
 
 The perception result stands. The formulation of the state was too narrow.
 
+Since then (report v1.0, `reports/261129_anchor-frame-observer`, tag `step1-observer-report-v1.0`):
+- The anchor-frame observer (A1) handles a moving camera: 5.0 mm and 1.1° on moving-camera test
+  windows, gravity to 0.04°, camera pose to 2.5 mm. Object errors do not depend on camera motion.
+- It does not handle background change. Trained on fixed room colours, its errors on the original
+  open scene are 380 mm and 20°, and on randomised rooms 620 mm and 100°. The cause is partly the
+  whole-image keypoints and partly the whole-image normalisation (both now documented).
+- An object-centred read-out trained on randomised rooms (C) is the only configuration that is
+  robust across the tested rooms: 10.2 mm and 2.1° on the open scene, 11.2 mm and 2.3° on randomised
+  rooms, paired shifts of 5 mm. It narrowly misses the position limit (10 mm) set before the
+  results, and costs about twice the error on familiar rooms.
+- It does not transfer to a different object: on the 10 cm cube with the same marker directions, C
+  places the object 270 mm too far along the viewing ray and has a 33° orientation error.
+- The open checks for Step 1 are still open: fixed-camera A1 against A0 at equal seed and test
+  windows, and A1's rollouts against gravity only.
+
 ## 2. Design principles
 
 1. **Kinematics is hard-coded or enforced, dynamics is learned.** How a pose evolves under a twist,
@@ -86,6 +101,10 @@ subset. Accept:
 - object metrics do not degrade with camera motion (ego/object motion separated);
 - gravity direction error reported, and rollouts in the anchor frame beat gravity-only.
 
+Status: the first two criteria are met for moving camera (above); the fixed-camera comparison at
+equal seeds and the rollout check against gravity-only are open. The background criterion
+(robustness to room changes) was added by the background study and is not yet met: see C above.
+
 ### Step 2: scale as an explicit quantity
 Scale-free translation (bearing + inverse depth, or units of object size) plus a metric scale per
 body. Shape and size randomisation. Accept: on objects of unseen size, bearing and orientation hold
@@ -109,8 +128,30 @@ simulator states first. Accept: post-contact rollouts beat a generic latent worl
 ### Step 6: several objects and self-supervision
 Object slots, object–object contact, future-observation losses, first real videos.
 
+### Parallel experiments (tests of the central claim)
+These run next to the steps above. They test whether the explicit state helps the prediction, and
+they separate that question from perception.
+
+**Experiment A: rollout testing on simulator states** (plan: `docs/experiments/a_rollout_plan.md`).
+Four models with the same inputs, data and budget: M1 SE(3) structured (ours), M2 a DreamerV3-style
+generic latent model, M3 an unstructured object-centric predictor, M4 a neural ODE in Euclidean
+coordinates; references are constant twist, gravity only and the simulator oracle. Extrapolation
+tests change spin, Magnus force, rotational drag and the prediction horizon. Accept: the pass limits
+in section 7 of the plan, fixed before training.
+Depends on: nothing in the image pipeline. It needs a new state-only dataset without a floor.
+
+**Experiment B: rollouts from images** (after A). The anchor-frame observer, followed by the SE(3)
+rollout, against a pretrained video joint-embedding model (V-JEPA 2) with a pose probe, and against
+an image-level version of M2 that receives the same pose labels. Accept: to be fixed after A.
+Depends on: the Step 1 checks above, and the robustness question of C.
+
 ## 5. Considered and rejected
 
+- **LeWorldModel as the image-level reference:** it predicts a single summary vector per frame
+  without any pose output, expects an action at every step, and uses 224 px ViT-tiny frames. It
+  cannot give pose or velocity errors, so it does not answer the question. Replaced by the state-level
+  baselines of experiment A and by V-JEPA 2 with a pose probe in experiment B. The submodule stays
+  in `external/` only for reference.
 - **World-frame targets with a moving camera:** world origin is unobservable; forces memorisation.
 - **Object relative to camera only:** a moving camera adds fictitious forces to the dynamics.
 - **One flat latent vector:** fixed object count, no shared dynamics, identity heads.
