@@ -10,7 +10,8 @@ Run from the repository root with the project environment, after new runs or eva
 
     python reports/261129_anchor-frame-observer/collect_source_data.py \
         --workspace local_experiments/accel_magnus
-    python reports/261129_anchor-frame-observer/generate_report_figures.py
+    python reports/261129_anchor-frame-observer/generate_report_figures.py \
+        --workspace local_experiments/accel_magnus
     make -C reports/261129_anchor-frame-observer
 """
 

@@ -3,6 +3,9 @@
 Outputs
     figures/training_curves.pdf         validation pose errors and locator error per epoch
     figures/background_sensitivity.pdf  prediction shift between two backgrounds, per run
+    figures/attention_glimpse_comparison.png
+                                        A3 read-out of four windows, with and without randomised
+                                        training (only with --workspace)
     tables/parameters.tex               parameters per architecture and module group
     tables/fixed_camera.tex             fixed-camera evaluations (ball_magnus, ball_magnus_enclosed)
     tables/moving_camera.tex            moving-camera evaluations
@@ -12,7 +15,10 @@ Outputs
 Cells of planned runs without results are printed as "pending", so the tables fill in when the
 collector is rerun after new evaluations.
 
-Usage: python generate_report_figures.py [--root REPORT_FOLDER]
+Usage: python generate_report_figures.py [--root REPORT_FOLDER] [--workspace WORKSPACE]
+
+--workspace: experiment workspace with the evaluations, whose attention images and per-window
+errors the attention comparison is built from. Without it the existing image is kept.
 """
 
 from __future__ import annotations
@@ -21,6 +27,7 @@ import argparse
 from pathlib import Path
 
 import matplotlib
+import numpy as np
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -268,12 +275,82 @@ def background_table(root: Path) -> None:
     (root / "tables" / "background.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+# Windows of the attention comparison, selected to show the failure cases (not a random sample):
+# (row label, trajectory, first context frame, evaluation folder of C, evaluation folder of B).
+ATTENTION_ROWS = (
+    ("open scene", "00000013", 2, "ball_magnus_test", "ball_magnus_test"),
+    ("randomised room,\nblue wall", "00000060", 3,
+     "ball_magnus_moving_random", "ball_magnus_moving_random_test"),
+    ("randomised room,\npale wall", "00000049", 6,
+     "ball_magnus_moving_random", "ball_magnus_moving_random_test"),
+    ("randomised room,\nblack background", "00000082", 2,
+     "ball_magnus_moving_random", "ball_magnus_moving_random_test"),
+)
+# Locator and crop panels (x0, x1) of a 1440 x 396 px glimpse attention image, and the rows
+# (y0, y1) between their titles and the layout channels below.
+ATTENTION_PANELS_X = ((0, 181), (181, 362))
+ATTENTION_PANELS_Y = (30, 198)
+CONTEXT_FRAMES, FRAME_DT = 10, 0.01  # of the evaluated datasets; frame_dt in s
+
+
+def _panel(image: np.ndarray, columns: tuple[int, int]) -> np.ndarray:
+    """The drawn part (not the white margin) of one panel of an attention image [H, W, 3]."""
+    cell = image[slice(*ATTENTION_PANELS_Y), slice(*columns), :3]
+    drawn = (cell < 0.97).any(axis=-1)
+    rows, cols = np.nonzero(drawn.any(axis=1))[0], np.nonzero(drawn.any(axis=0))[0]
+    return cell[rows[0] : rows[-1] + 1, cols[0] : cols[-1] + 1]
+
+
+def _last_frame_orientation_error(evaluation: Path, trajectory: str, start: int) -> float:
+    """Orientation error (deg) at the last context frame, the frame the attention image shows."""
+    windows = pd.read_csv(evaluation / "window_errors.csv", dtype={"trajectory_id": str})
+    time = (start + CONTEXT_FRAMES - 1) * FRAME_DT
+    match = windows[(windows.trajectory_id == trajectory) & np.isclose(windows.time, time)]
+    if len(match) != 1:
+        raise ValueError(f"{evaluation}: no unique window {trajectory} starting at {start}.")
+    return float(match.orientation_error_deg.iloc[0])
+
+
+def attention_comparison(root: Path, workspace: Path) -> None:
+    """C (left) against B (right): locator heatmap and the crop read by the pose head."""
+    figure, axes = plt.subplots(
+        len(ATTENTION_ROWS), 5, figsize=(7.4, 8.1),
+        gridspec_kw={"width_ratios": [1, 1, 0.12, 1, 1]},
+    )
+    for row, (label, trajectory, start, folder_c, folder_b) in enumerate(ATTENTION_ROWS):
+        axes[row, 2].axis("off")
+        for first, run, folder in ((0, "step1_glimpse_random", folder_c),
+                                   (3, "step1_glimpse", folder_b)):
+            evaluation = workspace / "runs" / run / "evaluations" / folder
+            image = plt.imread(evaluation / "attention" / f"window_{trajectory}_start{start}.png")
+            for offset, columns in enumerate(ATTENTION_PANELS_X):
+                axes[row, first + offset].imshow(_panel(image, columns), interpolation="none")
+                axes[row, first + offset].set_xticks([])
+                axes[row, first + offset].set_yticks([])
+            error = _last_frame_orientation_error(evaluation, trajectory, start)
+            axes[row, first].set_title(
+                f"orientation error {error:.1f}\u00b0", fontsize=8, loc="left"
+            )
+        axes[row, 0].set_ylabel(label, fontsize=8)
+    figure.tight_layout(rect=(0, 0, 1, 0.955), w_pad=0.3, h_pad=0.6)
+    for first, heading in ((0, "C: A3, randomised training"), (3, "B: A3, fixed-room training")):
+        left, right = axes[0, first].get_position(), axes[0, first + 1].get_position()
+        figure.text((left.x0 + right.x1) / 2, 0.975, heading, ha="center", fontsize=9,
+                    fontweight="bold")
+    figure.savefig(root / "figures" / "attention_glimpse_comparison.png", dpi=220)
+    plt.close(figure)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent)
-    root = parser.parse_args().root
+    parser.add_argument("--workspace", type=Path, help="also build the attention comparison")
+    arguments = parser.parse_args()
+    root = arguments.root
     (root / "figures").mkdir(exist_ok=True)
     (root / "tables").mkdir(exist_ok=True)
+    if arguments.workspace is not None:
+        attention_comparison(root, arguments.workspace)
     training_curves(root)
     background_sensitivity(root)
     parameter_table(root)

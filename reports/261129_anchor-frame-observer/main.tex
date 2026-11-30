@@ -75,9 +75,9 @@ rather than a regressed centre, and a stopped gradient from the pose loss (with 
 drifted from 1.5 to 40--80\,px in a full run); and the crop must be read from the shared encoder,
 since a separate crop encoder never learned the absolute orientation (chance level after 22
 epochs), while the shared read-out reached $9^\circ$ after 12 epochs, with the angular velocity starting to
-improve from epoch 10. Full-length results of A2, A3
-and A3 with randomised rooms are pending and will be added to the tables of
-Section~\ref{sec:results}.
+improve from epoch 10. The full-length results of A2, A3 and A3 with randomised rooms are in the tables of
+Section~\ref{sec:results}; their discussion will follow a fourth run, A2 trained on randomised
+rooms, which is still training.
 \end{abstract}
 \tableofcontents\clearpage
 
@@ -617,12 +617,14 @@ run & architecture & training data & status \\
 \code{default}, \code{kinematic\_loss} & A0 (kinematic loss 0 / 0.1) & \code{ball\_magnus} & done \\
 \code{step0\_kinematic} & A1 & \code{ball\_magnus} & done \\
 \code{step1\_moving\_ball} & A1 & \code{ball\_magnus\_moving} & done \\
-\code{step1\_channel\_norm} & A2 & \code{ball\_magnus\_moving} & training \\
-\code{step1\_glimpse} & A3 & \code{ball\_magnus\_moving} & queued (two earlier read-out designs stopped, Sec.~\ref{sec:changes}) \\
-\code{step1\_glimpse\_random} & A3 & \code{ball\_magnus\_moving\_random} & queued \\
+\code{step1\_channel\_norm} & A2 & \code{ball\_magnus\_moving} & done \\
+\code{step1\_glimpse} & A3 (B) & \code{ball\_magnus\_moving} & done (two earlier read-out designs stopped, Sec.~\ref{sec:changes}) \\
+\code{step1\_glimpse\_random} & A3 (C) & \code{ball\_magnus\_moving\_random} & done \\
+\code{step1\_channel\_norm\_random} & A2 (D) & \code{ball\_magnus\_moving\_random} & training \\
 \bottomrule
 \end{tabularx}
-\caption{Runs. A2 and A3 each change one thing relative to the previous row.}
+\caption{Runs. B, C and D are the letters used in the text for these runs. B against A2 changes the
+object read-out, C against B the training data, and D against C the read-out.}
 \label{tab:runs}
 \end{table}
 
@@ -709,6 +711,38 @@ bm: \code{ball\_magnus}. A background-invariant observer has $\Delta p$ and $\De
 \label{fig:sensitivity}
 \end{figure}
 
+\paragraph{Where A3 looks, with and without randomised training.}
+Figure~\ref{fig:attention-glimpse} shows two A3 runs on the same windows. They have the same
+architecture and differ in their training data: B was trained on the fixed room colours, C on
+randomised rooms. The rows are selected to show how B fails; they are not a random sample and say
+nothing about how often each case occurs. Performance over the test sets is in
+Tables~\ref{tab:fixed}--\ref{tab:background}. We inspected the first ten attention images of the
+open-scene and of the randomised-room test set. In all 20, C's locator and crop were on the ball.
+B's crop missed the ball, wholly or largely, in all ten open-scene windows and in four of the ten
+randomised-room windows. Two kinds of failure appear:
+\begin{itemize}
+\item \emph{The background moves the crop} (rows 1, 2 and 4). B's locator gives weight to
+background regions. In row~1 the ball still has a clear peak, but the soft-argmax is an average
+over the whole heatmap, so the centre is pulled towards the dark opening and the crop misses the
+ball. This is one of the remaining paths of Section~\ref{sec:remaining}.
+\item \emph{A crop on the ball is not enough} (row~3). B's crop contains the ball, yet its
+orientation error is $140^\circ$. Over all six inspected randomised-room windows where its crop was
+on the ball, including this one, the error was 47--172$^\circ$, against 0.4--2.2$^\circ$ for the same
+windows in the fixed room colours. The randomised renders change the wall colours and the light energies, so these
+images do not show which of the two causes the error.
+\end{itemize}
+Each architecture and data combination was trained once.
+
+\begin{figure}[p]\centering
+\includegraphics[width=.95\textwidth]{figures/attention_glimpse_comparison.png}
+\caption{A3 read-out at the last context frame for four selected test windows. Left of each pair:
+locator heatmap over the darkened frame, with the predicted centre (red dot), the true projected
+object origin (green cross) and the crop (cyan box; the white margin in row~2 is the part of the
+box outside the image). Right: the image region of the crop; the pose head reads the shared
+stride-8 features of this region. Above each pair: orientation error of the object at this frame.}
+\label{fig:attention-glimpse}
+\end{figure}
+
 \subsection{Training behaviour}
 Figure~\ref{fig:curves} compares the validation errors per epoch. Curves of runs still in progress
 are partial and are replaced when the report data are collected again.
@@ -723,9 +757,10 @@ Purple: the A3 run with a separate crop encoder and a detached centre, stopped a
 
 \subsection{Results of A2, A3 and A3 with randomised rooms}
 \begin{pending}
-The runs of A2, A3 and A3 on randomised rooms (Table~\ref{tab:runs}) are trained one after another. Their rows in Tables~\ref{tab:fixed}, \ref{tab:moving} and \ref{tab:background} and their
-curves in Figure~\ref{fig:curves} fill in when the data are collected again. The questions they
-answer:
+The results of A2, A3 (B) and A3 on randomised rooms (C) are in Tables~\ref{tab:fixed},
+\ref{tab:moving} and \ref{tab:background} and in Figure~\ref{fig:curves}. Their discussion is
+pending until run D, A2 on randomised rooms (Table~\ref{tab:runs}), has finished; D is not yet in
+the tables. The questions:
 \begin{enumerate}
 \item Does per-pixel normalisation alone (A2) reduce the background shift, and does it keep the
 moving-camera accuracy of A1?
@@ -801,7 +836,8 @@ Report data and figures, from the repository root:
 \begin{verbatim}
 python reports/261129_anchor-frame-observer/collect_source_data.py \
     --workspace local_experiments/accel_magnus
-python reports/261129_anchor-frame-observer/generate_report_figures.py
+python reports/261129_anchor-frame-observer/generate_report_figures.py \
+    --workspace local_experiments/accel_magnus
 make -C reports/261129_anchor-frame-observer
 \end{verbatim}
 Run configurations (model section of \code{training.yaml}): A2 sets \code{normalisation: channel};

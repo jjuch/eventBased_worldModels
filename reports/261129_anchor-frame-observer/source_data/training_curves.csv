@@ -921,6 +921,59 @@ step1_channel_norm,A2 channel normalisation,18,loss,2.163633346557617
 step1_channel_norm,A2 channel normalisation,19,loss,1.895956039428711
 step1_channel_norm,A2 channel normalisation,20,loss,1.861305594444275
 step1_channel_norm,A2 channel normalisation,21,loss,1.88548743724823
+step1_channel_norm,A2 channel normalisation,22,loss,1.7155674695968628
+step1_channel_norm,A2 channel normalisation,23,loss,1.6195405721664429
+step1_channel_norm,A2 channel normalisation,24,loss,1.541420578956604
+step1_channel_norm,A2 channel normalisation,25,loss,1.567561388015747
+step1_channel_norm,A2 channel normalisation,26,loss,1.496322512626648
+step1_channel_norm,A2 channel normalisation,27,loss,1.4442049264907837
+step1_channel_norm,A2 channel normalisation,28,loss,1.4754928350448608
+step1_channel_norm,A2 channel normalisation,29,loss,1.397727131843567
+step1_channel_norm,A2 channel normalisation,30,loss,1.435261607170105
+step1_channel_norm,A2 channel normalisation,31,loss,1.3916927576065063
+step1_channel_norm,A2 channel normalisation,32,loss,1.4482152462005615
+step1_channel_norm,A2 channel normalisation,33,loss,1.2939544916152954
+step1_channel_norm,A2 channel normalisation,34,loss,1.2791482210159302
+step1_channel_norm,A2 channel normalisation,35,loss,1.2102819681167603
+step1_channel_norm,A2 channel normalisation,36,loss,1.2303721904754639
+step1_channel_norm,A2 channel normalisation,37,loss,1.1823729276657104
+step1_channel_norm,A2 channel normalisation,38,loss,1.1978569030761719
+step1_channel_norm,A2 channel normalisation,39,loss,1.1619168519973755
+step1_channel_norm,A2 channel normalisation,40,loss,1.1589199304580688
+step1_channel_norm,A2 channel normalisation,41,loss,1.1479512453079224
+step1_channel_norm,A2 channel normalisation,42,loss,1.078359603881836
+step1_channel_norm,A2 channel normalisation,43,loss,1.0831444263458252
+step1_channel_norm,A2 channel normalisation,44,loss,1.0539803504943848
+step1_channel_norm,A2 channel normalisation,45,loss,1.0636526346206665
+step1_channel_norm,A2 channel normalisation,46,loss,1.0399521589279175
+step1_channel_norm,A2 channel normalisation,47,loss,1.0132901668548584
+step1_channel_norm,A2 channel normalisation,48,loss,1.0239685773849487
+step1_channel_norm,A2 channel normalisation,49,loss,0.9973632097244263
+step1_channel_norm,A2 channel normalisation,50,loss,0.9684475064277649
+step1_channel_norm,A2 channel normalisation,51,loss,0.9466431736946106
+step1_channel_norm,A2 channel normalisation,52,loss,0.9336351752281189
+step1_channel_norm,A2 channel normalisation,53,loss,0.9334336519241333
+step1_channel_norm,A2 channel normalisation,54,loss,0.9102436304092407
+step1_channel_norm,A2 channel normalisation,55,loss,0.9030129313468933
+step1_channel_norm,A2 channel normalisation,56,loss,0.8915257453918457
+step1_channel_norm,A2 channel normalisation,57,loss,0.8876582384109497
+step1_channel_norm,A2 channel normalisation,58,loss,0.8947166204452515
+step1_channel_norm,A2 channel normalisation,59,loss,0.8738260865211487
+step1_channel_norm,A2 channel normalisation,60,loss,0.8760945796966553
+step1_channel_norm,A2 channel normalisation,61,loss,0.8622011542320251
+step1_channel_norm,A2 channel normalisation,62,loss,0.8538375496864319
+step1_channel_norm,A2 channel normalisation,63,loss,0.8526198267936707
+step1_channel_norm,A2 channel normalisation,64,loss,0.8456842303276062
+step1_channel_norm,A2 channel normalisation,65,loss,0.8518005013465881
+step1_channel_norm,A2 channel normalisation,66,loss,0.8400354385375977
+step1_channel_norm,A2 channel normalisation,67,loss,0.8390502333641052
+step1_channel_norm,A2 channel normalisation,68,loss,0.8367634415626526
+step1_channel_norm,A2 channel normalisation,69,loss,0.8427308201789856
+step1_channel_norm,A2 channel normalisation,70,loss,0.8341518044471741
+step1_channel_norm,A2 channel normalisation,71,loss,0.8304073810577393
+step1_channel_norm,A2 channel normalisation,72,loss,0.8285850882530212
+step1_channel_norm,A2 channel normalisation,73,loss,0.826939582824707
+step1_channel_norm,A2 channel normalisation,74,loss,0.8317046761512756
 step1_channel_norm,A2 channel normalisation,0,object_position_rmse_m,0.1671987622976303
 step1_channel_norm,A2 channel normalisation,1,object_position_rmse_m,0.16893234848976135
 step1_channel_norm,A2 channel normalisation,2,object_position_rmse_m,0.1670803278684616
@@ -943,6 +996,59 @@ step1_channel_norm,A2 channel normalisation,18,object_position_rmse_m,0.02950778
 step1_channel_norm,A2 channel normalisation,19,object_position_rmse_m,0.03238382935523987
 step1_channel_norm,A2 channel normalisation,20,object_position_rmse_m,0.01909623295068741
 step1_channel_norm,A2 channel normalisation,21,object_position_rmse_m,0.02699252776801586
+step1_channel_norm,A2 channel normalisation,22,object_position_rmse_m,0.02088826708495617
+step1_channel_norm,A2 channel normalisation,23,object_position_rmse_m,0.024480868130922318
+step1_channel_norm,A2 channel normalisation,24,object_position_rmse_m,0.020770695060491562
+step1_channel_norm,A2 channel normalisation,25,object_position_rmse_m,0.016305390745401382
+step1_channel_norm,A2 channel normalisation,26,object_position_rmse_m,0.01886032149195671
+step1_channel_norm,A2 channel normalisation,27,object_position_rmse_m,0.01668170653283596
+step1_channel_norm,A2 channel normalisation,28,object_position_rmse_m,0.01730063185095787
+step1_channel_norm,A2 channel normalisation,29,object_position_rmse_m,0.02556079812347889
+step1_channel_norm,A2 channel normalisation,30,object_position_rmse_m,0.018157247453927994
+step1_channel_norm,A2 channel normalisation,31,object_position_rmse_m,0.024190273135900497
+step1_channel_norm,A2 channel normalisation,32,object_position_rmse_m,0.020734500139951706
+step1_channel_norm,A2 channel normalisation,33,object_position_rmse_m,0.0155239999294281
+step1_channel_norm,A2 channel normalisation,34,object_position_rmse_m,0.01546056941151619
+step1_channel_norm,A2 channel normalisation,35,object_position_rmse_m,0.013645052909851074
+step1_channel_norm,A2 channel normalisation,36,object_position_rmse_m,0.017805323004722595
+step1_channel_norm,A2 channel normalisation,37,object_position_rmse_m,0.016992371529340744
+step1_channel_norm,A2 channel normalisation,38,object_position_rmse_m,0.01427497435361147
+step1_channel_norm,A2 channel normalisation,39,object_position_rmse_m,0.012490510940551758
+step1_channel_norm,A2 channel normalisation,40,object_position_rmse_m,0.013289248570799828
+step1_channel_norm,A2 channel normalisation,41,object_position_rmse_m,0.014416483230888844
+step1_channel_norm,A2 channel normalisation,42,object_position_rmse_m,0.016575798392295837
+step1_channel_norm,A2 channel normalisation,43,object_position_rmse_m,0.010628201067447662
+step1_channel_norm,A2 channel normalisation,44,object_position_rmse_m,0.013311107642948627
+step1_channel_norm,A2 channel normalisation,45,object_position_rmse_m,0.014365152455866337
+step1_channel_norm,A2 channel normalisation,46,object_position_rmse_m,0.017136437818408012
+step1_channel_norm,A2 channel normalisation,47,object_position_rmse_m,0.011188236065208912
+step1_channel_norm,A2 channel normalisation,48,object_position_rmse_m,0.010433702729642391
+step1_channel_norm,A2 channel normalisation,49,object_position_rmse_m,0.013260912150144577
+step1_channel_norm,A2 channel normalisation,50,object_position_rmse_m,0.011220074258744717
+step1_channel_norm,A2 channel normalisation,51,object_position_rmse_m,0.009470060467720032
+step1_channel_norm,A2 channel normalisation,52,object_position_rmse_m,0.009479555301368237
+step1_channel_norm,A2 channel normalisation,53,object_position_rmse_m,0.008905197493731976
+step1_channel_norm,A2 channel normalisation,54,object_position_rmse_m,0.01109832152724266
+step1_channel_norm,A2 channel normalisation,55,object_position_rmse_m,0.008492620661854744
+step1_channel_norm,A2 channel normalisation,56,object_position_rmse_m,0.008910256437957287
+step1_channel_norm,A2 channel normalisation,57,object_position_rmse_m,0.0084777707234025
+step1_channel_norm,A2 channel normalisation,58,object_position_rmse_m,0.00809430330991745
+step1_channel_norm,A2 channel normalisation,59,object_position_rmse_m,0.00776497321203351
+step1_channel_norm,A2 channel normalisation,60,object_position_rmse_m,0.008518991060554981
+step1_channel_norm,A2 channel normalisation,61,object_position_rmse_m,0.007565160747617483
+step1_channel_norm,A2 channel normalisation,62,object_position_rmse_m,0.008152835071086884
+step1_channel_norm,A2 channel normalisation,63,object_position_rmse_m,0.007518600672483444
+step1_channel_norm,A2 channel normalisation,64,object_position_rmse_m,0.007791937328875065
+step1_channel_norm,A2 channel normalisation,65,object_position_rmse_m,0.0073210145346820354
+step1_channel_norm,A2 channel normalisation,66,object_position_rmse_m,0.007080945651978254
+step1_channel_norm,A2 channel normalisation,67,object_position_rmse_m,0.0071927523240447044
+step1_channel_norm,A2 channel normalisation,68,object_position_rmse_m,0.006956841796636581
+step1_channel_norm,A2 channel normalisation,69,object_position_rmse_m,0.006956249475479126
+step1_channel_norm,A2 channel normalisation,70,object_position_rmse_m,0.0069491625763475895
+step1_channel_norm,A2 channel normalisation,71,object_position_rmse_m,0.006878893356770277
+step1_channel_norm,A2 channel normalisation,72,object_position_rmse_m,0.0068879639729857445
+step1_channel_norm,A2 channel normalisation,73,object_position_rmse_m,0.006881201174110174
+step1_channel_norm,A2 channel normalisation,74,object_position_rmse_m,0.006878225598484278
 step1_channel_norm,A2 channel normalisation,0,object_orientation_error_deg,126.61402893066406
 step1_channel_norm,A2 channel normalisation,1,object_orientation_error_deg,127.5936279296875
 step1_channel_norm,A2 channel normalisation,2,object_orientation_error_deg,128.1232452392578
@@ -965,6 +1071,59 @@ step1_channel_norm,A2 channel normalisation,18,object_orientation_error_deg,4.48
 step1_channel_norm,A2 channel normalisation,19,object_orientation_error_deg,4.577823638916016
 step1_channel_norm,A2 channel normalisation,20,object_orientation_error_deg,4.187281608581543
 step1_channel_norm,A2 channel normalisation,21,object_orientation_error_deg,4.997887134552002
+step1_channel_norm,A2 channel normalisation,22,object_orientation_error_deg,3.9653725624084473
+step1_channel_norm,A2 channel normalisation,23,object_orientation_error_deg,3.483340263366699
+step1_channel_norm,A2 channel normalisation,24,object_orientation_error_deg,4.462458610534668
+step1_channel_norm,A2 channel normalisation,25,object_orientation_error_deg,3.8707666397094727
+step1_channel_norm,A2 channel normalisation,26,object_orientation_error_deg,4.070850849151611
+step1_channel_norm,A2 channel normalisation,27,object_orientation_error_deg,3.9704506397247314
+step1_channel_norm,A2 channel normalisation,28,object_orientation_error_deg,3.635179281234741
+step1_channel_norm,A2 channel normalisation,29,object_orientation_error_deg,3.572883367538452
+step1_channel_norm,A2 channel normalisation,30,object_orientation_error_deg,3.288684368133545
+step1_channel_norm,A2 channel normalisation,31,object_orientation_error_deg,3.8437607288360596
+step1_channel_norm,A2 channel normalisation,32,object_orientation_error_deg,4.1485514640808105
+step1_channel_norm,A2 channel normalisation,33,object_orientation_error_deg,3.072052240371704
+step1_channel_norm,A2 channel normalisation,34,object_orientation_error_deg,3.0873782634735107
+step1_channel_norm,A2 channel normalisation,35,object_orientation_error_deg,2.8593268394470215
+step1_channel_norm,A2 channel normalisation,36,object_orientation_error_deg,3.036210536956787
+step1_channel_norm,A2 channel normalisation,37,object_orientation_error_deg,2.8523778915405273
+step1_channel_norm,A2 channel normalisation,38,object_orientation_error_deg,2.67874813079834
+step1_channel_norm,A2 channel normalisation,39,object_orientation_error_deg,2.756202459335327
+step1_channel_norm,A2 channel normalisation,40,object_orientation_error_deg,3.102114677429199
+step1_channel_norm,A2 channel normalisation,41,object_orientation_error_deg,2.7381813526153564
+step1_channel_norm,A2 channel normalisation,42,object_orientation_error_deg,2.297966241836548
+step1_channel_norm,A2 channel normalisation,43,object_orientation_error_deg,2.553500175476074
+step1_channel_norm,A2 channel normalisation,44,object_orientation_error_deg,2.4997003078460693
+step1_channel_norm,A2 channel normalisation,45,object_orientation_error_deg,2.231762647628784
+step1_channel_norm,A2 channel normalisation,46,object_orientation_error_deg,2.139385461807251
+step1_channel_norm,A2 channel normalisation,47,object_orientation_error_deg,2.0669140815734863
+step1_channel_norm,A2 channel normalisation,48,object_orientation_error_deg,2.3757598400115967
+step1_channel_norm,A2 channel normalisation,49,object_orientation_error_deg,2.398927927017212
+step1_channel_norm,A2 channel normalisation,50,object_orientation_error_deg,1.9491482973098755
+step1_channel_norm,A2 channel normalisation,51,object_orientation_error_deg,2.0201685428619385
+step1_channel_norm,A2 channel normalisation,52,object_orientation_error_deg,2.0673460960388184
+step1_channel_norm,A2 channel normalisation,53,object_orientation_error_deg,1.8230855464935303
+step1_channel_norm,A2 channel normalisation,54,object_orientation_error_deg,1.86918306350708
+step1_channel_norm,A2 channel normalisation,55,object_orientation_error_deg,1.7395210266113281
+step1_channel_norm,A2 channel normalisation,56,object_orientation_error_deg,1.6818021535873413
+step1_channel_norm,A2 channel normalisation,57,object_orientation_error_deg,1.7130217552185059
+step1_channel_norm,A2 channel normalisation,58,object_orientation_error_deg,1.630083441734314
+step1_channel_norm,A2 channel normalisation,59,object_orientation_error_deg,1.6198651790618896
+step1_channel_norm,A2 channel normalisation,60,object_orientation_error_deg,1.5523136854171753
+step1_channel_norm,A2 channel normalisation,61,object_orientation_error_deg,1.5232906341552734
+step1_channel_norm,A2 channel normalisation,62,object_orientation_error_deg,1.5252697467803955
+step1_channel_norm,A2 channel normalisation,63,object_orientation_error_deg,1.5217795372009277
+step1_channel_norm,A2 channel normalisation,64,object_orientation_error_deg,1.461516261100769
+step1_channel_norm,A2 channel normalisation,65,object_orientation_error_deg,1.478393793106079
+step1_channel_norm,A2 channel normalisation,66,object_orientation_error_deg,1.442626714706421
+step1_channel_norm,A2 channel normalisation,67,object_orientation_error_deg,1.442805528640747
+step1_channel_norm,A2 channel normalisation,68,object_orientation_error_deg,1.4145820140838623
+step1_channel_norm,A2 channel normalisation,69,object_orientation_error_deg,1.3989953994750977
+step1_channel_norm,A2 channel normalisation,70,object_orientation_error_deg,1.3993428945541382
+step1_channel_norm,A2 channel normalisation,71,object_orientation_error_deg,1.3965537548065186
+step1_channel_norm,A2 channel normalisation,72,object_orientation_error_deg,1.391431450843811
+step1_channel_norm,A2 channel normalisation,73,object_orientation_error_deg,1.3868916034698486
+step1_channel_norm,A2 channel normalisation,74,object_orientation_error_deg,1.3845534324645996
 step1_channel_norm,A2 channel normalisation,0,object_linear_velocity_rmse_mps,1.450350284576416
 step1_channel_norm,A2 channel normalisation,1,object_linear_velocity_rmse_mps,1.0467928647994995
 step1_channel_norm,A2 channel normalisation,2,object_linear_velocity_rmse_mps,0.7450547814369202
@@ -987,6 +1146,59 @@ step1_channel_norm,A2 channel normalisation,18,object_linear_velocity_rmse_mps,0
 step1_channel_norm,A2 channel normalisation,19,object_linear_velocity_rmse_mps,0.35284435749053955
 step1_channel_norm,A2 channel normalisation,20,object_linear_velocity_rmse_mps,0.3459113538265228
 step1_channel_norm,A2 channel normalisation,21,object_linear_velocity_rmse_mps,0.36640465259552
+step1_channel_norm,A2 channel normalisation,22,object_linear_velocity_rmse_mps,0.3591163158416748
+step1_channel_norm,A2 channel normalisation,23,object_linear_velocity_rmse_mps,0.3329227566719055
+step1_channel_norm,A2 channel normalisation,24,object_linear_velocity_rmse_mps,0.35215485095977783
+step1_channel_norm,A2 channel normalisation,25,object_linear_velocity_rmse_mps,0.3622644245624542
+step1_channel_norm,A2 channel normalisation,26,object_linear_velocity_rmse_mps,0.33434444665908813
+step1_channel_norm,A2 channel normalisation,27,object_linear_velocity_rmse_mps,0.31733980774879456
+step1_channel_norm,A2 channel normalisation,28,object_linear_velocity_rmse_mps,0.3201821446418762
+step1_channel_norm,A2 channel normalisation,29,object_linear_velocity_rmse_mps,0.3103148341178894
+step1_channel_norm,A2 channel normalisation,30,object_linear_velocity_rmse_mps,0.3331682085990906
+step1_channel_norm,A2 channel normalisation,31,object_linear_velocity_rmse_mps,0.30898571014404297
+step1_channel_norm,A2 channel normalisation,32,object_linear_velocity_rmse_mps,0.31500935554504395
+step1_channel_norm,A2 channel normalisation,33,object_linear_velocity_rmse_mps,0.2748561501502991
+step1_channel_norm,A2 channel normalisation,34,object_linear_velocity_rmse_mps,0.35818713903427124
+step1_channel_norm,A2 channel normalisation,35,object_linear_velocity_rmse_mps,0.2894238531589508
+step1_channel_norm,A2 channel normalisation,36,object_linear_velocity_rmse_mps,0.27713707089424133
+step1_channel_norm,A2 channel normalisation,37,object_linear_velocity_rmse_mps,0.2693917155265808
+step1_channel_norm,A2 channel normalisation,38,object_linear_velocity_rmse_mps,0.29495492577552795
+step1_channel_norm,A2 channel normalisation,39,object_linear_velocity_rmse_mps,0.25844791531562805
+step1_channel_norm,A2 channel normalisation,40,object_linear_velocity_rmse_mps,0.26557692885398865
+step1_channel_norm,A2 channel normalisation,41,object_linear_velocity_rmse_mps,0.2650124728679657
+step1_channel_norm,A2 channel normalisation,42,object_linear_velocity_rmse_mps,0.2629813253879547
+step1_channel_norm,A2 channel normalisation,43,object_linear_velocity_rmse_mps,0.25183403491973877
+step1_channel_norm,A2 channel normalisation,44,object_linear_velocity_rmse_mps,0.25048238039016724
+step1_channel_norm,A2 channel normalisation,45,object_linear_velocity_rmse_mps,0.25350314378738403
+step1_channel_norm,A2 channel normalisation,46,object_linear_velocity_rmse_mps,0.2547445595264435
+step1_channel_norm,A2 channel normalisation,47,object_linear_velocity_rmse_mps,0.24973756074905396
+step1_channel_norm,A2 channel normalisation,48,object_linear_velocity_rmse_mps,0.23834501206874847
+step1_channel_norm,A2 channel normalisation,49,object_linear_velocity_rmse_mps,0.2516472339630127
+step1_channel_norm,A2 channel normalisation,50,object_linear_velocity_rmse_mps,0.2356874942779541
+step1_channel_norm,A2 channel normalisation,51,object_linear_velocity_rmse_mps,0.2283875197172165
+step1_channel_norm,A2 channel normalisation,52,object_linear_velocity_rmse_mps,0.2267882078886032
+step1_channel_norm,A2 channel normalisation,53,object_linear_velocity_rmse_mps,0.23881648480892181
+step1_channel_norm,A2 channel normalisation,54,object_linear_velocity_rmse_mps,0.22756481170654297
+step1_channel_norm,A2 channel normalisation,55,object_linear_velocity_rmse_mps,0.22330886125564575
+step1_channel_norm,A2 channel normalisation,56,object_linear_velocity_rmse_mps,0.22565299272537231
+step1_channel_norm,A2 channel normalisation,57,object_linear_velocity_rmse_mps,0.21698777377605438
+step1_channel_norm,A2 channel normalisation,58,object_linear_velocity_rmse_mps,0.22594407200813293
+step1_channel_norm,A2 channel normalisation,59,object_linear_velocity_rmse_mps,0.2185829132795334
+step1_channel_norm,A2 channel normalisation,60,object_linear_velocity_rmse_mps,0.21461500227451324
+step1_channel_norm,A2 channel normalisation,61,object_linear_velocity_rmse_mps,0.21539463102817535
+step1_channel_norm,A2 channel normalisation,62,object_linear_velocity_rmse_mps,0.21280494332313538
+step1_channel_norm,A2 channel normalisation,63,object_linear_velocity_rmse_mps,0.21436171233654022
+step1_channel_norm,A2 channel normalisation,64,object_linear_velocity_rmse_mps,0.21126015484333038
+step1_channel_norm,A2 channel normalisation,65,object_linear_velocity_rmse_mps,0.2106909155845642
+step1_channel_norm,A2 channel normalisation,66,object_linear_velocity_rmse_mps,0.20734760165214539
+step1_channel_norm,A2 channel normalisation,67,object_linear_velocity_rmse_mps,0.20831143856048584
+step1_channel_norm,A2 channel normalisation,68,object_linear_velocity_rmse_mps,0.20851536095142365
+step1_channel_norm,A2 channel normalisation,69,object_linear_velocity_rmse_mps,0.210501030087471
+step1_channel_norm,A2 channel normalisation,70,object_linear_velocity_rmse_mps,0.20834723114967346
+step1_channel_norm,A2 channel normalisation,71,object_linear_velocity_rmse_mps,0.2062980681657791
+step1_channel_norm,A2 channel normalisation,72,object_linear_velocity_rmse_mps,0.21052062511444092
+step1_channel_norm,A2 channel normalisation,73,object_linear_velocity_rmse_mps,0.2082653045654297
+step1_channel_norm,A2 channel normalisation,74,object_linear_velocity_rmse_mps,0.209249347448349
 step1_channel_norm,A2 channel normalisation,0,object_angular_velocity_rmse_radps,24.022964477539062
 step1_channel_norm,A2 channel normalisation,1,object_angular_velocity_rmse_radps,24.211267471313477
 step1_channel_norm,A2 channel normalisation,2,object_angular_velocity_rmse_radps,24.04210662841797
@@ -1009,6 +1221,509 @@ step1_channel_norm,A2 channel normalisation,18,object_angular_velocity_rmse_radp
 step1_channel_norm,A2 channel normalisation,19,object_angular_velocity_rmse_radps,6.34822940826416
 step1_channel_norm,A2 channel normalisation,20,object_angular_velocity_rmse_radps,6.546291828155518
 step1_channel_norm,A2 channel normalisation,21,object_angular_velocity_rmse_radps,6.499390125274658
+step1_channel_norm,A2 channel normalisation,22,object_angular_velocity_rmse_radps,6.14695405960083
+step1_channel_norm,A2 channel normalisation,23,object_angular_velocity_rmse_radps,6.407564163208008
+step1_channel_norm,A2 channel normalisation,24,object_angular_velocity_rmse_radps,6.193388938903809
+step1_channel_norm,A2 channel normalisation,25,object_angular_velocity_rmse_radps,6.203261375427246
+step1_channel_norm,A2 channel normalisation,26,object_angular_velocity_rmse_radps,6.242240905761719
+step1_channel_norm,A2 channel normalisation,27,object_angular_velocity_rmse_radps,5.641467571258545
+step1_channel_norm,A2 channel normalisation,28,object_angular_velocity_rmse_radps,5.423631191253662
+step1_channel_norm,A2 channel normalisation,29,object_angular_velocity_rmse_radps,5.57230806350708
+step1_channel_norm,A2 channel normalisation,30,object_angular_velocity_rmse_radps,5.904539108276367
+step1_channel_norm,A2 channel normalisation,31,object_angular_velocity_rmse_radps,5.486515998840332
+step1_channel_norm,A2 channel normalisation,32,object_angular_velocity_rmse_radps,5.211740970611572
+step1_channel_norm,A2 channel normalisation,33,object_angular_velocity_rmse_radps,5.55430269241333
+step1_channel_norm,A2 channel normalisation,34,object_angular_velocity_rmse_radps,5.346980094909668
+step1_channel_norm,A2 channel normalisation,35,object_angular_velocity_rmse_radps,5.793626308441162
+step1_channel_norm,A2 channel normalisation,36,object_angular_velocity_rmse_radps,5.179261684417725
+step1_channel_norm,A2 channel normalisation,37,object_angular_velocity_rmse_radps,4.982326507568359
+step1_channel_norm,A2 channel normalisation,38,object_angular_velocity_rmse_radps,5.099625587463379
+step1_channel_norm,A2 channel normalisation,39,object_angular_velocity_rmse_radps,5.052330017089844
+step1_channel_norm,A2 channel normalisation,40,object_angular_velocity_rmse_radps,4.764759540557861
+step1_channel_norm,A2 channel normalisation,41,object_angular_velocity_rmse_radps,4.870074272155762
+step1_channel_norm,A2 channel normalisation,42,object_angular_velocity_rmse_radps,4.712063789367676
+step1_channel_norm,A2 channel normalisation,43,object_angular_velocity_rmse_radps,4.640034198760986
+step1_channel_norm,A2 channel normalisation,44,object_angular_velocity_rmse_radps,4.4505767822265625
+step1_channel_norm,A2 channel normalisation,45,object_angular_velocity_rmse_radps,4.401248931884766
+step1_channel_norm,A2 channel normalisation,46,object_angular_velocity_rmse_radps,4.572775840759277
+step1_channel_norm,A2 channel normalisation,47,object_angular_velocity_rmse_radps,4.490422248840332
+step1_channel_norm,A2 channel normalisation,48,object_angular_velocity_rmse_radps,4.378464698791504
+step1_channel_norm,A2 channel normalisation,49,object_angular_velocity_rmse_radps,4.2835307121276855
+step1_channel_norm,A2 channel normalisation,50,object_angular_velocity_rmse_radps,4.224560260772705
+step1_channel_norm,A2 channel normalisation,51,object_angular_velocity_rmse_radps,4.1944580078125
+step1_channel_norm,A2 channel normalisation,52,object_angular_velocity_rmse_radps,4.193648338317871
+step1_channel_norm,A2 channel normalisation,53,object_angular_velocity_rmse_radps,4.12174654006958
+step1_channel_norm,A2 channel normalisation,54,object_angular_velocity_rmse_radps,4.209540367126465
+step1_channel_norm,A2 channel normalisation,55,object_angular_velocity_rmse_radps,4.052635669708252
+step1_channel_norm,A2 channel normalisation,56,object_angular_velocity_rmse_radps,4.019233703613281
+step1_channel_norm,A2 channel normalisation,57,object_angular_velocity_rmse_radps,4.096010684967041
+step1_channel_norm,A2 channel normalisation,58,object_angular_velocity_rmse_radps,4.045380592346191
+step1_channel_norm,A2 channel normalisation,59,object_angular_velocity_rmse_radps,3.948305606842041
+step1_channel_norm,A2 channel normalisation,60,object_angular_velocity_rmse_radps,3.928770065307617
+step1_channel_norm,A2 channel normalisation,61,object_angular_velocity_rmse_radps,3.9146549701690674
+step1_channel_norm,A2 channel normalisation,62,object_angular_velocity_rmse_radps,3.9386844635009766
+step1_channel_norm,A2 channel normalisation,63,object_angular_velocity_rmse_radps,3.903813123703003
+step1_channel_norm,A2 channel normalisation,64,object_angular_velocity_rmse_radps,3.842505931854248
+step1_channel_norm,A2 channel normalisation,65,object_angular_velocity_rmse_radps,3.827457904815674
+step1_channel_norm,A2 channel normalisation,66,object_angular_velocity_rmse_radps,3.8598179817199707
+step1_channel_norm,A2 channel normalisation,67,object_angular_velocity_rmse_radps,3.8420610427856445
+step1_channel_norm,A2 channel normalisation,68,object_angular_velocity_rmse_radps,3.8285365104675293
+step1_channel_norm,A2 channel normalisation,69,object_angular_velocity_rmse_radps,3.857389450073242
+step1_channel_norm,A2 channel normalisation,70,object_angular_velocity_rmse_radps,3.8325629234313965
+step1_channel_norm,A2 channel normalisation,71,object_angular_velocity_rmse_radps,3.815727472305298
+step1_channel_norm,A2 channel normalisation,72,object_angular_velocity_rmse_radps,3.8029680252075195
+step1_channel_norm,A2 channel normalisation,73,object_angular_velocity_rmse_radps,3.8055994510650635
+step1_channel_norm,A2 channel normalisation,74,object_angular_velocity_rmse_radps,3.800525426864624
+step1_glimpse,A3 glimpse read-out,0,loss,55.6132926940918
+step1_glimpse,A3 glimpse read-out,1,loss,55.900020599365234
+step1_glimpse,A3 glimpse read-out,2,loss,55.18339157104492
+step1_glimpse,A3 glimpse read-out,3,loss,32.853450775146484
+step1_glimpse,A3 glimpse read-out,4,loss,12.662177085876465
+step1_glimpse,A3 glimpse read-out,5,loss,18.08304214477539
+step1_glimpse,A3 glimpse read-out,6,loss,12.867091178894043
+step1_glimpse,A3 glimpse read-out,7,loss,8.994260787963867
+step1_glimpse,A3 glimpse read-out,8,loss,7.053412437438965
+step1_glimpse,A3 glimpse read-out,9,loss,5.501237392425537
+step1_glimpse,A3 glimpse read-out,10,loss,3.7005481719970703
+step1_glimpse,A3 glimpse read-out,11,loss,2.953094482421875
+step1_glimpse,A3 glimpse read-out,12,loss,2.681349754333496
+step1_glimpse,A3 glimpse read-out,13,loss,2.341860771179199
+step1_glimpse,A3 glimpse read-out,14,loss,2.165529727935791
+step1_glimpse,A3 glimpse read-out,15,loss,2.1089258193969727
+step1_glimpse,A3 glimpse read-out,16,loss,1.889593482017517
+step1_glimpse,A3 glimpse read-out,17,loss,1.8049824237823486
+step1_glimpse,A3 glimpse read-out,18,loss,1.7768560647964478
+step1_glimpse,A3 glimpse read-out,19,loss,1.7644667625427246
+step1_glimpse,A3 glimpse read-out,20,loss,1.658706545829773
+step1_glimpse,A3 glimpse read-out,21,loss,1.5487568378448486
+step1_glimpse,A3 glimpse read-out,22,loss,1.4538224935531616
+step1_glimpse,A3 glimpse read-out,23,loss,1.5505038499832153
+step1_glimpse,A3 glimpse read-out,24,loss,1.5158177614212036
+step1_glimpse,A3 glimpse read-out,25,loss,1.435902714729309
+step1_glimpse,A3 glimpse read-out,26,loss,1.3726557493209839
+step1_glimpse,A3 glimpse read-out,27,loss,1.5471794605255127
+step1_glimpse,A3 glimpse read-out,28,loss,1.4556224346160889
+step1_glimpse,A3 glimpse read-out,29,loss,1.29734468460083
+step1_glimpse,A3 glimpse read-out,30,loss,1.3301697969436646
+step1_glimpse,A3 glimpse read-out,31,loss,1.2795448303222656
+step1_glimpse,A3 glimpse read-out,32,loss,1.3564975261688232
+step1_glimpse,A3 glimpse read-out,33,loss,1.2923632860183716
+step1_glimpse,A3 glimpse read-out,34,loss,1.2835850715637207
+step1_glimpse,A3 glimpse read-out,35,loss,1.2032297849655151
+step1_glimpse,A3 glimpse read-out,36,loss,1.2374610900878906
+step1_glimpse,A3 glimpse read-out,37,loss,1.185328722000122
+step1_glimpse,A3 glimpse read-out,38,loss,1.182865858078003
+step1_glimpse,A3 glimpse read-out,39,loss,1.1388654708862305
+step1_glimpse,A3 glimpse read-out,40,loss,1.1058251857757568
+step1_glimpse,A3 glimpse read-out,41,loss,1.0992406606674194
+step1_glimpse,A3 glimpse read-out,42,loss,1.108614206314087
+step1_glimpse,A3 glimpse read-out,43,loss,1.091878890991211
+step1_glimpse,A3 glimpse read-out,44,loss,1.0751615762710571
+step1_glimpse,A3 glimpse read-out,45,loss,1.0740727186203003
+step1_glimpse,A3 glimpse read-out,46,loss,1.0566622018814087
+step1_glimpse,A3 glimpse read-out,47,loss,1.0530977249145508
+step1_glimpse,A3 glimpse read-out,48,loss,1.069406509399414
+step1_glimpse,A3 glimpse read-out,49,loss,1.0529942512512207
+step1_glimpse,A3 glimpse read-out,50,loss,1.0500435829162598
+step1_glimpse,A3 glimpse read-out,51,loss,1.0304458141326904
+step1_glimpse,A3 glimpse read-out,52,loss,1.0488592386245728
+step1_glimpse,A3 glimpse read-out,53,loss,1.026382327079773
+step1_glimpse,A3 glimpse read-out,54,loss,1.009426236152649
+step1_glimpse,A3 glimpse read-out,55,loss,0.9916855692863464
+step1_glimpse,A3 glimpse read-out,56,loss,0.9887855648994446
+step1_glimpse,A3 glimpse read-out,57,loss,0.9976349472999573
+step1_glimpse,A3 glimpse read-out,58,loss,0.980413019657135
+step1_glimpse,A3 glimpse read-out,59,loss,0.9768948554992676
+step1_glimpse,A3 glimpse read-out,60,loss,0.9697485566139221
+step1_glimpse,A3 glimpse read-out,61,loss,0.9598628282546997
+step1_glimpse,A3 glimpse read-out,62,loss,0.9767829775810242
+step1_glimpse,A3 glimpse read-out,63,loss,0.9788610935211182
+step1_glimpse,A3 glimpse read-out,64,loss,0.9650043845176697
+step1_glimpse,A3 glimpse read-out,65,loss,0.9641969203948975
+step1_glimpse,A3 glimpse read-out,66,loss,0.9738722443580627
+step1_glimpse,A3 glimpse read-out,67,loss,0.9625507593154907
+step1_glimpse,A3 glimpse read-out,68,loss,0.9697932004928589
+step1_glimpse,A3 glimpse read-out,69,loss,0.9647732377052307
+step1_glimpse,A3 glimpse read-out,70,loss,0.9748682975769043
+step1_glimpse,A3 glimpse read-out,71,loss,0.9620012640953064
+step1_glimpse,A3 glimpse read-out,72,loss,0.961190402507782
+step1_glimpse,A3 glimpse read-out,73,loss,0.9632493257522583
+step1_glimpse,A3 glimpse read-out,74,loss,0.9640184044837952
+step1_glimpse,A3 glimpse read-out,0,object_position_rmse_m,0.14699435234069824
+step1_glimpse,A3 glimpse read-out,1,object_position_rmse_m,0.13876454532146454
+step1_glimpse,A3 glimpse read-out,2,object_position_rmse_m,0.12141642719507217
+step1_glimpse,A3 glimpse read-out,3,object_position_rmse_m,0.14576993882656097
+step1_glimpse,A3 glimpse read-out,4,object_position_rmse_m,0.15097057819366455
+step1_glimpse,A3 glimpse read-out,5,object_position_rmse_m,0.11933200061321259
+step1_glimpse,A3 glimpse read-out,6,object_position_rmse_m,0.1086663231253624
+step1_glimpse,A3 glimpse read-out,7,object_position_rmse_m,0.0778556764125824
+step1_glimpse,A3 glimpse read-out,8,object_position_rmse_m,0.05368613079190254
+step1_glimpse,A3 glimpse read-out,9,object_position_rmse_m,0.059692129492759705
+step1_glimpse,A3 glimpse read-out,10,object_position_rmse_m,0.033703021705150604
+step1_glimpse,A3 glimpse read-out,11,object_position_rmse_m,0.03655930981040001
+step1_glimpse,A3 glimpse read-out,12,object_position_rmse_m,0.028985856100916862
+step1_glimpse,A3 glimpse read-out,13,object_position_rmse_m,0.030104463919997215
+step1_glimpse,A3 glimpse read-out,14,object_position_rmse_m,0.021091235801577568
+step1_glimpse,A3 glimpse read-out,15,object_position_rmse_m,0.0283491313457489
+step1_glimpse,A3 glimpse read-out,16,object_position_rmse_m,0.031328510493040085
+step1_glimpse,A3 glimpse read-out,17,object_position_rmse_m,0.01967163383960724
+step1_glimpse,A3 glimpse read-out,18,object_position_rmse_m,0.01871672458946705
+step1_glimpse,A3 glimpse read-out,19,object_position_rmse_m,0.021262159571051598
+step1_glimpse,A3 glimpse read-out,20,object_position_rmse_m,0.02166931703686714
+step1_glimpse,A3 glimpse read-out,21,object_position_rmse_m,0.027324263006448746
+step1_glimpse,A3 glimpse read-out,22,object_position_rmse_m,0.01884555071592331
+step1_glimpse,A3 glimpse read-out,23,object_position_rmse_m,0.016323773190379143
+step1_glimpse,A3 glimpse read-out,24,object_position_rmse_m,0.018452011048793793
+step1_glimpse,A3 glimpse read-out,25,object_position_rmse_m,0.01827501878142357
+step1_glimpse,A3 glimpse read-out,26,object_position_rmse_m,0.021590406075119972
+step1_glimpse,A3 glimpse read-out,27,object_position_rmse_m,0.01835589110851288
+step1_glimpse,A3 glimpse read-out,28,object_position_rmse_m,0.02076827920973301
+step1_glimpse,A3 glimpse read-out,29,object_position_rmse_m,0.017513347789645195
+step1_glimpse,A3 glimpse read-out,30,object_position_rmse_m,0.016738230362534523
+step1_glimpse,A3 glimpse read-out,31,object_position_rmse_m,0.01549112144857645
+step1_glimpse,A3 glimpse read-out,32,object_position_rmse_m,0.013706342317163944
+step1_glimpse,A3 glimpse read-out,33,object_position_rmse_m,0.014696336351335049
+step1_glimpse,A3 glimpse read-out,34,object_position_rmse_m,0.014656263403594494
+step1_glimpse,A3 glimpse read-out,35,object_position_rmse_m,0.011913090944290161
+step1_glimpse,A3 glimpse read-out,36,object_position_rmse_m,0.01168967504054308
+step1_glimpse,A3 glimpse read-out,37,object_position_rmse_m,0.013669214211404324
+step1_glimpse,A3 glimpse read-out,38,object_position_rmse_m,0.013182851485908031
+step1_glimpse,A3 glimpse read-out,39,object_position_rmse_m,0.010987885296344757
+step1_glimpse,A3 glimpse read-out,40,object_position_rmse_m,0.012146573513746262
+step1_glimpse,A3 glimpse read-out,41,object_position_rmse_m,0.011271936818957329
+step1_glimpse,A3 glimpse read-out,42,object_position_rmse_m,0.011312914080917835
+step1_glimpse,A3 glimpse read-out,43,object_position_rmse_m,0.011501180939376354
+step1_glimpse,A3 glimpse read-out,44,object_position_rmse_m,0.012087245471775532
+step1_glimpse,A3 glimpse read-out,45,object_position_rmse_m,0.014173886738717556
+step1_glimpse,A3 glimpse read-out,46,object_position_rmse_m,0.011130979284644127
+step1_glimpse,A3 glimpse read-out,47,object_position_rmse_m,0.009138142690062523
+step1_glimpse,A3 glimpse read-out,48,object_position_rmse_m,0.010249985381960869
+step1_glimpse,A3 glimpse read-out,49,object_position_rmse_m,0.008854136802256107
+step1_glimpse,A3 glimpse read-out,50,object_position_rmse_m,0.00815275963395834
+step1_glimpse,A3 glimpse read-out,51,object_position_rmse_m,0.009366784244775772
+step1_glimpse,A3 glimpse read-out,52,object_position_rmse_m,0.007760609500110149
+step1_glimpse,A3 glimpse read-out,53,object_position_rmse_m,0.007755417842417955
+step1_glimpse,A3 glimpse read-out,54,object_position_rmse_m,0.007741759531199932
+step1_glimpse,A3 glimpse read-out,55,object_position_rmse_m,0.0074952999129891396
+step1_glimpse,A3 glimpse read-out,56,object_position_rmse_m,0.007051418069750071
+step1_glimpse,A3 glimpse read-out,57,object_position_rmse_m,0.007082848809659481
+step1_glimpse,A3 glimpse read-out,58,object_position_rmse_m,0.0068690539337694645
+step1_glimpse,A3 glimpse read-out,59,object_position_rmse_m,0.006645410321652889
+step1_glimpse,A3 glimpse read-out,60,object_position_rmse_m,0.006820016540586948
+step1_glimpse,A3 glimpse read-out,61,object_position_rmse_m,0.00658612372353673
+step1_glimpse,A3 glimpse read-out,62,object_position_rmse_m,0.006561767775565386
+step1_glimpse,A3 glimpse read-out,63,object_position_rmse_m,0.006647566799074411
+step1_glimpse,A3 glimpse read-out,64,object_position_rmse_m,0.006410765461623669
+step1_glimpse,A3 glimpse read-out,65,object_position_rmse_m,0.006208681035786867
+step1_glimpse,A3 glimpse read-out,66,object_position_rmse_m,0.00637541338801384
+step1_glimpse,A3 glimpse read-out,67,object_position_rmse_m,0.0061387838795781136
+step1_glimpse,A3 glimpse read-out,68,object_position_rmse_m,0.0061204805970191956
+step1_glimpse,A3 glimpse read-out,69,object_position_rmse_m,0.006148726679384708
+step1_glimpse,A3 glimpse read-out,70,object_position_rmse_m,0.0060762688517570496
+step1_glimpse,A3 glimpse read-out,71,object_position_rmse_m,0.006032072473317385
+step1_glimpse,A3 glimpse read-out,72,object_position_rmse_m,0.006001520901918411
+step1_glimpse,A3 glimpse read-out,73,object_position_rmse_m,0.0060037244111299515
+step1_glimpse,A3 glimpse read-out,74,object_position_rmse_m,0.005987271200865507
+step1_glimpse,A3 glimpse read-out,0,object_orientation_error_deg,126.40046691894531
+step1_glimpse,A3 glimpse read-out,1,object_orientation_error_deg,127.90594482421875
+step1_glimpse,A3 glimpse read-out,2,object_orientation_error_deg,127.42237854003906
+step1_glimpse,A3 glimpse read-out,3,object_orientation_error_deg,78.22078704833984
+step1_glimpse,A3 glimpse read-out,4,object_orientation_error_deg,29.777454376220703
+step1_glimpse,A3 glimpse read-out,5,object_orientation_error_deg,43.8795051574707
+step1_glimpse,A3 glimpse read-out,6,object_orientation_error_deg,28.404130935668945
+step1_glimpse,A3 glimpse read-out,7,object_orientation_error_deg,20.03544044494629
+step1_glimpse,A3 glimpse read-out,8,object_orientation_error_deg,13.765892028808594
+step1_glimpse,A3 glimpse read-out,9,object_orientation_error_deg,10.746626853942871
+step1_glimpse,A3 glimpse read-out,10,object_orientation_error_deg,7.203114986419678
+step1_glimpse,A3 glimpse read-out,11,object_orientation_error_deg,5.9518632888793945
+step1_glimpse,A3 glimpse read-out,12,object_orientation_error_deg,5.562867641448975
+step1_glimpse,A3 glimpse read-out,13,object_orientation_error_deg,4.870729446411133
+step1_glimpse,A3 glimpse read-out,14,object_orientation_error_deg,4.160519123077393
+step1_glimpse,A3 glimpse read-out,15,object_orientation_error_deg,5.634331226348877
+step1_glimpse,A3 glimpse read-out,16,object_orientation_error_deg,4.473156929016113
+step1_glimpse,A3 glimpse read-out,17,object_orientation_error_deg,3.791550636291504
+step1_glimpse,A3 glimpse read-out,18,object_orientation_error_deg,3.916994333267212
+step1_glimpse,A3 glimpse read-out,19,object_orientation_error_deg,3.80622935295105
+step1_glimpse,A3 glimpse read-out,20,object_orientation_error_deg,3.6124942302703857
+step1_glimpse,A3 glimpse read-out,21,object_orientation_error_deg,3.4683361053466797
+step1_glimpse,A3 glimpse read-out,22,object_orientation_error_deg,3.27231764793396
+step1_glimpse,A3 glimpse read-out,23,object_orientation_error_deg,3.036829710006714
+step1_glimpse,A3 glimpse read-out,24,object_orientation_error_deg,3.5808048248291016
+step1_glimpse,A3 glimpse read-out,25,object_orientation_error_deg,2.9508352279663086
+step1_glimpse,A3 glimpse read-out,26,object_orientation_error_deg,2.6967241764068604
+step1_glimpse,A3 glimpse read-out,27,object_orientation_error_deg,3.442600965499878
+step1_glimpse,A3 glimpse read-out,28,object_orientation_error_deg,3.2210533618927
+step1_glimpse,A3 glimpse read-out,29,object_orientation_error_deg,2.5019876956939697
+step1_glimpse,A3 glimpse read-out,30,object_orientation_error_deg,3.0899415016174316
+step1_glimpse,A3 glimpse read-out,31,object_orientation_error_deg,2.8960673809051514
+step1_glimpse,A3 glimpse read-out,32,object_orientation_error_deg,2.5431740283966064
+step1_glimpse,A3 glimpse read-out,33,object_orientation_error_deg,2.26885724067688
+step1_glimpse,A3 glimpse read-out,34,object_orientation_error_deg,2.702186346054077
+step1_glimpse,A3 glimpse read-out,35,object_orientation_error_deg,2.4304232597351074
+step1_glimpse,A3 glimpse read-out,36,object_orientation_error_deg,2.502469778060913
+step1_glimpse,A3 glimpse read-out,37,object_orientation_error_deg,2.7478890419006348
+step1_glimpse,A3 glimpse read-out,38,object_orientation_error_deg,2.3943896293640137
+step1_glimpse,A3 glimpse read-out,39,object_orientation_error_deg,2.231008768081665
+step1_glimpse,A3 glimpse read-out,40,object_orientation_error_deg,1.978648066520691
+step1_glimpse,A3 glimpse read-out,41,object_orientation_error_deg,2.047452449798584
+step1_glimpse,A3 glimpse read-out,42,object_orientation_error_deg,2.059539794921875
+step1_glimpse,A3 glimpse read-out,43,object_orientation_error_deg,1.6422061920166016
+step1_glimpse,A3 glimpse read-out,44,object_orientation_error_deg,1.6637930870056152
+step1_glimpse,A3 glimpse read-out,45,object_orientation_error_deg,1.861712098121643
+step1_glimpse,A3 glimpse read-out,46,object_orientation_error_deg,1.7663161754608154
+step1_glimpse,A3 glimpse read-out,47,object_orientation_error_deg,1.8766615390777588
+step1_glimpse,A3 glimpse read-out,48,object_orientation_error_deg,1.823347568511963
+step1_glimpse,A3 glimpse read-out,49,object_orientation_error_deg,1.561526894569397
+step1_glimpse,A3 glimpse read-out,50,object_orientation_error_deg,1.549640417098999
+step1_glimpse,A3 glimpse read-out,51,object_orientation_error_deg,1.561031699180603
+step1_glimpse,A3 glimpse read-out,52,object_orientation_error_deg,1.5783871412277222
+step1_glimpse,A3 glimpse read-out,53,object_orientation_error_deg,1.4657832384109497
+step1_glimpse,A3 glimpse read-out,54,object_orientation_error_deg,1.3721177577972412
+step1_glimpse,A3 glimpse read-out,55,object_orientation_error_deg,1.3579225540161133
+step1_glimpse,A3 glimpse read-out,56,object_orientation_error_deg,1.2723078727722168
+step1_glimpse,A3 glimpse read-out,57,object_orientation_error_deg,1.331481695175171
+step1_glimpse,A3 glimpse read-out,58,object_orientation_error_deg,1.2211289405822754
+step1_glimpse,A3 glimpse read-out,59,object_orientation_error_deg,1.238707423210144
+step1_glimpse,A3 glimpse read-out,60,object_orientation_error_deg,1.2195045948028564
+step1_glimpse,A3 glimpse read-out,61,object_orientation_error_deg,1.1672240495681763
+step1_glimpse,A3 glimpse read-out,62,object_orientation_error_deg,1.171775221824646
+step1_glimpse,A3 glimpse read-out,63,object_orientation_error_deg,1.1392196416854858
+step1_glimpse,A3 glimpse read-out,64,object_orientation_error_deg,1.1471670866012573
+step1_glimpse,A3 glimpse read-out,65,object_orientation_error_deg,1.1308705806732178
+step1_glimpse,A3 glimpse read-out,66,object_orientation_error_deg,1.0933912992477417
+step1_glimpse,A3 glimpse read-out,67,object_orientation_error_deg,1.07500159740448
+step1_glimpse,A3 glimpse read-out,68,object_orientation_error_deg,1.0780991315841675
+step1_glimpse,A3 glimpse read-out,69,object_orientation_error_deg,1.0691804885864258
+step1_glimpse,A3 glimpse read-out,70,object_orientation_error_deg,1.061929702758789
+step1_glimpse,A3 glimpse read-out,71,object_orientation_error_deg,1.061529278755188
+step1_glimpse,A3 glimpse read-out,72,object_orientation_error_deg,1.055826187133789
+step1_glimpse,A3 glimpse read-out,73,object_orientation_error_deg,1.053823709487915
+step1_glimpse,A3 glimpse read-out,74,object_orientation_error_deg,1.0531601905822754
+step1_glimpse,A3 glimpse read-out,0,object_linear_velocity_rmse_mps,0.8165253400802612
+step1_glimpse,A3 glimpse read-out,1,object_linear_velocity_rmse_mps,0.7245720624923706
+step1_glimpse,A3 glimpse read-out,2,object_linear_velocity_rmse_mps,0.767802357673645
+step1_glimpse,A3 glimpse read-out,3,object_linear_velocity_rmse_mps,0.8841806054115295
+step1_glimpse,A3 glimpse read-out,4,object_linear_velocity_rmse_mps,0.716954231262207
+step1_glimpse,A3 glimpse read-out,5,object_linear_velocity_rmse_mps,0.6321536898612976
+step1_glimpse,A3 glimpse read-out,6,object_linear_velocity_rmse_mps,0.8391489386558533
+step1_glimpse,A3 glimpse read-out,7,object_linear_velocity_rmse_mps,0.6036106944084167
+step1_glimpse,A3 glimpse read-out,8,object_linear_velocity_rmse_mps,0.5459367632865906
+step1_glimpse,A3 glimpse read-out,9,object_linear_velocity_rmse_mps,0.6667694449424744
+step1_glimpse,A3 glimpse read-out,10,object_linear_velocity_rmse_mps,0.5670337677001953
+step1_glimpse,A3 glimpse read-out,11,object_linear_velocity_rmse_mps,0.45658472180366516
+step1_glimpse,A3 glimpse read-out,12,object_linear_velocity_rmse_mps,0.4499798119068146
+step1_glimpse,A3 glimpse read-out,13,object_linear_velocity_rmse_mps,0.4196421802043915
+step1_glimpse,A3 glimpse read-out,14,object_linear_velocity_rmse_mps,0.42658811807632446
+step1_glimpse,A3 glimpse read-out,15,object_linear_velocity_rmse_mps,0.39352118968963623
+step1_glimpse,A3 glimpse read-out,16,object_linear_velocity_rmse_mps,0.3718459904193878
+step1_glimpse,A3 glimpse read-out,17,object_linear_velocity_rmse_mps,0.34258297085762024
+step1_glimpse,A3 glimpse read-out,18,object_linear_velocity_rmse_mps,0.319837361574173
+step1_glimpse,A3 glimpse read-out,19,object_linear_velocity_rmse_mps,0.36210253834724426
+step1_glimpse,A3 glimpse read-out,20,object_linear_velocity_rmse_mps,0.342539519071579
+step1_glimpse,A3 glimpse read-out,21,object_linear_velocity_rmse_mps,0.34128648042678833
+step1_glimpse,A3 glimpse read-out,22,object_linear_velocity_rmse_mps,0.303139865398407
+step1_glimpse,A3 glimpse read-out,23,object_linear_velocity_rmse_mps,0.3265080749988556
+step1_glimpse,A3 glimpse read-out,24,object_linear_velocity_rmse_mps,0.33611437678337097
+step1_glimpse,A3 glimpse read-out,25,object_linear_velocity_rmse_mps,0.3106202483177185
+step1_glimpse,A3 glimpse read-out,26,object_linear_velocity_rmse_mps,0.30873021483421326
+step1_glimpse,A3 glimpse read-out,27,object_linear_velocity_rmse_mps,0.30366089940071106
+step1_glimpse,A3 glimpse read-out,28,object_linear_velocity_rmse_mps,0.31594669818878174
+step1_glimpse,A3 glimpse read-out,29,object_linear_velocity_rmse_mps,0.3327344059944153
+step1_glimpse,A3 glimpse read-out,30,object_linear_velocity_rmse_mps,0.28165850043296814
+step1_glimpse,A3 glimpse read-out,31,object_linear_velocity_rmse_mps,0.28255021572113037
+step1_glimpse,A3 glimpse read-out,32,object_linear_velocity_rmse_mps,0.2861712872982025
+step1_glimpse,A3 glimpse read-out,33,object_linear_velocity_rmse_mps,0.27979063987731934
+step1_glimpse,A3 glimpse read-out,34,object_linear_velocity_rmse_mps,0.29733961820602417
+step1_glimpse,A3 glimpse read-out,35,object_linear_velocity_rmse_mps,0.27522629499435425
+step1_glimpse,A3 glimpse read-out,36,object_linear_velocity_rmse_mps,0.27137139439582825
+step1_glimpse,A3 glimpse read-out,37,object_linear_velocity_rmse_mps,0.28373807668685913
+step1_glimpse,A3 glimpse read-out,38,object_linear_velocity_rmse_mps,0.26105648279190063
+step1_glimpse,A3 glimpse read-out,39,object_linear_velocity_rmse_mps,0.26312920451164246
+step1_glimpse,A3 glimpse read-out,40,object_linear_velocity_rmse_mps,0.2539963126182556
+step1_glimpse,A3 glimpse read-out,41,object_linear_velocity_rmse_mps,0.2561388313770294
+step1_glimpse,A3 glimpse read-out,42,object_linear_velocity_rmse_mps,0.24900802969932556
+step1_glimpse,A3 glimpse read-out,43,object_linear_velocity_rmse_mps,0.2456022948026657
+step1_glimpse,A3 glimpse read-out,44,object_linear_velocity_rmse_mps,0.24819865822792053
+step1_glimpse,A3 glimpse read-out,45,object_linear_velocity_rmse_mps,0.2437676191329956
+step1_glimpse,A3 glimpse read-out,46,object_linear_velocity_rmse_mps,0.23334437608718872
+step1_glimpse,A3 glimpse read-out,47,object_linear_velocity_rmse_mps,0.234357088804245
+step1_glimpse,A3 glimpse read-out,48,object_linear_velocity_rmse_mps,0.23894110321998596
+step1_glimpse,A3 glimpse read-out,49,object_linear_velocity_rmse_mps,0.23620569705963135
+step1_glimpse,A3 glimpse read-out,50,object_linear_velocity_rmse_mps,0.23203490674495697
+step1_glimpse,A3 glimpse read-out,51,object_linear_velocity_rmse_mps,0.22713209688663483
+step1_glimpse,A3 glimpse read-out,52,object_linear_velocity_rmse_mps,0.21949997544288635
+step1_glimpse,A3 glimpse read-out,53,object_linear_velocity_rmse_mps,0.22290074825286865
+step1_glimpse,A3 glimpse read-out,54,object_linear_velocity_rmse_mps,0.2268540859222412
+step1_glimpse,A3 glimpse read-out,55,object_linear_velocity_rmse_mps,0.21506667137145996
+step1_glimpse,A3 glimpse read-out,56,object_linear_velocity_rmse_mps,0.2119944542646408
+step1_glimpse,A3 glimpse read-out,57,object_linear_velocity_rmse_mps,0.2202957719564438
+step1_glimpse,A3 glimpse read-out,58,object_linear_velocity_rmse_mps,0.2080669403076172
+step1_glimpse,A3 glimpse read-out,59,object_linear_velocity_rmse_mps,0.2134583592414856
+step1_glimpse,A3 glimpse read-out,60,object_linear_velocity_rmse_mps,0.20739129185676575
+step1_glimpse,A3 glimpse read-out,61,object_linear_velocity_rmse_mps,0.20703120529651642
+step1_glimpse,A3 glimpse read-out,62,object_linear_velocity_rmse_mps,0.2089703530073166
+step1_glimpse,A3 glimpse read-out,63,object_linear_velocity_rmse_mps,0.20671045780181885
+step1_glimpse,A3 glimpse read-out,64,object_linear_velocity_rmse_mps,0.20466578006744385
+step1_glimpse,A3 glimpse read-out,65,object_linear_velocity_rmse_mps,0.20698796212673187
+step1_glimpse,A3 glimpse read-out,66,object_linear_velocity_rmse_mps,0.20623135566711426
+step1_glimpse,A3 glimpse read-out,67,object_linear_velocity_rmse_mps,0.20456425845623016
+step1_glimpse,A3 glimpse read-out,68,object_linear_velocity_rmse_mps,0.2058790624141693
+step1_glimpse,A3 glimpse read-out,69,object_linear_velocity_rmse_mps,0.20457080006599426
+step1_glimpse,A3 glimpse read-out,70,object_linear_velocity_rmse_mps,0.20670293271541595
+step1_glimpse,A3 glimpse read-out,71,object_linear_velocity_rmse_mps,0.20365582406520844
+step1_glimpse,A3 glimpse read-out,72,object_linear_velocity_rmse_mps,0.20666024088859558
+step1_glimpse,A3 glimpse read-out,73,object_linear_velocity_rmse_mps,0.20414605736732483
+step1_glimpse,A3 glimpse read-out,74,object_linear_velocity_rmse_mps,0.20350225269794464
+step1_glimpse,A3 glimpse read-out,0,object_angular_velocity_rmse_radps,23.82703399658203
+step1_glimpse,A3 glimpse read-out,1,object_angular_velocity_rmse_radps,23.899051666259766
+step1_glimpse,A3 glimpse read-out,2,object_angular_velocity_rmse_radps,23.685565948486328
+step1_glimpse,A3 glimpse read-out,3,object_angular_velocity_rmse_radps,24.881792068481445
+step1_glimpse,A3 glimpse read-out,4,object_angular_velocity_rmse_radps,23.54625129699707
+step1_glimpse,A3 glimpse read-out,5,object_angular_velocity_rmse_radps,23.41628646850586
+step1_glimpse,A3 glimpse read-out,6,object_angular_velocity_rmse_radps,23.456960678100586
+step1_glimpse,A3 glimpse read-out,7,object_angular_velocity_rmse_radps,23.60237693786621
+step1_glimpse,A3 glimpse read-out,8,object_angular_velocity_rmse_radps,22.520973205566406
+step1_glimpse,A3 glimpse read-out,9,object_angular_velocity_rmse_radps,18.257400512695312
+step1_glimpse,A3 glimpse read-out,10,object_angular_velocity_rmse_radps,11.21666145324707
+step1_glimpse,A3 glimpse read-out,11,object_angular_velocity_rmse_radps,8.640316009521484
+step1_glimpse,A3 glimpse read-out,12,object_angular_velocity_rmse_radps,7.486711502075195
+step1_glimpse,A3 glimpse read-out,13,object_angular_velocity_rmse_radps,6.8609418869018555
+step1_glimpse,A3 glimpse read-out,14,object_angular_velocity_rmse_radps,6.988988876342773
+step1_glimpse,A3 glimpse read-out,15,object_angular_velocity_rmse_radps,6.021275997161865
+step1_glimpse,A3 glimpse read-out,16,object_angular_velocity_rmse_radps,5.711466312408447
+step1_glimpse,A3 glimpse read-out,17,object_angular_velocity_rmse_radps,5.622899532318115
+step1_glimpse,A3 glimpse read-out,18,object_angular_velocity_rmse_radps,5.387948036193848
+step1_glimpse,A3 glimpse read-out,19,object_angular_velocity_rmse_radps,5.740746974945068
+step1_glimpse,A3 glimpse read-out,20,object_angular_velocity_rmse_radps,5.090912342071533
+step1_glimpse,A3 glimpse read-out,21,object_angular_velocity_rmse_radps,4.850686550140381
+step1_glimpse,A3 glimpse read-out,22,object_angular_velocity_rmse_radps,4.930187225341797
+step1_glimpse,A3 glimpse read-out,23,object_angular_velocity_rmse_radps,5.095634937286377
+step1_glimpse,A3 glimpse read-out,24,object_angular_velocity_rmse_radps,4.800531387329102
+step1_glimpse,A3 glimpse read-out,25,object_angular_velocity_rmse_radps,4.839073181152344
+step1_glimpse,A3 glimpse read-out,26,object_angular_velocity_rmse_radps,4.5499773025512695
+step1_glimpse,A3 glimpse read-out,27,object_angular_velocity_rmse_radps,5.286896228790283
+step1_glimpse,A3 glimpse read-out,28,object_angular_velocity_rmse_radps,4.300669193267822
+step1_glimpse,A3 glimpse read-out,29,object_angular_velocity_rmse_radps,4.383191108703613
+step1_glimpse,A3 glimpse read-out,30,object_angular_velocity_rmse_radps,4.742558002471924
+step1_glimpse,A3 glimpse read-out,31,object_angular_velocity_rmse_radps,4.320368766784668
+step1_glimpse,A3 glimpse read-out,32,object_angular_velocity_rmse_radps,4.395835876464844
+step1_glimpse,A3 glimpse read-out,33,object_angular_velocity_rmse_radps,4.258777618408203
+step1_glimpse,A3 glimpse read-out,34,object_angular_velocity_rmse_radps,4.074252128601074
+step1_glimpse,A3 glimpse read-out,35,object_angular_velocity_rmse_radps,3.8633270263671875
+step1_glimpse,A3 glimpse read-out,36,object_angular_velocity_rmse_radps,3.990776300430298
+step1_glimpse,A3 glimpse read-out,37,object_angular_velocity_rmse_radps,4.07219123840332
+step1_glimpse,A3 glimpse read-out,38,object_angular_velocity_rmse_radps,3.917365550994873
+step1_glimpse,A3 glimpse read-out,39,object_angular_velocity_rmse_radps,3.8191967010498047
+step1_glimpse,A3 glimpse read-out,40,object_angular_velocity_rmse_radps,3.7635555267333984
+step1_glimpse,A3 glimpse read-out,41,object_angular_velocity_rmse_radps,3.735814094543457
+step1_glimpse,A3 glimpse read-out,42,object_angular_velocity_rmse_radps,3.7009389400482178
+step1_glimpse,A3 glimpse read-out,43,object_angular_velocity_rmse_radps,3.7046098709106445
+step1_glimpse,A3 glimpse read-out,44,object_angular_velocity_rmse_radps,3.4765546321868896
+step1_glimpse,A3 glimpse read-out,45,object_angular_velocity_rmse_radps,3.4336936473846436
+step1_glimpse,A3 glimpse read-out,46,object_angular_velocity_rmse_radps,3.569852590560913
+step1_glimpse,A3 glimpse read-out,47,object_angular_velocity_rmse_radps,3.3995819091796875
+step1_glimpse,A3 glimpse read-out,48,object_angular_velocity_rmse_radps,3.3089327812194824
+step1_glimpse,A3 glimpse read-out,49,object_angular_velocity_rmse_radps,3.2969696521759033
+step1_glimpse,A3 glimpse read-out,50,object_angular_velocity_rmse_radps,3.3828213214874268
+step1_glimpse,A3 glimpse read-out,51,object_angular_velocity_rmse_radps,3.267263650894165
+step1_glimpse,A3 glimpse read-out,52,object_angular_velocity_rmse_radps,3.2439935207366943
+step1_glimpse,A3 glimpse read-out,53,object_angular_velocity_rmse_radps,3.226578950881958
+step1_glimpse,A3 glimpse read-out,54,object_angular_velocity_rmse_radps,3.2636330127716064
+step1_glimpse,A3 glimpse read-out,55,object_angular_velocity_rmse_radps,3.1661806106567383
+step1_glimpse,A3 glimpse read-out,56,object_angular_velocity_rmse_radps,3.1630899906158447
+step1_glimpse,A3 glimpse read-out,57,object_angular_velocity_rmse_radps,3.151357650756836
+step1_glimpse,A3 glimpse read-out,58,object_angular_velocity_rmse_radps,3.1086723804473877
+step1_glimpse,A3 glimpse read-out,59,object_angular_velocity_rmse_radps,3.0809874534606934
+step1_glimpse,A3 glimpse read-out,60,object_angular_velocity_rmse_radps,3.062389850616455
+step1_glimpse,A3 glimpse read-out,61,object_angular_velocity_rmse_radps,3.041900873184204
+step1_glimpse,A3 glimpse read-out,62,object_angular_velocity_rmse_radps,3.041566848754883
+step1_glimpse,A3 glimpse read-out,63,object_angular_velocity_rmse_radps,3.0503320693969727
+step1_glimpse,A3 glimpse read-out,64,object_angular_velocity_rmse_radps,3.0382516384124756
+step1_glimpse,A3 glimpse read-out,65,object_angular_velocity_rmse_radps,3.027716636657715
+step1_glimpse,A3 glimpse read-out,66,object_angular_velocity_rmse_radps,3.0266075134277344
+step1_glimpse,A3 glimpse read-out,67,object_angular_velocity_rmse_radps,3.001919984817505
+step1_glimpse,A3 glimpse read-out,68,object_angular_velocity_rmse_radps,3.0334784984588623
+step1_glimpse,A3 glimpse read-out,69,object_angular_velocity_rmse_radps,3.0076780319213867
+step1_glimpse,A3 glimpse read-out,70,object_angular_velocity_rmse_radps,3.036752223968506
+step1_glimpse,A3 glimpse read-out,71,object_angular_velocity_rmse_radps,3.004141330718994
+step1_glimpse,A3 glimpse read-out,72,object_angular_velocity_rmse_radps,3.0450236797332764
+step1_glimpse,A3 glimpse read-out,73,object_angular_velocity_rmse_radps,3.0018534660339355
+step1_glimpse,A3 glimpse read-out,74,object_angular_velocity_rmse_radps,3.0001981258392334
+step1_glimpse,A3 glimpse read-out,0,object_locator_error_px,1.5319944620132446
+step1_glimpse,A3 glimpse read-out,1,object_locator_error_px,1.9573522806167603
+step1_glimpse,A3 glimpse read-out,2,object_locator_error_px,1.4898861646652222
+step1_glimpse,A3 glimpse read-out,3,object_locator_error_px,3.90720272064209
+step1_glimpse,A3 glimpse read-out,4,object_locator_error_px,1.547101616859436
+step1_glimpse,A3 glimpse read-out,5,object_locator_error_px,1.309718132019043
+step1_glimpse,A3 glimpse read-out,6,object_locator_error_px,1.1417933702468872
+step1_glimpse,A3 glimpse read-out,7,object_locator_error_px,1.1593058109283447
+step1_glimpse,A3 glimpse read-out,8,object_locator_error_px,0.8577490448951721
+step1_glimpse,A3 glimpse read-out,9,object_locator_error_px,1.4928644895553589
+step1_glimpse,A3 glimpse read-out,10,object_locator_error_px,0.8739894032478333
+step1_glimpse,A3 glimpse read-out,11,object_locator_error_px,0.728571355342865
+step1_glimpse,A3 glimpse read-out,12,object_locator_error_px,1.2291148900985718
+step1_glimpse,A3 glimpse read-out,13,object_locator_error_px,0.7857205271720886
+step1_glimpse,A3 glimpse read-out,14,object_locator_error_px,0.6377509236335754
+step1_glimpse,A3 glimpse read-out,15,object_locator_error_px,0.6630443930625916
+step1_glimpse,A3 glimpse read-out,16,object_locator_error_px,0.5388192534446716
+step1_glimpse,A3 glimpse read-out,17,object_locator_error_px,0.5056034922599792
+step1_glimpse,A3 glimpse read-out,18,object_locator_error_px,0.4469526410102844
+step1_glimpse,A3 glimpse read-out,19,object_locator_error_px,0.4976869225502014
+step1_glimpse,A3 glimpse read-out,20,object_locator_error_px,0.6725208163261414
+step1_glimpse,A3 glimpse read-out,21,object_locator_error_px,0.7543026804924011
+step1_glimpse,A3 glimpse read-out,22,object_locator_error_px,0.6176804900169373
+step1_glimpse,A3 glimpse read-out,23,object_locator_error_px,0.44259321689605713
+step1_glimpse,A3 glimpse read-out,24,object_locator_error_px,0.4806593954563141
+step1_glimpse,A3 glimpse read-out,25,object_locator_error_px,0.5324272513389587
+step1_glimpse,A3 glimpse read-out,26,object_locator_error_px,0.5473671555519104
+step1_glimpse,A3 glimpse read-out,27,object_locator_error_px,0.4439902901649475
+step1_glimpse,A3 glimpse read-out,28,object_locator_error_px,0.4813278913497925
+step1_glimpse,A3 glimpse read-out,29,object_locator_error_px,0.7100241184234619
+step1_glimpse,A3 glimpse read-out,30,object_locator_error_px,0.6198217272758484
+step1_glimpse,A3 glimpse read-out,31,object_locator_error_px,0.5481500625610352
+step1_glimpse,A3 glimpse read-out,32,object_locator_error_px,0.5635619759559631
+step1_glimpse,A3 glimpse read-out,33,object_locator_error_px,0.6227328181266785
+step1_glimpse,A3 glimpse read-out,34,object_locator_error_px,0.3925097584724426
+step1_glimpse,A3 glimpse read-out,35,object_locator_error_px,0.4229487478733063
+step1_glimpse,A3 glimpse read-out,36,object_locator_error_px,0.5191670060157776
+step1_glimpse,A3 glimpse read-out,37,object_locator_error_px,0.5021668672561646
+step1_glimpse,A3 glimpse read-out,38,object_locator_error_px,0.45239439606666565
+step1_glimpse,A3 glimpse read-out,39,object_locator_error_px,0.4522925913333893
+step1_glimpse,A3 glimpse read-out,40,object_locator_error_px,0.4088515043258667
+step1_glimpse,A3 glimpse read-out,41,object_locator_error_px,0.3601873815059662
+step1_glimpse,A3 glimpse read-out,42,object_locator_error_px,0.44815173745155334
+step1_glimpse,A3 glimpse read-out,43,object_locator_error_px,0.4352387487888336
+step1_glimpse,A3 glimpse read-out,44,object_locator_error_px,0.426359623670578
+step1_glimpse,A3 glimpse read-out,45,object_locator_error_px,0.35962560772895813
+step1_glimpse,A3 glimpse read-out,46,object_locator_error_px,0.31161612272262573
+step1_glimpse,A3 glimpse read-out,47,object_locator_error_px,0.3120318651199341
+step1_glimpse,A3 glimpse read-out,48,object_locator_error_px,0.2840331196784973
+step1_glimpse,A3 glimpse read-out,49,object_locator_error_px,0.3345944285392761
+step1_glimpse,A3 glimpse read-out,50,object_locator_error_px,0.3029439151287079
+step1_glimpse,A3 glimpse read-out,51,object_locator_error_px,0.2795850336551666
+step1_glimpse,A3 glimpse read-out,52,object_locator_error_px,0.2851366698741913
+step1_glimpse,A3 glimpse read-out,53,object_locator_error_px,0.3133912980556488
+step1_glimpse,A3 glimpse read-out,54,object_locator_error_px,0.27797821164131165
+step1_glimpse,A3 glimpse read-out,55,object_locator_error_px,0.25614795088768005
+step1_glimpse,A3 glimpse read-out,56,object_locator_error_px,0.2765101492404938
+step1_glimpse,A3 glimpse read-out,57,object_locator_error_px,0.2798287570476532
+step1_glimpse,A3 glimpse read-out,58,object_locator_error_px,0.2431783527135849
+step1_glimpse,A3 glimpse read-out,59,object_locator_error_px,0.2584320604801178
+step1_glimpse,A3 glimpse read-out,60,object_locator_error_px,0.25792989134788513
+step1_glimpse,A3 glimpse read-out,61,object_locator_error_px,0.25212761759757996
+step1_glimpse,A3 glimpse read-out,62,object_locator_error_px,0.24695709347724915
+step1_glimpse,A3 glimpse read-out,63,object_locator_error_px,0.24199631810188293
+step1_glimpse,A3 glimpse read-out,64,object_locator_error_px,0.25395238399505615
+step1_glimpse,A3 glimpse read-out,65,object_locator_error_px,0.24734710156917572
+step1_glimpse,A3 glimpse read-out,66,object_locator_error_px,0.24758583307266235
+step1_glimpse,A3 glimpse read-out,67,object_locator_error_px,0.23887236416339874
+step1_glimpse,A3 glimpse read-out,68,object_locator_error_px,0.24204449355602264
+step1_glimpse,A3 glimpse read-out,69,object_locator_error_px,0.23370884358882904
+step1_glimpse,A3 glimpse read-out,70,object_locator_error_px,0.2416509985923767
+step1_glimpse,A3 glimpse read-out,71,object_locator_error_px,0.23675672709941864
+step1_glimpse,A3 glimpse read-out,72,object_locator_error_px,0.23565314710140228
+step1_glimpse,A3 glimpse read-out,73,object_locator_error_px,0.234571173787117
+step1_glimpse,A3 glimpse read-out,74,object_locator_error_px,0.23413242399692535
 step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),0,loss,54.519004821777344
 step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),1,loss,54.36756896972656
 step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),2,loss,55.37449645996094
@@ -1363,3 +2078,453 @@ step1_glimpse/failed_separate_glimpse,A3 glimpse read-out (failed_separate_glimp
 step1_glimpse/failed_separate_glimpse,A3 glimpse read-out (failed_separate_glimpse),26,object_locator_error_px,0.43293288350105286
 step1_glimpse/failed_separate_glimpse,A3 glimpse read-out (failed_separate_glimpse),27,object_locator_error_px,0.33216336369514465
 step1_glimpse/failed_separate_glimpse,A3 glimpse read-out (failed_separate_glimpse),28,object_locator_error_px,0.5550210475921631
+step1_glimpse_random,"A3 glimpse, randomised rooms",0,loss,57.63249206542969
+step1_glimpse_random,"A3 glimpse, randomised rooms",1,loss,56.62818145751953
+step1_glimpse_random,"A3 glimpse, randomised rooms",2,loss,56.09403610229492
+step1_glimpse_random,"A3 glimpse, randomised rooms",3,loss,55.70174789428711
+step1_glimpse_random,"A3 glimpse, randomised rooms",4,loss,54.946937561035156
+step1_glimpse_random,"A3 glimpse, randomised rooms",5,loss,55.388736724853516
+step1_glimpse_random,"A3 glimpse, randomised rooms",6,loss,53.8360710144043
+step1_glimpse_random,"A3 glimpse, randomised rooms",7,loss,52.99782180786133
+step1_glimpse_random,"A3 glimpse, randomised rooms",8,loss,54.52293014526367
+step1_glimpse_random,"A3 glimpse, randomised rooms",9,loss,52.873348236083984
+step1_glimpse_random,"A3 glimpse, randomised rooms",10,loss,52.60503005981445
+step1_glimpse_random,"A3 glimpse, randomised rooms",11,loss,45.81601333618164
+step1_glimpse_random,"A3 glimpse, randomised rooms",12,loss,37.39338302612305
+step1_glimpse_random,"A3 glimpse, randomised rooms",13,loss,30.302993774414062
+step1_glimpse_random,"A3 glimpse, randomised rooms",14,loss,19.06563377380371
+step1_glimpse_random,"A3 glimpse, randomised rooms",15,loss,11.836821556091309
+step1_glimpse_random,"A3 glimpse, randomised rooms",16,loss,7.3721604347229
+step1_glimpse_random,"A3 glimpse, randomised rooms",17,loss,4.996605396270752
+step1_glimpse_random,"A3 glimpse, randomised rooms",18,loss,4.517642498016357
+step1_glimpse_random,"A3 glimpse, randomised rooms",19,loss,3.7549731731414795
+step1_glimpse_random,"A3 glimpse, randomised rooms",20,loss,3.462496519088745
+step1_glimpse_random,"A3 glimpse, randomised rooms",21,loss,2.97537899017334
+step1_glimpse_random,"A3 glimpse, randomised rooms",22,loss,2.8570215702056885
+step1_glimpse_random,"A3 glimpse, randomised rooms",23,loss,2.6966559886932373
+step1_glimpse_random,"A3 glimpse, randomised rooms",24,loss,2.6405816078186035
+step1_glimpse_random,"A3 glimpse, randomised rooms",25,loss,2.4606809616088867
+step1_glimpse_random,"A3 glimpse, randomised rooms",26,loss,2.5308239459991455
+step1_glimpse_random,"A3 glimpse, randomised rooms",27,loss,2.579087734222412
+step1_glimpse_random,"A3 glimpse, randomised rooms",28,loss,2.3258020877838135
+step1_glimpse_random,"A3 glimpse, randomised rooms",29,loss,2.325200319290161
+step1_glimpse_random,"A3 glimpse, randomised rooms",30,loss,2.3343985080718994
+step1_glimpse_random,"A3 glimpse, randomised rooms",31,loss,2.2438876628875732
+step1_glimpse_random,"A3 glimpse, randomised rooms",32,loss,2.2131736278533936
+step1_glimpse_random,"A3 glimpse, randomised rooms",33,loss,2.2078099250793457
+step1_glimpse_random,"A3 glimpse, randomised rooms",34,loss,2.1747231483459473
+step1_glimpse_random,"A3 glimpse, randomised rooms",35,loss,2.080444812774658
+step1_glimpse_random,"A3 glimpse, randomised rooms",36,loss,2.1523098945617676
+step1_glimpse_random,"A3 glimpse, randomised rooms",37,loss,2.0653703212738037
+step1_glimpse_random,"A3 glimpse, randomised rooms",38,loss,2.0603628158569336
+step1_glimpse_random,"A3 glimpse, randomised rooms",39,loss,2.089118242263794
+step1_glimpse_random,"A3 glimpse, randomised rooms",40,loss,2.0410289764404297
+step1_glimpse_random,"A3 glimpse, randomised rooms",41,loss,2.0673539638519287
+step1_glimpse_random,"A3 glimpse, randomised rooms",42,loss,2.073976755142212
+step1_glimpse_random,"A3 glimpse, randomised rooms",43,loss,2.0510756969451904
+step1_glimpse_random,"A3 glimpse, randomised rooms",44,loss,2.0232245922088623
+step1_glimpse_random,"A3 glimpse, randomised rooms",45,loss,2.045813798904419
+step1_glimpse_random,"A3 glimpse, randomised rooms",46,loss,1.99937105178833
+step1_glimpse_random,"A3 glimpse, randomised rooms",47,loss,1.982972264289856
+step1_glimpse_random,"A3 glimpse, randomised rooms",48,loss,1.971935749053955
+step1_glimpse_random,"A3 glimpse, randomised rooms",49,loss,1.991228699684143
+step1_glimpse_random,"A3 glimpse, randomised rooms",50,loss,1.977478265762329
+step1_glimpse_random,"A3 glimpse, randomised rooms",51,loss,1.977628231048584
+step1_glimpse_random,"A3 glimpse, randomised rooms",52,loss,2.0024280548095703
+step1_glimpse_random,"A3 glimpse, randomised rooms",53,loss,1.976902723312378
+step1_glimpse_random,"A3 glimpse, randomised rooms",54,loss,1.9671903848648071
+step1_glimpse_random,"A3 glimpse, randomised rooms",55,loss,1.9539031982421875
+step1_glimpse_random,"A3 glimpse, randomised rooms",56,loss,1.9842582941055298
+step1_glimpse_random,"A3 glimpse, randomised rooms",57,loss,1.9771714210510254
+step1_glimpse_random,"A3 glimpse, randomised rooms",58,loss,1.9516143798828125
+step1_glimpse_random,"A3 glimpse, randomised rooms",59,loss,1.966562271118164
+step1_glimpse_random,"A3 glimpse, randomised rooms",60,loss,1.935137152671814
+step1_glimpse_random,"A3 glimpse, randomised rooms",61,loss,1.9429441690444946
+step1_glimpse_random,"A3 glimpse, randomised rooms",62,loss,1.9520071744918823
+step1_glimpse_random,"A3 glimpse, randomised rooms",63,loss,1.9605891704559326
+step1_glimpse_random,"A3 glimpse, randomised rooms",64,loss,1.973995327949524
+step1_glimpse_random,"A3 glimpse, randomised rooms",65,loss,1.967302918434143
+step1_glimpse_random,"A3 glimpse, randomised rooms",66,loss,1.967246174812317
+step1_glimpse_random,"A3 glimpse, randomised rooms",67,loss,1.9673631191253662
+step1_glimpse_random,"A3 glimpse, randomised rooms",68,loss,1.9683767557144165
+step1_glimpse_random,"A3 glimpse, randomised rooms",69,loss,1.9689537286758423
+step1_glimpse_random,"A3 glimpse, randomised rooms",70,loss,1.9834480285644531
+step1_glimpse_random,"A3 glimpse, randomised rooms",71,loss,1.9670695066452026
+step1_glimpse_random,"A3 glimpse, randomised rooms",72,loss,1.973699927330017
+step1_glimpse_random,"A3 glimpse, randomised rooms",73,loss,1.9775997400283813
+step1_glimpse_random,"A3 glimpse, randomised rooms",74,loss,1.9704210758209229
+step1_glimpse_random,"A3 glimpse, randomised rooms",0,object_position_rmse_m,0.1217799112200737
+step1_glimpse_random,"A3 glimpse, randomised rooms",1,object_position_rmse_m,0.11597541719675064
+step1_glimpse_random,"A3 glimpse, randomised rooms",2,object_position_rmse_m,0.11522287875413895
+step1_glimpse_random,"A3 glimpse, randomised rooms",3,object_position_rmse_m,0.1191897988319397
+step1_glimpse_random,"A3 glimpse, randomised rooms",4,object_position_rmse_m,0.11964627355337143
+step1_glimpse_random,"A3 glimpse, randomised rooms",5,object_position_rmse_m,0.10767952352762222
+step1_glimpse_random,"A3 glimpse, randomised rooms",6,object_position_rmse_m,0.12408202141523361
+step1_glimpse_random,"A3 glimpse, randomised rooms",7,object_position_rmse_m,0.1300409883260727
+step1_glimpse_random,"A3 glimpse, randomised rooms",8,object_position_rmse_m,0.10817151516675949
+step1_glimpse_random,"A3 glimpse, randomised rooms",9,object_position_rmse_m,0.1130238026380539
+step1_glimpse_random,"A3 glimpse, randomised rooms",10,object_position_rmse_m,0.12325073033571243
+step1_glimpse_random,"A3 glimpse, randomised rooms",11,object_position_rmse_m,0.1396123766899109
+step1_glimpse_random,"A3 glimpse, randomised rooms",12,object_position_rmse_m,0.15056471526622772
+step1_glimpse_random,"A3 glimpse, randomised rooms",13,object_position_rmse_m,0.1640741527080536
+step1_glimpse_random,"A3 glimpse, randomised rooms",14,object_position_rmse_m,0.15215769410133362
+step1_glimpse_random,"A3 glimpse, randomised rooms",15,object_position_rmse_m,0.14901041984558105
+step1_glimpse_random,"A3 glimpse, randomised rooms",16,object_position_rmse_m,0.11954569816589355
+step1_glimpse_random,"A3 glimpse, randomised rooms",17,object_position_rmse_m,0.11075691133737564
+step1_glimpse_random,"A3 glimpse, randomised rooms",18,object_position_rmse_m,0.10486482828855515
+step1_glimpse_random,"A3 glimpse, randomised rooms",19,object_position_rmse_m,0.06611152738332748
+step1_glimpse_random,"A3 glimpse, randomised rooms",20,object_position_rmse_m,0.054386720061302185
+step1_glimpse_random,"A3 glimpse, randomised rooms",21,object_position_rmse_m,0.04403664916753769
+step1_glimpse_random,"A3 glimpse, randomised rooms",22,object_position_rmse_m,0.042510002851486206
+step1_glimpse_random,"A3 glimpse, randomised rooms",23,object_position_rmse_m,0.037383995950222015
+step1_glimpse_random,"A3 glimpse, randomised rooms",24,object_position_rmse_m,0.03857456520199776
+step1_glimpse_random,"A3 glimpse, randomised rooms",25,object_position_rmse_m,0.034293655306100845
+step1_glimpse_random,"A3 glimpse, randomised rooms",26,object_position_rmse_m,0.029476448893547058
+step1_glimpse_random,"A3 glimpse, randomised rooms",27,object_position_rmse_m,0.03574628382921219
+step1_glimpse_random,"A3 glimpse, randomised rooms",28,object_position_rmse_m,0.028247755020856857
+step1_glimpse_random,"A3 glimpse, randomised rooms",29,object_position_rmse_m,0.02777942642569542
+step1_glimpse_random,"A3 glimpse, randomised rooms",30,object_position_rmse_m,0.02988242730498314
+step1_glimpse_random,"A3 glimpse, randomised rooms",31,object_position_rmse_m,0.025219634175300598
+step1_glimpse_random,"A3 glimpse, randomised rooms",32,object_position_rmse_m,0.02499217353761196
+step1_glimpse_random,"A3 glimpse, randomised rooms",33,object_position_rmse_m,0.025848781690001488
+step1_glimpse_random,"A3 glimpse, randomised rooms",34,object_position_rmse_m,0.025386443361639977
+step1_glimpse_random,"A3 glimpse, randomised rooms",35,object_position_rmse_m,0.0233392845839262
+step1_glimpse_random,"A3 glimpse, randomised rooms",36,object_position_rmse_m,0.020793482661247253
+step1_glimpse_random,"A3 glimpse, randomised rooms",37,object_position_rmse_m,0.023325001820921898
+step1_glimpse_random,"A3 glimpse, randomised rooms",38,object_position_rmse_m,0.022087374702095985
+step1_glimpse_random,"A3 glimpse, randomised rooms",39,object_position_rmse_m,0.021784257143735886
+step1_glimpse_random,"A3 glimpse, randomised rooms",40,object_position_rmse_m,0.020133357495069504
+step1_glimpse_random,"A3 glimpse, randomised rooms",41,object_position_rmse_m,0.01917816884815693
+step1_glimpse_random,"A3 glimpse, randomised rooms",42,object_position_rmse_m,0.020454734563827515
+step1_glimpse_random,"A3 glimpse, randomised rooms",43,object_position_rmse_m,0.01735767163336277
+step1_glimpse_random,"A3 glimpse, randomised rooms",44,object_position_rmse_m,0.018705669790506363
+step1_glimpse_random,"A3 glimpse, randomised rooms",45,object_position_rmse_m,0.01911919191479683
+step1_glimpse_random,"A3 glimpse, randomised rooms",46,object_position_rmse_m,0.016908451914787292
+step1_glimpse_random,"A3 glimpse, randomised rooms",47,object_position_rmse_m,0.01687697507441044
+step1_glimpse_random,"A3 glimpse, randomised rooms",48,object_position_rmse_m,0.016534321010112762
+step1_glimpse_random,"A3 glimpse, randomised rooms",49,object_position_rmse_m,0.015317914076149464
+step1_glimpse_random,"A3 glimpse, randomised rooms",50,object_position_rmse_m,0.015484509989619255
+step1_glimpse_random,"A3 glimpse, randomised rooms",51,object_position_rmse_m,0.016275953501462936
+step1_glimpse_random,"A3 glimpse, randomised rooms",52,object_position_rmse_m,0.015257134102284908
+step1_glimpse_random,"A3 glimpse, randomised rooms",53,object_position_rmse_m,0.014741884544491768
+step1_glimpse_random,"A3 glimpse, randomised rooms",54,object_position_rmse_m,0.014509984292089939
+step1_glimpse_random,"A3 glimpse, randomised rooms",55,object_position_rmse_m,0.013778528198599815
+step1_glimpse_random,"A3 glimpse, randomised rooms",56,object_position_rmse_m,0.014016726054251194
+step1_glimpse_random,"A3 glimpse, randomised rooms",57,object_position_rmse_m,0.013679025694727898
+step1_glimpse_random,"A3 glimpse, randomised rooms",58,object_position_rmse_m,0.013694086112082005
+step1_glimpse_random,"A3 glimpse, randomised rooms",59,object_position_rmse_m,0.013155833818018436
+step1_glimpse_random,"A3 glimpse, randomised rooms",60,object_position_rmse_m,0.013153058476746082
+step1_glimpse_random,"A3 glimpse, randomised rooms",61,object_position_rmse_m,0.012991332449018955
+step1_glimpse_random,"A3 glimpse, randomised rooms",62,object_position_rmse_m,0.013153376057744026
+step1_glimpse_random,"A3 glimpse, randomised rooms",63,object_position_rmse_m,0.012887385673820972
+step1_glimpse_random,"A3 glimpse, randomised rooms",64,object_position_rmse_m,0.01272932905703783
+step1_glimpse_random,"A3 glimpse, randomised rooms",65,object_position_rmse_m,0.012634831480681896
+step1_glimpse_random,"A3 glimpse, randomised rooms",66,object_position_rmse_m,0.01256801001727581
+step1_glimpse_random,"A3 glimpse, randomised rooms",67,object_position_rmse_m,0.012445100583136082
+step1_glimpse_random,"A3 glimpse, randomised rooms",68,object_position_rmse_m,0.012334898114204407
+step1_glimpse_random,"A3 glimpse, randomised rooms",69,object_position_rmse_m,0.012447244487702847
+step1_glimpse_random,"A3 glimpse, randomised rooms",70,object_position_rmse_m,0.012300913222134113
+step1_glimpse_random,"A3 glimpse, randomised rooms",71,object_position_rmse_m,0.012283909134566784
+step1_glimpse_random,"A3 glimpse, randomised rooms",72,object_position_rmse_m,0.012249922379851341
+step1_glimpse_random,"A3 glimpse, randomised rooms",73,object_position_rmse_m,0.012233303859829903
+step1_glimpse_random,"A3 glimpse, randomised rooms",74,object_position_rmse_m,0.012238058261573315
+step1_glimpse_random,"A3 glimpse, randomised rooms",0,object_orientation_error_deg,128.64913940429688
+step1_glimpse_random,"A3 glimpse, randomised rooms",1,object_orientation_error_deg,128.67169189453125
+step1_glimpse_random,"A3 glimpse, randomised rooms",2,object_orientation_error_deg,128.2199249267578
+step1_glimpse_random,"A3 glimpse, randomised rooms",3,object_orientation_error_deg,127.10000610351562
+step1_glimpse_random,"A3 glimpse, randomised rooms",4,object_orientation_error_deg,126.11438751220703
+step1_glimpse_random,"A3 glimpse, randomised rooms",5,object_orientation_error_deg,127.99504089355469
+step1_glimpse_random,"A3 glimpse, randomised rooms",6,object_orientation_error_deg,125.09941864013672
+step1_glimpse_random,"A3 glimpse, randomised rooms",7,object_orientation_error_deg,122.8011703491211
+step1_glimpse_random,"A3 glimpse, randomised rooms",8,object_orientation_error_deg,126.81256866455078
+step1_glimpse_random,"A3 glimpse, randomised rooms",9,object_orientation_error_deg,123.9140396118164
+step1_glimpse_random,"A3 glimpse, randomised rooms",10,object_orientation_error_deg,122.73310852050781
+step1_glimpse_random,"A3 glimpse, randomised rooms",11,object_orientation_error_deg,106.72938537597656
+step1_glimpse_random,"A3 glimpse, randomised rooms",12,object_orientation_error_deg,88.65926361083984
+step1_glimpse_random,"A3 glimpse, randomised rooms",13,object_orientation_error_deg,72.46661376953125
+step1_glimpse_random,"A3 glimpse, randomised rooms",14,object_orientation_error_deg,46.69746017456055
+step1_glimpse_random,"A3 glimpse, randomised rooms",15,object_orientation_error_deg,30.146121978759766
+step1_glimpse_random,"A3 glimpse, randomised rooms",16,object_orientation_error_deg,19.230331420898438
+step1_glimpse_random,"A3 glimpse, randomised rooms",17,object_orientation_error_deg,11.883362770080566
+step1_glimpse_random,"A3 glimpse, randomised rooms",18,object_orientation_error_deg,9.77170181274414
+step1_glimpse_random,"A3 glimpse, randomised rooms",19,object_orientation_error_deg,8.751694679260254
+step1_glimpse_random,"A3 glimpse, randomised rooms",20,object_orientation_error_deg,8.180137634277344
+step1_glimpse_random,"A3 glimpse, randomised rooms",21,object_orientation_error_deg,7.621514320373535
+step1_glimpse_random,"A3 glimpse, randomised rooms",22,object_orientation_error_deg,6.467499256134033
+step1_glimpse_random,"A3 glimpse, randomised rooms",23,object_orientation_error_deg,5.87175989151001
+step1_glimpse_random,"A3 glimpse, randomised rooms",24,object_orientation_error_deg,6.314570903778076
+step1_glimpse_random,"A3 glimpse, randomised rooms",25,object_orientation_error_deg,5.3472723960876465
+step1_glimpse_random,"A3 glimpse, randomised rooms",26,object_orientation_error_deg,5.647110462188721
+step1_glimpse_random,"A3 glimpse, randomised rooms",27,object_orientation_error_deg,5.758310794830322
+step1_glimpse_random,"A3 glimpse, randomised rooms",28,object_orientation_error_deg,5.045724868774414
+step1_glimpse_random,"A3 glimpse, randomised rooms",29,object_orientation_error_deg,5.0147576332092285
+step1_glimpse_random,"A3 glimpse, randomised rooms",30,object_orientation_error_deg,4.92568826675415
+step1_glimpse_random,"A3 glimpse, randomised rooms",31,object_orientation_error_deg,4.5904388427734375
+step1_glimpse_random,"A3 glimpse, randomised rooms",32,object_orientation_error_deg,4.501654624938965
+step1_glimpse_random,"A3 glimpse, randomised rooms",33,object_orientation_error_deg,4.344213485717773
+step1_glimpse_random,"A3 glimpse, randomised rooms",34,object_orientation_error_deg,4.308404445648193
+step1_glimpse_random,"A3 glimpse, randomised rooms",35,object_orientation_error_deg,3.8153138160705566
+step1_glimpse_random,"A3 glimpse, randomised rooms",36,object_orientation_error_deg,3.838885545730591
+step1_glimpse_random,"A3 glimpse, randomised rooms",37,object_orientation_error_deg,3.798041582107544
+step1_glimpse_random,"A3 glimpse, randomised rooms",38,object_orientation_error_deg,3.736736297607422
+step1_glimpse_random,"A3 glimpse, randomised rooms",39,object_orientation_error_deg,3.3296406269073486
+step1_glimpse_random,"A3 glimpse, randomised rooms",40,object_orientation_error_deg,3.6142454147338867
+step1_glimpse_random,"A3 glimpse, randomised rooms",41,object_orientation_error_deg,3.509417772293091
+step1_glimpse_random,"A3 glimpse, randomised rooms",42,object_orientation_error_deg,3.656829833984375
+step1_glimpse_random,"A3 glimpse, randomised rooms",43,object_orientation_error_deg,3.2609219551086426
+step1_glimpse_random,"A3 glimpse, randomised rooms",44,object_orientation_error_deg,3.606975555419922
+step1_glimpse_random,"A3 glimpse, randomised rooms",45,object_orientation_error_deg,3.247624158859253
+step1_glimpse_random,"A3 glimpse, randomised rooms",46,object_orientation_error_deg,3.202946186065674
+step1_glimpse_random,"A3 glimpse, randomised rooms",47,object_orientation_error_deg,3.050471544265747
+step1_glimpse_random,"A3 glimpse, randomised rooms",48,object_orientation_error_deg,2.965579032897949
+step1_glimpse_random,"A3 glimpse, randomised rooms",49,object_orientation_error_deg,2.8990111351013184
+step1_glimpse_random,"A3 glimpse, randomised rooms",50,object_orientation_error_deg,2.9073281288146973
+step1_glimpse_random,"A3 glimpse, randomised rooms",51,object_orientation_error_deg,2.8784327507019043
+step1_glimpse_random,"A3 glimpse, randomised rooms",52,object_orientation_error_deg,2.870734691619873
+step1_glimpse_random,"A3 glimpse, randomised rooms",53,object_orientation_error_deg,2.8158986568450928
+step1_glimpse_random,"A3 glimpse, randomised rooms",54,object_orientation_error_deg,2.684088945388794
+step1_glimpse_random,"A3 glimpse, randomised rooms",55,object_orientation_error_deg,2.613778591156006
+step1_glimpse_random,"A3 glimpse, randomised rooms",56,object_orientation_error_deg,2.602212905883789
+step1_glimpse_random,"A3 glimpse, randomised rooms",57,object_orientation_error_deg,2.5903148651123047
+step1_glimpse_random,"A3 glimpse, randomised rooms",58,object_orientation_error_deg,2.5102427005767822
+step1_glimpse_random,"A3 glimpse, randomised rooms",59,object_orientation_error_deg,2.5241267681121826
+step1_glimpse_random,"A3 glimpse, randomised rooms",60,object_orientation_error_deg,2.4896559715270996
+step1_glimpse_random,"A3 glimpse, randomised rooms",61,object_orientation_error_deg,2.45786190032959
+step1_glimpse_random,"A3 glimpse, randomised rooms",62,object_orientation_error_deg,2.414418935775757
+step1_glimpse_random,"A3 glimpse, randomised rooms",63,object_orientation_error_deg,2.4396109580993652
+step1_glimpse_random,"A3 glimpse, randomised rooms",64,object_orientation_error_deg,2.39967942237854
+step1_glimpse_random,"A3 glimpse, randomised rooms",65,object_orientation_error_deg,2.3855056762695312
+step1_glimpse_random,"A3 glimpse, randomised rooms",66,object_orientation_error_deg,2.396893262863159
+step1_glimpse_random,"A3 glimpse, randomised rooms",67,object_orientation_error_deg,2.36641788482666
+step1_glimpse_random,"A3 glimpse, randomised rooms",68,object_orientation_error_deg,2.357916831970215
+step1_glimpse_random,"A3 glimpse, randomised rooms",69,object_orientation_error_deg,2.363046169281006
+step1_glimpse_random,"A3 glimpse, randomised rooms",70,object_orientation_error_deg,2.33962345123291
+step1_glimpse_random,"A3 glimpse, randomised rooms",71,object_orientation_error_deg,2.346890926361084
+step1_glimpse_random,"A3 glimpse, randomised rooms",72,object_orientation_error_deg,2.343055009841919
+step1_glimpse_random,"A3 glimpse, randomised rooms",73,object_orientation_error_deg,2.3420543670654297
+step1_glimpse_random,"A3 glimpse, randomised rooms",74,object_orientation_error_deg,2.338271379470825
+step1_glimpse_random,"A3 glimpse, randomised rooms",0,object_linear_velocity_rmse_mps,1.1868653297424316
+step1_glimpse_random,"A3 glimpse, randomised rooms",1,object_linear_velocity_rmse_mps,1.026419997215271
+step1_glimpse_random,"A3 glimpse, randomised rooms",2,object_linear_velocity_rmse_mps,0.9837129712104797
+step1_glimpse_random,"A3 glimpse, randomised rooms",3,object_linear_velocity_rmse_mps,0.9613003730773926
+step1_glimpse_random,"A3 glimpse, randomised rooms",4,object_linear_velocity_rmse_mps,0.9153693318367004
+step1_glimpse_random,"A3 glimpse, randomised rooms",5,object_linear_velocity_rmse_mps,0.8804082870483398
+step1_glimpse_random,"A3 glimpse, randomised rooms",6,object_linear_velocity_rmse_mps,0.7963104248046875
+step1_glimpse_random,"A3 glimpse, randomised rooms",7,object_linear_velocity_rmse_mps,0.8298836350440979
+step1_glimpse_random,"A3 glimpse, randomised rooms",8,object_linear_velocity_rmse_mps,0.8318427205085754
+step1_glimpse_random,"A3 glimpse, randomised rooms",9,object_linear_velocity_rmse_mps,0.7691381573677063
+step1_glimpse_random,"A3 glimpse, randomised rooms",10,object_linear_velocity_rmse_mps,0.9444124102592468
+step1_glimpse_random,"A3 glimpse, randomised rooms",11,object_linear_velocity_rmse_mps,0.9335859417915344
+step1_glimpse_random,"A3 glimpse, randomised rooms",12,object_linear_velocity_rmse_mps,0.8510899543762207
+step1_glimpse_random,"A3 glimpse, randomised rooms",13,object_linear_velocity_rmse_mps,0.8655840158462524
+step1_glimpse_random,"A3 glimpse, randomised rooms",14,object_linear_velocity_rmse_mps,0.8536937832832336
+step1_glimpse_random,"A3 glimpse, randomised rooms",15,object_linear_velocity_rmse_mps,0.9437270164489746
+step1_glimpse_random,"A3 glimpse, randomised rooms",16,object_linear_velocity_rmse_mps,0.8149939775466919
+step1_glimpse_random,"A3 glimpse, randomised rooms",17,object_linear_velocity_rmse_mps,0.7076358199119568
+step1_glimpse_random,"A3 glimpse, randomised rooms",18,object_linear_velocity_rmse_mps,0.6957305669784546
+step1_glimpse_random,"A3 glimpse, randomised rooms",19,object_linear_velocity_rmse_mps,0.6001923084259033
+step1_glimpse_random,"A3 glimpse, randomised rooms",20,object_linear_velocity_rmse_mps,0.6209879517555237
+step1_glimpse_random,"A3 glimpse, randomised rooms",21,object_linear_velocity_rmse_mps,0.5091388821601868
+step1_glimpse_random,"A3 glimpse, randomised rooms",22,object_linear_velocity_rmse_mps,0.5182928442955017
+step1_glimpse_random,"A3 glimpse, randomised rooms",23,object_linear_velocity_rmse_mps,0.49933215975761414
+step1_glimpse_random,"A3 glimpse, randomised rooms",24,object_linear_velocity_rmse_mps,0.5129592418670654
+step1_glimpse_random,"A3 glimpse, randomised rooms",25,object_linear_velocity_rmse_mps,0.46110862493515015
+step1_glimpse_random,"A3 glimpse, randomised rooms",26,object_linear_velocity_rmse_mps,0.4901188015937805
+step1_glimpse_random,"A3 glimpse, randomised rooms",27,object_linear_velocity_rmse_mps,0.46462589502334595
+step1_glimpse_random,"A3 glimpse, randomised rooms",28,object_linear_velocity_rmse_mps,0.43118834495544434
+step1_glimpse_random,"A3 glimpse, randomised rooms",29,object_linear_velocity_rmse_mps,0.44312047958374023
+step1_glimpse_random,"A3 glimpse, randomised rooms",30,object_linear_velocity_rmse_mps,0.4331880509853363
+step1_glimpse_random,"A3 glimpse, randomised rooms",31,object_linear_velocity_rmse_mps,0.43155866861343384
+step1_glimpse_random,"A3 glimpse, randomised rooms",32,object_linear_velocity_rmse_mps,0.42346835136413574
+step1_glimpse_random,"A3 glimpse, randomised rooms",33,object_linear_velocity_rmse_mps,0.4172725975513458
+step1_glimpse_random,"A3 glimpse, randomised rooms",34,object_linear_velocity_rmse_mps,0.42325344681739807
+step1_glimpse_random,"A3 glimpse, randomised rooms",35,object_linear_velocity_rmse_mps,0.4073176085948944
+step1_glimpse_random,"A3 glimpse, randomised rooms",36,object_linear_velocity_rmse_mps,0.39699167013168335
+step1_glimpse_random,"A3 glimpse, randomised rooms",37,object_linear_velocity_rmse_mps,0.39340940117836
+step1_glimpse_random,"A3 glimpse, randomised rooms",38,object_linear_velocity_rmse_mps,0.3808909058570862
+step1_glimpse_random,"A3 glimpse, randomised rooms",39,object_linear_velocity_rmse_mps,0.386263906955719
+step1_glimpse_random,"A3 glimpse, randomised rooms",40,object_linear_velocity_rmse_mps,0.38185015320777893
+step1_glimpse_random,"A3 glimpse, randomised rooms",41,object_linear_velocity_rmse_mps,0.3815373182296753
+step1_glimpse_random,"A3 glimpse, randomised rooms",42,object_linear_velocity_rmse_mps,0.37662169337272644
+step1_glimpse_random,"A3 glimpse, randomised rooms",43,object_linear_velocity_rmse_mps,0.3790503740310669
+step1_glimpse_random,"A3 glimpse, randomised rooms",44,object_linear_velocity_rmse_mps,0.3748418986797333
+step1_glimpse_random,"A3 glimpse, randomised rooms",45,object_linear_velocity_rmse_mps,0.3723546266555786
+step1_glimpse_random,"A3 glimpse, randomised rooms",46,object_linear_velocity_rmse_mps,0.37455785274505615
+step1_glimpse_random,"A3 glimpse, randomised rooms",47,object_linear_velocity_rmse_mps,0.36757057905197144
+step1_glimpse_random,"A3 glimpse, randomised rooms",48,object_linear_velocity_rmse_mps,0.36885419487953186
+step1_glimpse_random,"A3 glimpse, randomised rooms",49,object_linear_velocity_rmse_mps,0.36324799060821533
+step1_glimpse_random,"A3 glimpse, randomised rooms",50,object_linear_velocity_rmse_mps,0.3631017506122589
+step1_glimpse_random,"A3 glimpse, randomised rooms",51,object_linear_velocity_rmse_mps,0.35519784688949585
+step1_glimpse_random,"A3 glimpse, randomised rooms",52,object_linear_velocity_rmse_mps,0.35624960064888
+step1_glimpse_random,"A3 glimpse, randomised rooms",53,object_linear_velocity_rmse_mps,0.35741356015205383
+step1_glimpse_random,"A3 glimpse, randomised rooms",54,object_linear_velocity_rmse_mps,0.3524377942085266
+step1_glimpse_random,"A3 glimpse, randomised rooms",55,object_linear_velocity_rmse_mps,0.3476201593875885
+step1_glimpse_random,"A3 glimpse, randomised rooms",56,object_linear_velocity_rmse_mps,0.34890538454055786
+step1_glimpse_random,"A3 glimpse, randomised rooms",57,object_linear_velocity_rmse_mps,0.351498007774353
+step1_glimpse_random,"A3 glimpse, randomised rooms",58,object_linear_velocity_rmse_mps,0.3394680321216583
+step1_glimpse_random,"A3 glimpse, randomised rooms",59,object_linear_velocity_rmse_mps,0.3416711986064911
+step1_glimpse_random,"A3 glimpse, randomised rooms",60,object_linear_velocity_rmse_mps,0.3414830267429352
+step1_glimpse_random,"A3 glimpse, randomised rooms",61,object_linear_velocity_rmse_mps,0.3398176431655884
+step1_glimpse_random,"A3 glimpse, randomised rooms",62,object_linear_velocity_rmse_mps,0.3378468155860901
+step1_glimpse_random,"A3 glimpse, randomised rooms",63,object_linear_velocity_rmse_mps,0.33545154333114624
+step1_glimpse_random,"A3 glimpse, randomised rooms",64,object_linear_velocity_rmse_mps,0.33743929862976074
+step1_glimpse_random,"A3 glimpse, randomised rooms",65,object_linear_velocity_rmse_mps,0.3340902626514435
+step1_glimpse_random,"A3 glimpse, randomised rooms",66,object_linear_velocity_rmse_mps,0.3349394202232361
+step1_glimpse_random,"A3 glimpse, randomised rooms",67,object_linear_velocity_rmse_mps,0.33308425545692444
+step1_glimpse_random,"A3 glimpse, randomised rooms",68,object_linear_velocity_rmse_mps,0.33402636647224426
+step1_glimpse_random,"A3 glimpse, randomised rooms",69,object_linear_velocity_rmse_mps,0.3336445391178131
+step1_glimpse_random,"A3 glimpse, randomised rooms",70,object_linear_velocity_rmse_mps,0.33439069986343384
+step1_glimpse_random,"A3 glimpse, randomised rooms",71,object_linear_velocity_rmse_mps,0.33293214440345764
+step1_glimpse_random,"A3 glimpse, randomised rooms",72,object_linear_velocity_rmse_mps,0.3354647159576416
+step1_glimpse_random,"A3 glimpse, randomised rooms",73,object_linear_velocity_rmse_mps,0.33298078179359436
+step1_glimpse_random,"A3 glimpse, randomised rooms",74,object_linear_velocity_rmse_mps,0.3326786756515503
+step1_glimpse_random,"A3 glimpse, randomised rooms",0,object_angular_velocity_rmse_radps,24.105937957763672
+step1_glimpse_random,"A3 glimpse, randomised rooms",1,object_angular_velocity_rmse_radps,24.1160945892334
+step1_glimpse_random,"A3 glimpse, randomised rooms",2,object_angular_velocity_rmse_radps,24.208154678344727
+step1_glimpse_random,"A3 glimpse, randomised rooms",3,object_angular_velocity_rmse_radps,23.917417526245117
+step1_glimpse_random,"A3 glimpse, randomised rooms",4,object_angular_velocity_rmse_radps,23.786293029785156
+step1_glimpse_random,"A3 glimpse, randomised rooms",5,object_angular_velocity_rmse_radps,23.424379348754883
+step1_glimpse_random,"A3 glimpse, randomised rooms",6,object_angular_velocity_rmse_radps,23.272579193115234
+step1_glimpse_random,"A3 glimpse, randomised rooms",7,object_angular_velocity_rmse_radps,23.90018653869629
+step1_glimpse_random,"A3 glimpse, randomised rooms",8,object_angular_velocity_rmse_radps,23.824085235595703
+step1_glimpse_random,"A3 glimpse, randomised rooms",9,object_angular_velocity_rmse_radps,23.469104766845703
+step1_glimpse_random,"A3 glimpse, randomised rooms",10,object_angular_velocity_rmse_radps,23.66268539428711
+step1_glimpse_random,"A3 glimpse, randomised rooms",11,object_angular_velocity_rmse_radps,23.548688888549805
+step1_glimpse_random,"A3 glimpse, randomised rooms",12,object_angular_velocity_rmse_radps,23.307029724121094
+step1_glimpse_random,"A3 glimpse, randomised rooms",13,object_angular_velocity_rmse_radps,23.201196670532227
+step1_glimpse_random,"A3 glimpse, randomised rooms",14,object_angular_velocity_rmse_radps,22.91242027282715
+step1_glimpse_random,"A3 glimpse, randomised rooms",15,object_angular_velocity_rmse_radps,19.541173934936523
+step1_glimpse_random,"A3 glimpse, randomised rooms",16,object_angular_velocity_rmse_radps,14.39173698425293
+step1_glimpse_random,"A3 glimpse, randomised rooms",17,object_angular_velocity_rmse_radps,10.56360912322998
+step1_glimpse_random,"A3 glimpse, randomised rooms",18,object_angular_velocity_rmse_radps,10.465271949768066
+step1_glimpse_random,"A3 glimpse, randomised rooms",19,object_angular_velocity_rmse_radps,9.006717681884766
+step1_glimpse_random,"A3 glimpse, randomised rooms",20,object_angular_velocity_rmse_radps,7.897876739501953
+step1_glimpse_random,"A3 glimpse, randomised rooms",21,object_angular_velocity_rmse_radps,7.912449359893799
+step1_glimpse_random,"A3 glimpse, randomised rooms",22,object_angular_velocity_rmse_radps,7.5619683265686035
+step1_glimpse_random,"A3 glimpse, randomised rooms",23,object_angular_velocity_rmse_radps,7.764273643493652
+step1_glimpse_random,"A3 glimpse, randomised rooms",24,object_angular_velocity_rmse_radps,6.776195526123047
+step1_glimpse_random,"A3 glimpse, randomised rooms",25,object_angular_velocity_rmse_radps,6.880763053894043
+step1_glimpse_random,"A3 glimpse, randomised rooms",26,object_angular_velocity_rmse_radps,6.314828872680664
+step1_glimpse_random,"A3 glimpse, randomised rooms",27,object_angular_velocity_rmse_radps,6.460360527038574
+step1_glimpse_random,"A3 glimpse, randomised rooms",28,object_angular_velocity_rmse_radps,6.335380554199219
+step1_glimpse_random,"A3 glimpse, randomised rooms",29,object_angular_velocity_rmse_radps,6.218785762786865
+step1_glimpse_random,"A3 glimpse, randomised rooms",30,object_angular_velocity_rmse_radps,6.085073947906494
+step1_glimpse_random,"A3 glimpse, randomised rooms",31,object_angular_velocity_rmse_radps,6.305489540100098
+step1_glimpse_random,"A3 glimpse, randomised rooms",32,object_angular_velocity_rmse_radps,5.964815616607666
+step1_glimpse_random,"A3 glimpse, randomised rooms",33,object_angular_velocity_rmse_radps,5.806849956512451
+step1_glimpse_random,"A3 glimpse, randomised rooms",34,object_angular_velocity_rmse_radps,6.095308303833008
+step1_glimpse_random,"A3 glimpse, randomised rooms",35,object_angular_velocity_rmse_radps,5.511579990386963
+step1_glimpse_random,"A3 glimpse, randomised rooms",36,object_angular_velocity_rmse_radps,5.7380690574646
+step1_glimpse_random,"A3 glimpse, randomised rooms",37,object_angular_velocity_rmse_radps,5.685244560241699
+step1_glimpse_random,"A3 glimpse, randomised rooms",38,object_angular_velocity_rmse_radps,5.804625511169434
+step1_glimpse_random,"A3 glimpse, randomised rooms",39,object_angular_velocity_rmse_radps,5.634387016296387
+step1_glimpse_random,"A3 glimpse, randomised rooms",40,object_angular_velocity_rmse_radps,5.356785774230957
+step1_glimpse_random,"A3 glimpse, randomised rooms",41,object_angular_velocity_rmse_radps,5.212347984313965
+step1_glimpse_random,"A3 glimpse, randomised rooms",42,object_angular_velocity_rmse_radps,5.290617942810059
+step1_glimpse_random,"A3 glimpse, randomised rooms",43,object_angular_velocity_rmse_radps,5.393543243408203
+step1_glimpse_random,"A3 glimpse, randomised rooms",44,object_angular_velocity_rmse_radps,5.200906276702881
+step1_glimpse_random,"A3 glimpse, randomised rooms",45,object_angular_velocity_rmse_radps,5.159053802490234
+step1_glimpse_random,"A3 glimpse, randomised rooms",46,object_angular_velocity_rmse_radps,5.218642711639404
+step1_glimpse_random,"A3 glimpse, randomised rooms",47,object_angular_velocity_rmse_radps,5.083813667297363
+step1_glimpse_random,"A3 glimpse, randomised rooms",48,object_angular_velocity_rmse_radps,5.161210536956787
+step1_glimpse_random,"A3 glimpse, randomised rooms",49,object_angular_velocity_rmse_radps,5.157718181610107
+step1_glimpse_random,"A3 glimpse, randomised rooms",50,object_angular_velocity_rmse_radps,4.9420166015625
+step1_glimpse_random,"A3 glimpse, randomised rooms",51,object_angular_velocity_rmse_radps,4.9081010818481445
+step1_glimpse_random,"A3 glimpse, randomised rooms",52,object_angular_velocity_rmse_radps,4.899505138397217
+step1_glimpse_random,"A3 glimpse, randomised rooms",53,object_angular_velocity_rmse_radps,4.8743896484375
+step1_glimpse_random,"A3 glimpse, randomised rooms",54,object_angular_velocity_rmse_radps,4.8885979652404785
+step1_glimpse_random,"A3 glimpse, randomised rooms",55,object_angular_velocity_rmse_radps,4.743155479431152
+step1_glimpse_random,"A3 glimpse, randomised rooms",56,object_angular_velocity_rmse_radps,4.769124984741211
+step1_glimpse_random,"A3 glimpse, randomised rooms",57,object_angular_velocity_rmse_radps,4.908325672149658
+step1_glimpse_random,"A3 glimpse, randomised rooms",58,object_angular_velocity_rmse_radps,4.740140438079834
+step1_glimpse_random,"A3 glimpse, randomised rooms",59,object_angular_velocity_rmse_radps,4.756742477416992
+step1_glimpse_random,"A3 glimpse, randomised rooms",60,object_angular_velocity_rmse_radps,4.700558185577393
+step1_glimpse_random,"A3 glimpse, randomised rooms",61,object_angular_velocity_rmse_radps,4.659714698791504
+step1_glimpse_random,"A3 glimpse, randomised rooms",62,object_angular_velocity_rmse_radps,4.701467037200928
+step1_glimpse_random,"A3 glimpse, randomised rooms",63,object_angular_velocity_rmse_radps,4.67807149887085
+step1_glimpse_random,"A3 glimpse, randomised rooms",64,object_angular_velocity_rmse_radps,4.6993842124938965
+step1_glimpse_random,"A3 glimpse, randomised rooms",65,object_angular_velocity_rmse_radps,4.6999897956848145
+step1_glimpse_random,"A3 glimpse, randomised rooms",66,object_angular_velocity_rmse_radps,4.672673225402832
+step1_glimpse_random,"A3 glimpse, randomised rooms",67,object_angular_velocity_rmse_radps,4.651058673858643
+step1_glimpse_random,"A3 glimpse, randomised rooms",68,object_angular_velocity_rmse_radps,4.692407608032227
+step1_glimpse_random,"A3 glimpse, randomised rooms",69,object_angular_velocity_rmse_radps,4.661450386047363
+step1_glimpse_random,"A3 glimpse, randomised rooms",70,object_angular_velocity_rmse_radps,4.7035369873046875
+step1_glimpse_random,"A3 glimpse, randomised rooms",71,object_angular_velocity_rmse_radps,4.670423984527588
+step1_glimpse_random,"A3 glimpse, randomised rooms",72,object_angular_velocity_rmse_radps,4.737854480743408
+step1_glimpse_random,"A3 glimpse, randomised rooms",73,object_angular_velocity_rmse_radps,4.6549272537231445
+step1_glimpse_random,"A3 glimpse, randomised rooms",74,object_angular_velocity_rmse_radps,4.653036117553711
+step1_glimpse_random,"A3 glimpse, randomised rooms",0,object_locator_error_px,2.9455080032348633
+step1_glimpse_random,"A3 glimpse, randomised rooms",1,object_locator_error_px,3.733506441116333
+step1_glimpse_random,"A3 glimpse, randomised rooms",2,object_locator_error_px,2.4603238105773926
+step1_glimpse_random,"A3 glimpse, randomised rooms",3,object_locator_error_px,2.8449740409851074
+step1_glimpse_random,"A3 glimpse, randomised rooms",4,object_locator_error_px,2.614675998687744
+step1_glimpse_random,"A3 glimpse, randomised rooms",5,object_locator_error_px,2.1283957958221436
+step1_glimpse_random,"A3 glimpse, randomised rooms",6,object_locator_error_px,2.213542938232422
+step1_glimpse_random,"A3 glimpse, randomised rooms",7,object_locator_error_px,2.5611448287963867
+step1_glimpse_random,"A3 glimpse, randomised rooms",8,object_locator_error_px,2.6908535957336426
+step1_glimpse_random,"A3 glimpse, randomised rooms",9,object_locator_error_px,2.5481793880462646
+step1_glimpse_random,"A3 glimpse, randomised rooms",10,object_locator_error_px,5.4053144454956055
+step1_glimpse_random,"A3 glimpse, randomised rooms",11,object_locator_error_px,6.831112861633301
+step1_glimpse_random,"A3 glimpse, randomised rooms",12,object_locator_error_px,4.312685489654541
+step1_glimpse_random,"A3 glimpse, randomised rooms",13,object_locator_error_px,4.304268836975098
+step1_glimpse_random,"A3 glimpse, randomised rooms",14,object_locator_error_px,3.0686588287353516
+step1_glimpse_random,"A3 glimpse, randomised rooms",15,object_locator_error_px,2.7361514568328857
+step1_glimpse_random,"A3 glimpse, randomised rooms",16,object_locator_error_px,2.4503891468048096
+step1_glimpse_random,"A3 glimpse, randomised rooms",17,object_locator_error_px,1.7369956970214844
+step1_glimpse_random,"A3 glimpse, randomised rooms",18,object_locator_error_px,1.3618360757827759
+step1_glimpse_random,"A3 glimpse, randomised rooms",19,object_locator_error_px,1.345497727394104
+step1_glimpse_random,"A3 glimpse, randomised rooms",20,object_locator_error_px,1.419918179512024
+step1_glimpse_random,"A3 glimpse, randomised rooms",21,object_locator_error_px,1.3549702167510986
+step1_glimpse_random,"A3 glimpse, randomised rooms",22,object_locator_error_px,1.1299885511398315
+step1_glimpse_random,"A3 glimpse, randomised rooms",23,object_locator_error_px,1.3432801961898804
+step1_glimpse_random,"A3 glimpse, randomised rooms",24,object_locator_error_px,1.1973793506622314
+step1_glimpse_random,"A3 glimpse, randomised rooms",25,object_locator_error_px,0.9348794221878052
+step1_glimpse_random,"A3 glimpse, randomised rooms",26,object_locator_error_px,0.9774793982505798
+step1_glimpse_random,"A3 glimpse, randomised rooms",27,object_locator_error_px,0.8219099640846252
+step1_glimpse_random,"A3 glimpse, randomised rooms",28,object_locator_error_px,0.9094449877738953
+step1_glimpse_random,"A3 glimpse, randomised rooms",29,object_locator_error_px,0.9973213076591492
+step1_glimpse_random,"A3 glimpse, randomised rooms",30,object_locator_error_px,0.813286304473877
+step1_glimpse_random,"A3 glimpse, randomised rooms",31,object_locator_error_px,0.8290084600448608
+step1_glimpse_random,"A3 glimpse, randomised rooms",32,object_locator_error_px,0.7775179147720337
+step1_glimpse_random,"A3 glimpse, randomised rooms",33,object_locator_error_px,0.7455195784568787
+step1_glimpse_random,"A3 glimpse, randomised rooms",34,object_locator_error_px,1.0262244939804077
+step1_glimpse_random,"A3 glimpse, randomised rooms",35,object_locator_error_px,0.6550611853599548
+step1_glimpse_random,"A3 glimpse, randomised rooms",36,object_locator_error_px,0.6823304295539856
+step1_glimpse_random,"A3 glimpse, randomised rooms",37,object_locator_error_px,0.7000974416732788
+step1_glimpse_random,"A3 glimpse, randomised rooms",38,object_locator_error_px,0.6806303262710571
+step1_glimpse_random,"A3 glimpse, randomised rooms",39,object_locator_error_px,0.6703848242759705
+step1_glimpse_random,"A3 glimpse, randomised rooms",40,object_locator_error_px,0.6611471772193909
+step1_glimpse_random,"A3 glimpse, randomised rooms",41,object_locator_error_px,0.6520395278930664
+step1_glimpse_random,"A3 glimpse, randomised rooms",42,object_locator_error_px,0.7508102655410767
+step1_glimpse_random,"A3 glimpse, randomised rooms",43,object_locator_error_px,0.6888732314109802
+step1_glimpse_random,"A3 glimpse, randomised rooms",44,object_locator_error_px,0.6658360362052917
+step1_glimpse_random,"A3 glimpse, randomised rooms",45,object_locator_error_px,0.6309824585914612
+step1_glimpse_random,"A3 glimpse, randomised rooms",46,object_locator_error_px,0.5897367596626282
+step1_glimpse_random,"A3 glimpse, randomised rooms",47,object_locator_error_px,0.6329971551895142
+step1_glimpse_random,"A3 glimpse, randomised rooms",48,object_locator_error_px,0.559968888759613
+step1_glimpse_random,"A3 glimpse, randomised rooms",49,object_locator_error_px,0.5775111317634583
+step1_glimpse_random,"A3 glimpse, randomised rooms",50,object_locator_error_px,0.5868790745735168
+step1_glimpse_random,"A3 glimpse, randomised rooms",51,object_locator_error_px,0.5770521759986877
+step1_glimpse_random,"A3 glimpse, randomised rooms",52,object_locator_error_px,0.5419189929962158
+step1_glimpse_random,"A3 glimpse, randomised rooms",53,object_locator_error_px,0.6308166980743408
+step1_glimpse_random,"A3 glimpse, randomised rooms",54,object_locator_error_px,0.6173285245895386
+step1_glimpse_random,"A3 glimpse, randomised rooms",55,object_locator_error_px,0.5393969416618347
+step1_glimpse_random,"A3 glimpse, randomised rooms",56,object_locator_error_px,0.5524330735206604
+step1_glimpse_random,"A3 glimpse, randomised rooms",57,object_locator_error_px,0.5164461135864258
+step1_glimpse_random,"A3 glimpse, randomised rooms",58,object_locator_error_px,0.5194858908653259
+step1_glimpse_random,"A3 glimpse, randomised rooms",59,object_locator_error_px,0.510570764541626
+step1_glimpse_random,"A3 glimpse, randomised rooms",60,object_locator_error_px,0.5103761553764343
+step1_glimpse_random,"A3 glimpse, randomised rooms",61,object_locator_error_px,0.5092169046401978
+step1_glimpse_random,"A3 glimpse, randomised rooms",62,object_locator_error_px,0.5255479216575623
+step1_glimpse_random,"A3 glimpse, randomised rooms",63,object_locator_error_px,0.4869779944419861
+step1_glimpse_random,"A3 glimpse, randomised rooms",64,object_locator_error_px,0.48927223682403564
+step1_glimpse_random,"A3 glimpse, randomised rooms",65,object_locator_error_px,0.48965001106262207
+step1_glimpse_random,"A3 glimpse, randomised rooms",66,object_locator_error_px,0.48737674951553345
+step1_glimpse_random,"A3 glimpse, randomised rooms",67,object_locator_error_px,0.48427996039390564
+step1_glimpse_random,"A3 glimpse, randomised rooms",68,object_locator_error_px,0.4830624759197235
+step1_glimpse_random,"A3 glimpse, randomised rooms",69,object_locator_error_px,0.48285093903541565
+step1_glimpse_random,"A3 glimpse, randomised rooms",70,object_locator_error_px,0.48157984018325806
+step1_glimpse_random,"A3 glimpse, randomised rooms",71,object_locator_error_px,0.4827267527580261
+step1_glimpse_random,"A3 glimpse, randomised rooms",72,object_locator_error_px,0.4805636405944824
+step1_glimpse_random,"A3 glimpse, randomised rooms",73,object_locator_error_px,0.47931763529777527
+step1_glimpse_random,"A3 glimpse, randomised rooms",74,object_locator_error_px,0.4800494611263275
