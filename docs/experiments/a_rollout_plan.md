@@ -195,6 +195,49 @@ image observer estimates pose, twist and acceleration, and the roadmap intends a
 from that state. Proposal under discussion: give all forecasters pose, twist and acceleration, with
 a noise model measured from the observer's errors. Not decided; section 3 is unchanged.
 
+## 7c. Decisions of 30 Nov 2026 after the pilot, and the observer's measured errors
+
+**Decided:** (1) all forecasters get the observer's state (pose, twist, acceleration) with realistic
+errors, plus a "keep the measured acceleration constant" reference; (2) fix training by lengthening
+the training rollout gradually, changing only that; (3) the same inputs and training setup for all
+forecasters, equal tuning on validation only, test sets untouched until settings are frozen.
+**Pass limit 3** is measured against a simulator reference that must **estimate** the force settings
+from the same noisy input, since they are not measurable in practice.
+Sections 3 and 7 are rewritten once the noise setup below is approved.
+
+**Measured errors** on the observers' validation images (586 windows; object, anchor frame; medians).
+B: object-centred read-out, fixed room colours. C: the same, randomised rooms.
+
+| state at the last frame | B | C | recoverable from the plan's synthetic poses |
+|---|---|---|---|
+| position (mm) / orientation (deg) | 5.6 / 1.12 | 11.2 / 2.33 | |
+| velocity (m/s) / spin (rad/s) | 0.19 / 2.39 | 0.30 / 3.68 | 0.05 / 0.16 |
+| linear acceleration (m/s^2; gravity only: 2.54) | 1.43 | 1.61 | |
+
+- Errors are strongly correlated over the window: lag-1 correlation of velocity, spin and
+  acceleration errors 0.96-1.00; 78-96 % of their variance is one offset shared by the whole window
+  (position 47-50 %). Independent noise per frame is therefore wrong, and far too easy.
+- Tails are heavier than Gaussian (95th percentile / median 2.1-3.4; Gaussian 3D: 1.8).
+- The force is seen but underestimated: slope against the true non-gravity acceleration 0.76 (B),
+  0.69 (C), R^2 0.77 and 0.69; angular acceleration slope 0.80 / 0.75. Velocity and spin: slope
+  0.94-0.99, R^2 0.95-0.98.
+- Script and residuals: `local_experiments/rollout_a/diagnostics/measure_observer_errors.py`,
+  `observer_errors_*.npz`.
+
+**Proposed noise setup (awaiting approval):** for every forecaster window, apply the measured slopes
+to the true accelerations, then add one complete recorded error window (all quantities and frames
+together, slope part removed), so correlations and tails are kept. Errors of the observers'
+validation split for training, of their test split for forecaster validation and test. Observer C
+as the main condition, B as a second, better-observer condition. Limitations: errors are only
+measured in the first 0.2 s of flight; they are taken as independent of speed and time; they are
+mapped from the camera frame to the simulator world with the base camera orientation.
+
+**Pass limits to be reconsidered before training:** they were agreed with much easier noise. A spin
+error of 2.4-3.7 rad/s held for 0.5 s is roughly 70-105 deg, and 0.19-0.30 m/s is roughly
+100-150 mm. If the starting state dominates, a factor of two between forecasters (limit 2) may be
+impossible for any of them. The estimating simulator reference, which needs no training, will show
+this floor first.
+
 ## 8. Compute
 
 - Generation: to be measured on a 500-trajectory pilot before scaling to 5000.
