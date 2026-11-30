@@ -43,8 +43,10 @@ Every term is dimensionless, so the weights in `training.yaml` are directly comp
 - Carrier points (`geometry/se3.py: carrier_state/velocity/acceleration`) are kept as tested geometry utilities for the contact stage; they are no longer trained, since they are exact functions of pose and twist.
 ## Object read-out and background invariance
 
-The object pose relative to the camera depends only on the object's pixels, so the background
-must not move it. Two settings in `model:` control this (defaults reproduce earlier checkpoints):
+The object pose relative to the camera should depend only on the object's pixels, so that the
+background does not move it. Two settings in `model:` reduce the ways the background can enter
+(defaults reproduce earlier checkpoints). They do not guarantee invariance, which has to be
+learned from the training data and measured with `compare-backgrounds`.
 
 | setting | `image` / `group` (earlier) | `glimpse` / `channel` |
 |---|---|---|
@@ -68,6 +70,12 @@ F[k], F[k+1] ── object IntervalMotionEncoder, pooled in a Gaussian window ar
 - The crop is taken from the shared encoder, not encoded by a separate crop CNN: a separate
   glimpse CNN trained only by the pose loss never learned the absolute orientation (chance level
   after 22 epochs, with keypoints or a layout read-out inside the crop). With per-pixel
-  normalisation, only pixels within the crop plus the 43 px receptive field reach the pose.
+  normalisation and a fixed `c[k]`, only pixels in the receptive field (43 px per cell) of the
+  cropped cells reach the pose.
+- Background can still enter in these ways: the locator looks at the whole image, and `c[k]`
+  places the crop, is an input of the pose head and places the motion window; the object motion
+  encoder uses GroupNorm, whose statistics cover the whole map even though only a window is
+  pooled; the object motion heads also read the camera motion features (whole image, by design:
+  ego-motion); and the crop contains the background next to the object.
 - Diagnostics: `evaluate-kinematic` writes `attention/`; `compare-backgrounds` measures how far
   the predictions move between two renders of the same windows with different backgrounds.

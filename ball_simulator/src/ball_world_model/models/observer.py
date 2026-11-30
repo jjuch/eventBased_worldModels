@@ -23,10 +23,13 @@ Wiring:
 The camera pathways pool over the whole image, so the static scene dominates them. The object
 read-out is either the soft keypoints of the whole image ("image", earlier checkpoints) or
 object-centred ("glimpse", models/glimpse.py): pose from the shared stride-8 features around the
-located object and object motion pooled in a window around it; with per-pixel normalisation in the
-frame encoder distant background cannot shift either. Object motion relative to the scene is its
-motion relative
-to the camera plus ego-motion, hence the object heads read the camera features too.
+located object and object motion pooled in a window around it. With per-pixel normalisation in the
+frame encoder and a fixed object centre, distant background cannot shift the object pose. This is
+not full background invariance: the locator that gives the centre looks at the whole image, and the
+object motion encoder's GroupNorm takes statistics over the whole map before the windowed pooling.
+
+Object motion relative to the scene is its motion relative to the camera plus ego-motion, hence
+the object heads read the camera features (pooled over the whole image) too.
 
 Why interval quantities: two consecutive frames reveal the *mean* twist over the interval, which
 makes one SE(3) step exact,
@@ -101,7 +104,8 @@ class SE3ObserverConfig:
     standardisation  {quantity: {"mean": [3], "std": [3]}} for STANDARDISED_QUANTITIES; missing
                      quantities use mean 0 and std 1.
     normalisation    frame encoder: "group" (whole-image statistics; earlier checkpoints) or
-                     "channel" (per pixel, so distant background cannot shift object features)
+                     "channel" (per pixel, so distant background cannot shift a frame-encoder
+                     feature; the motion encoders and gravity pathway keep GroupNorm)
     object_readout   "image": soft keypoints over the whole image, object motion averaged over
                      the whole map (earlier checkpoints). "glimpse": object-centred, see
                      models/glimpse.py; use with normalisation "channel".

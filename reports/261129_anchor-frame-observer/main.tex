@@ -19,7 +19,7 @@
 \definecolor{reportred}{HTML}{A52521}
 
 \hypersetup{colorlinks=true,linkcolor=reportblue,citecolor=reportblue,urlcolor=reportblue,
-  pdftitle={From a World-Frame Observer to a Background-Invariant Anchor-Frame Observer},
+  pdftitle={From a World-Frame Observer to an Anchor-Frame Observer},
   pdfauthor={Jasper Juchem}}
 \setlength{\parindent}{0pt}\setlength{\parskip}{.55em}
 \setlength{\headheight}{14pt}
@@ -34,7 +34,7 @@
 \begin{document}
 \begin{titlepage}\centering\vspace*{22mm}
 {\Huge\bfseries\color{reportblue} Ball World Model\par}\vspace{5mm}
-{\LARGE From a World-Frame Observer to a Background-Invariant Anchor-Frame Observer\par}\vspace{15mm}
+{\LARGE From a World-Frame Observer to an Anchor-Frame Observer\par}\vspace{15mm}
 \fbox{\parbox{.87\textwidth}{\centering\large Architecture, privileged targets, parameter budgets
 and experiments of an SE(3) visual observer for a camera and a free-flying spinning ball}}
 \vfill{\Large Dr.\ Jasper Juchem\par}\vspace{5mm}
@@ -441,25 +441,27 @@ metrics on the training distribution could not reveal this.
 %==================================================================================================
 \section{Architectural and data changes}
 \label{sec:changes}
-The object pose relative to the camera is a function of the object's pixels only, and its motion
-relative to the camera of the object's pixels over time. The changes make that structural rather
-than learned, one at a time. All new options default to the old behaviour, so earlier checkpoints
+Ideally the object pose relative to the camera depends only on the object's pixels, and its motion
+relative to the camera only on those pixels over time. The architectural changes, introduced one at
+a time, reduce the ways in which the background can enter but do not remove all of them
+(Section~\ref{sec:remaining}), so insensitivity to the background has to be learned and measured.
+All new options default to the old behaviour, so earlier checkpoints
 still load and evaluate.
 
 \subsection{A2: per-pixel channel normalisation}
 GroupNorm in the frame encoder is replaced by a LayerNorm \cite{ba2016layer} over the channels of
-each pixel. A
-feature then depends only on its 91\,px receptive field; distant background cannot shift it. The
-camera and gravity pathways keep their own whole-map normalisation, because global context is
-their job. The parameter count is unchanged. A unit test checks that a dark band more than 140\,px away
+each pixel. A frame-encoder feature then depends only on its 91\,px receptive field; distant background cannot
+shift it. This holds for the frame encoder only: the interval motion encoders, including the
+object's, and the gravity pathway keep their GroupNorm over the whole map, and the soft keypoints
+of A2 still attend over the whole image. The parameter count is unchanged. A unit test checks that a dark band more than 140\,px away
 leaves the features unchanged with channel normalisation and changes them with GroupNorm.
 
 \subsection{A3: object-centred read-out}
 Figure~\ref{fig:glimpse} shows the read-out that replaces the whole-image soft keypoints. It
 follows the idea of a glimpse \cite{mnih2014recurrent} or spatially transformed crop
 \cite{jaderberg2015spatial}: decide where to look, then read only that region. It builds on A2:
-with per-pixel normalisation a feature depends only on its receptive field, so reading features
-only around the object keeps distant background out.
+with per-pixel normalisation a frame-encoder feature depends only on its receptive field, so for a
+given crop the features the pose head reads do not depend on distant background.
 \begin{enumerate}
 \item \textbf{Locator.} A $1\times1$ convolution on $F_k$ and a softmax over the $24\times24$ cells give
 a heatmap $\pi_k$; its soft-argmax is the object centre $c_k$ in image coordinates.
@@ -476,9 +478,24 @@ where features sit inside the crop, i.e.\ where the markers are.
 a Gaussian window ($\sigma=1.5$ cells) around $\sg(c_k)$ and $\sg(c_{k+1})$ instead of over the whole
 map.
 \end{enumerate}
-Only pixels within the crop plus the receptive-field margin reach the object pose; a unit test
-checks that with the centre fixed, a change outside that region leaves the pose unchanged, and
-another that the pose loss reaches the shared encoder but not the locator.
+For a fixed centre $c_k$, only pixels in the receptive field of the cropped cells reach the object
+pose; a unit test checks that with the centre fixed, a change outside that region leaves the pose
+unchanged, and another that the pose loss reaches the shared encoder but not the locator.
+
+\paragraph{Remaining paths from the background.}\label{sec:remaining}
+The guarantee above is conditional, and it does not extend to the object's motion.
+\begin{itemize}
+\item \emph{Locator.} Its softmax and soft-argmax run over the whole image. Background that receives
+weight moves $c_k$, which places the crop, enters the pose head directly and places the motion
+window. The stopped gradient changes how the locator is trained, not what its output depends on.
+\item \emph{Object motion.} The Gaussian window restricts only the final pooling. Before it, the
+GroupNorm layers of the object motion encoder compute their statistics over the whole map, so
+distant background can change the pooled features. The object heads also read the camera motion
+features, which are pooled over the whole image by design: they carry the ego-motion needed for
+motion relative to the scene.
+\item \emph{Near surroundings.} The crop and the receptive fields of its cells contain background
+next to the object.
+\end{itemize}
 
 \begin{figure}[h]\centering
 \resizebox{\textwidth}{!}{\input{architecture_glimpse.tikz}}
@@ -510,8 +527,7 @@ the pose head began to learn position (Figure~\ref{fig:curves}). With $c_k$ deta
 0.4--1.5\,px.
 \item \emph{Read the shared encoder, not a separate crop encoder.} The first versions cropped the
 \emph{image} ($96\times96$\,px, with the image coordinates of its pixels) and encoded it with a
-separate three-block CNN, read out by soft keypoints inside the crop, so that the pose depended on
-crop pixels only. With the detached centre that run learned the object's linear velocity but, after
+separate three-block CNN, read out by soft keypoints inside the crop, so that, apart from the located centre, the pose depended on crop pixels only. With the detached centre that run learned the object's linear velocity but, after
 22 epochs, neither its absolute orientation (still at chance, $127$--$129^\circ$) nor its angular
 velocity (RMSE 21--22\,rad/s, worse than predicting the mean, 14\,rad/s). The keypoints inside the
 crop were uniform (confidence $1/144$), but a layout read-out of the same crop did not help either
@@ -740,10 +756,11 @@ serves; and an object pathway that is isolated from the shared encoder did not l
 orientation at all, whereas the same crop read from the shared encoder did. Short sanity runs on the
 full model with the real schedule were decisive each time; isolated component tests were not.
 
-\textbf{Why structure rather than more data alone.} Background randomisation widens the distribution,
-but leaves the shortcut available. Per-pixel normalisation and the glimpse remove the paths through
-which distant background can enter the object pose, which is the property the object pose has
-physically. They also prepare the next steps: the glimpse provides a bearing (its centre) and a
+\textbf{Why structure as well as more data.} Background randomisation widens the distribution, but
+leaves the shortcut available. Physically the object pose does not depend on the background, so
+per-pixel normalisation and the glimpse aim to narrow the paths by which it can enter. They do not
+close them (Section~\ref{sec:remaining}), so the structure alone guarantees no invariance, and what
+each ingredient contributes has to be measured. The changes also prepare the next steps: the glimpse provides a bearing (its centre) and a
 crop at the object's apparent size, the ingredients of a scale-free translation, and its
 layout of object features is the natural place to attach body-frame features.
 
