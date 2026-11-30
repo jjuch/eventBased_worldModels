@@ -1,0 +1,30 @@
+\begin{tikzpicture}[node distance=5mm and 6mm, font=\small,
+base/.style={draw=reportblue,fill=reportblue!6,rounded corners,align=center,minimum height=9mm},
+obj/.style={draw=reportgreen,fill=reportgreen!7,rounded corners,align=center,minimum height=9mm},
+cam/.style={draw=reportorange,fill=reportorange!8,rounded corners,align=center,minimum height=9mm},
+arr/.style={-{Latex[length=2.2mm]},thick}]
+\node[base] (rgb) {$I_{0:T-1}$};
+\node[base,right=of rgb] (cnn) {frame encoder\\$F_k\in\mathbb R^{128\times24\times24}$};
+% object pose
+\node[obj,above right=14mm and 10mm of cnn] (read) {object read-out\\(soft keypoints or glimpse)};
+\node[obj,right=of read] (pose) {pose head\\$T^{C}_{O,k}$};
+% camera pose
+\node[cam,above right=1mm and 10mm of cnn] (pair) {anchor-pair encoder\\$(F_k,F_{T-1})\mapsto q_k$};
+\node[cam,right=of pair] (cpose) {camera pose head\\$T^{A}_{C,k}$, $T^A_{C,T-1}=I$};
+\node[obj,right=12mm of cpose,yshift=7mm] (compose) {composition\\$T^A_{O,k}=T^A_{C,k}\,T^C_{O,k}$};
+% motion
+\node[obj,below right=4mm and 10mm of cnn] (omotion) {object motion pathway\\$m^O_k\in\mathbb R^{128}$};
+\node[cam,below=of omotion] (cmotion) {camera motion pathway\\$m^C_k\in\mathbb R^{128}$};
+\node[obj,right=of omotion] (oheads) {object heads on $[m^O_k,m^C_k]$\\$v^A_{O,k},\omega^A_{O,k},a^A_{O,k},\alpha^A_{O,k}$};
+\node[cam,right=of cmotion] (cheads) {camera heads on $m^C_k$\\$v^A_{C,k},\omega^A_{C,k},a^A_{C,k},\alpha^A_{C,k}$};
+% gravity
+\node[base,below=of cmotion] (scene) {scene descriptor of $F_{T-1}$\\$s\in\mathbb R^{256}$, $6\times6$ layout};
+\node[base,right=of scene] (gravity) {gravity head\\$g^A\in\mathbb R^3$};
+\draw[arr](rgb)--(cnn);
+\draw[arr](cnn.north)|-(read);\draw[arr](read)--(pose);
+\draw[arr](cnn)-|([xshift=-4mm]pair.west)--(pair);\draw[arr](pair)--(cpose);
+\draw[arr](pose)-|(compose);\draw[arr](cpose)-|(compose);
+\draw[arr](cnn)|-(omotion);\draw[arr](cnn.south)|-(cmotion);\draw[arr](cnn.south)|-(scene);
+\draw[arr](omotion)--(oheads);\draw[arr](cmotion)--(cheads);\draw[arr](cmotion.east)--++(3mm,0)|-([yshift=-2mm]oheads.west);
+\draw[arr](scene)--(gravity);
+\end{tikzpicture}

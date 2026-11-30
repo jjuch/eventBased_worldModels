@@ -1,0 +1,1172 @@
+run,label,epoch,metric,value
+default,A0 world frame,0,loss,52.924034118652344
+default,A0 world frame,1,loss,51.47554016113281
+default,A0 world frame,2,loss,30.518033981323242
+default,A0 world frame,3,loss,3.7210628986358643
+default,A0 world frame,4,loss,1.982822299003601
+default,A0 world frame,5,loss,1.2240338325500488
+default,A0 world frame,6,loss,1.009055495262146
+default,A0 world frame,7,loss,0.8951822519302368
+default,A0 world frame,8,loss,0.8525946736335754
+default,A0 world frame,9,loss,0.7623857259750366
+default,A0 world frame,10,loss,0.6801486015319824
+default,A0 world frame,11,loss,0.6381723880767822
+default,A0 world frame,12,loss,0.6211419105529785
+default,A0 world frame,13,loss,0.6354913115501404
+default,A0 world frame,14,loss,0.5849078893661499
+default,A0 world frame,15,loss,0.5652479529380798
+default,A0 world frame,16,loss,0.5560080409049988
+default,A0 world frame,17,loss,0.5332439541816711
+default,A0 world frame,18,loss,0.5062114596366882
+default,A0 world frame,19,loss,0.539531946182251
+default,A0 world frame,20,loss,0.5210050940513611
+default,A0 world frame,21,loss,0.4908594489097595
+default,A0 world frame,22,loss,0.46755078434944153
+default,A0 world frame,23,loss,0.4697165787220001
+default,A0 world frame,24,loss,0.4611765742301941
+default,A0 world frame,25,loss,0.4997728765010834
+default,A0 world frame,26,loss,0.4842433035373688
+default,A0 world frame,27,loss,0.44700536131858826
+default,A0 world frame,28,loss,0.4609338045120239
+default,A0 world frame,29,loss,0.4532092809677124
+default,A0 world frame,30,loss,0.4282981753349304
+default,A0 world frame,31,loss,0.4553367495536804
+default,A0 world frame,32,loss,0.4154568314552307
+default,A0 world frame,33,loss,0.4465802311897278
+default,A0 world frame,34,loss,0.4282173216342926
+default,A0 world frame,35,loss,0.41719797253608704
+default,A0 world frame,36,loss,0.39859363436698914
+default,A0 world frame,37,loss,0.39954352378845215
+default,A0 world frame,38,loss,0.3946760594844818
+default,A0 world frame,39,loss,0.407177209854126
+default,A0 world frame,40,loss,0.408122718334198
+default,A0 world frame,41,loss,0.3897647261619568
+default,A0 world frame,42,loss,0.37521129846572876
+default,A0 world frame,43,loss,0.37590402364730835
+default,A0 world frame,44,loss,0.37499186396598816
+default,A0 world frame,45,loss,0.3729560077190399
+default,A0 world frame,46,loss,0.3493961691856384
+default,A0 world frame,47,loss,0.3462381660938263
+default,A0 world frame,48,loss,0.3592006266117096
+default,A0 world frame,49,loss,0.3457888066768646
+default,A0 world frame,50,loss,0.34664011001586914
+default,A0 world frame,51,loss,0.3294133245944977
+default,A0 world frame,52,loss,0.3382725715637207
+default,A0 world frame,53,loss,0.3233548104763031
+default,A0 world frame,54,loss,0.3304934501647949
+default,A0 world frame,55,loss,0.31451815366744995
+default,A0 world frame,56,loss,0.3146960437297821
+default,A0 world frame,57,loss,0.3098691403865814
+default,A0 world frame,58,loss,0.3119666576385498
+default,A0 world frame,59,loss,0.3072878420352936
+default,A0 world frame,60,loss,0.30634328722953796
+default,A0 world frame,61,loss,0.3047634959220886
+default,A0 world frame,62,loss,0.3068523108959198
+default,A0 world frame,63,loss,0.30282062292099
+default,A0 world frame,64,loss,0.2999253273010254
+default,A0 world frame,65,loss,0.2973801791667938
+default,A0 world frame,66,loss,0.2973824441432953
+default,A0 world frame,67,loss,0.2971397936344147
+default,A0 world frame,68,loss,0.29366791248321533
+default,A0 world frame,69,loss,0.29425737261772156
+default,A0 world frame,70,loss,0.2935892939567566
+default,A0 world frame,71,loss,0.2932487428188324
+default,A0 world frame,72,loss,0.2935796082019806
+default,A0 world frame,73,loss,0.2942717373371124
+default,A0 world frame,74,loss,0.29406481981277466
+kinematic_loss,"A0 world frame, kinematic loss",0,loss,53.02157211303711
+kinematic_loss,"A0 world frame, kinematic loss",1,loss,52.79802322387695
+kinematic_loss,"A0 world frame, kinematic loss",2,loss,35.3217887878418
+kinematic_loss,"A0 world frame, kinematic loss",3,loss,4.064713001251221
+kinematic_loss,"A0 world frame, kinematic loss",4,loss,2.5330724716186523
+kinematic_loss,"A0 world frame, kinematic loss",5,loss,1.3928992748260498
+kinematic_loss,"A0 world frame, kinematic loss",6,loss,1.1160508394241333
+kinematic_loss,"A0 world frame, kinematic loss",7,loss,0.93598473072052
+kinematic_loss,"A0 world frame, kinematic loss",8,loss,0.917708694934845
+kinematic_loss,"A0 world frame, kinematic loss",9,loss,0.7655963897705078
+kinematic_loss,"A0 world frame, kinematic loss",10,loss,0.6580156683921814
+kinematic_loss,"A0 world frame, kinematic loss",11,loss,0.6864411234855652
+kinematic_loss,"A0 world frame, kinematic loss",12,loss,0.5858403444290161
+kinematic_loss,"A0 world frame, kinematic loss",13,loss,0.5921577215194702
+kinematic_loss,"A0 world frame, kinematic loss",14,loss,0.5923834443092346
+kinematic_loss,"A0 world frame, kinematic loss",15,loss,0.5057182312011719
+kinematic_loss,"A0 world frame, kinematic loss",16,loss,0.5092660188674927
+kinematic_loss,"A0 world frame, kinematic loss",17,loss,0.49688148498535156
+kinematic_loss,"A0 world frame, kinematic loss",18,loss,0.4655819535255432
+kinematic_loss,"A0 world frame, kinematic loss",19,loss,0.5060635805130005
+kinematic_loss,"A0 world frame, kinematic loss",20,loss,0.4397445619106293
+kinematic_loss,"A0 world frame, kinematic loss",21,loss,0.4013007581233978
+kinematic_loss,"A0 world frame, kinematic loss",22,loss,0.41837599873542786
+kinematic_loss,"A0 world frame, kinematic loss",23,loss,0.43340641260147095
+kinematic_loss,"A0 world frame, kinematic loss",24,loss,0.42257747054100037
+kinematic_loss,"A0 world frame, kinematic loss",25,loss,0.38459649682044983
+kinematic_loss,"A0 world frame, kinematic loss",26,loss,0.38893890380859375
+kinematic_loss,"A0 world frame, kinematic loss",27,loss,0.38826847076416016
+kinematic_loss,"A0 world frame, kinematic loss",28,loss,0.35784339904785156
+kinematic_loss,"A0 world frame, kinematic loss",29,loss,0.362679660320282
+kinematic_loss,"A0 world frame, kinematic loss",30,loss,0.346286416053772
+kinematic_loss,"A0 world frame, kinematic loss",31,loss,0.35024046897888184
+kinematic_loss,"A0 world frame, kinematic loss",32,loss,0.3347027599811554
+kinematic_loss,"A0 world frame, kinematic loss",33,loss,0.33622297644615173
+kinematic_loss,"A0 world frame, kinematic loss",34,loss,0.3086179494857788
+kinematic_loss,"A0 world frame, kinematic loss",35,loss,0.3219524919986725
+kinematic_loss,"A0 world frame, kinematic loss",36,loss,0.317349374294281
+kinematic_loss,"A0 world frame, kinematic loss",37,loss,0.30741482973098755
+kinematic_loss,"A0 world frame, kinematic loss",38,loss,0.2925857603549957
+kinematic_loss,"A0 world frame, kinematic loss",39,loss,0.2926981747150421
+kinematic_loss,"A0 world frame, kinematic loss",40,loss,0.3113880157470703
+kinematic_loss,"A0 world frame, kinematic loss",41,loss,0.28982076048851013
+kinematic_loss,"A0 world frame, kinematic loss",42,loss,0.2814120352268219
+kinematic_loss,"A0 world frame, kinematic loss",43,loss,0.27554863691329956
+kinematic_loss,"A0 world frame, kinematic loss",44,loss,0.2672591507434845
+kinematic_loss,"A0 world frame, kinematic loss",45,loss,0.27197763323783875
+kinematic_loss,"A0 world frame, kinematic loss",46,loss,0.2592696249485016
+kinematic_loss,"A0 world frame, kinematic loss",47,loss,0.2513727843761444
+kinematic_loss,"A0 world frame, kinematic loss",48,loss,0.2395414561033249
+kinematic_loss,"A0 world frame, kinematic loss",49,loss,0.2561759054660797
+kinematic_loss,"A0 world frame, kinematic loss",50,loss,0.24084077775478363
+kinematic_loss,"A0 world frame, kinematic loss",51,loss,0.23856382071971893
+kinematic_loss,"A0 world frame, kinematic loss",52,loss,0.22938194870948792
+kinematic_loss,"A0 world frame, kinematic loss",53,loss,0.226568803191185
+kinematic_loss,"A0 world frame, kinematic loss",54,loss,0.2258806824684143
+kinematic_loss,"A0 world frame, kinematic loss",55,loss,0.22457806766033173
+kinematic_loss,"A0 world frame, kinematic loss",56,loss,0.21811603009700775
+kinematic_loss,"A0 world frame, kinematic loss",57,loss,0.21495284140110016
+kinematic_loss,"A0 world frame, kinematic loss",58,loss,0.21206219494342804
+kinematic_loss,"A0 world frame, kinematic loss",59,loss,0.20697638392448425
+kinematic_loss,"A0 world frame, kinematic loss",60,loss,0.20224322378635406
+kinematic_loss,"A0 world frame, kinematic loss",61,loss,0.20466165244579315
+kinematic_loss,"A0 world frame, kinematic loss",62,loss,0.20082317292690277
+kinematic_loss,"A0 world frame, kinematic loss",63,loss,0.19905391335487366
+kinematic_loss,"A0 world frame, kinematic loss",64,loss,0.1981879323720932
+kinematic_loss,"A0 world frame, kinematic loss",65,loss,0.19401755928993225
+kinematic_loss,"A0 world frame, kinematic loss",66,loss,0.19453060626983643
+kinematic_loss,"A0 world frame, kinematic loss",67,loss,0.19276770949363708
+kinematic_loss,"A0 world frame, kinematic loss",68,loss,0.19320188462734222
+kinematic_loss,"A0 world frame, kinematic loss",69,loss,0.19316402077674866
+kinematic_loss,"A0 world frame, kinematic loss",70,loss,0.19197015464305878
+kinematic_loss,"A0 world frame, kinematic loss",71,loss,0.1911700814962387
+kinematic_loss,"A0 world frame, kinematic loss",72,loss,0.19098475575447083
+kinematic_loss,"A0 world frame, kinematic loss",73,loss,0.1905861645936966
+kinematic_loss,"A0 world frame, kinematic loss",74,loss,0.19070230424404144
+step0_kinematic,"A1 anchor frame, fixed camera",0,loss,53.2991828918457
+step0_kinematic,"A1 anchor frame, fixed camera",1,loss,52.727821350097656
+step0_kinematic,"A1 anchor frame, fixed camera",2,loss,53.39720916748047
+step0_kinematic,"A1 anchor frame, fixed camera",3,loss,52.6055793762207
+step0_kinematic,"A1 anchor frame, fixed camera",4,loss,43.899539947509766
+step0_kinematic,"A1 anchor frame, fixed camera",5,loss,33.30727767944336
+step0_kinematic,"A1 anchor frame, fixed camera",6,loss,18.54319190979004
+step0_kinematic,"A1 anchor frame, fixed camera",7,loss,6.89180850982666
+step0_kinematic,"A1 anchor frame, fixed camera",8,loss,3.494133234024048
+step0_kinematic,"A1 anchor frame, fixed camera",9,loss,2.7554309368133545
+step0_kinematic,"A1 anchor frame, fixed camera",10,loss,2.4081461429595947
+step0_kinematic,"A1 anchor frame, fixed camera",11,loss,1.6599092483520508
+step0_kinematic,"A1 anchor frame, fixed camera",12,loss,1.123469591140747
+step0_kinematic,"A1 anchor frame, fixed camera",13,loss,1.01096510887146
+step0_kinematic,"A1 anchor frame, fixed camera",14,loss,1.051124930381775
+step0_kinematic,"A1 anchor frame, fixed camera",15,loss,0.8815212845802307
+step0_kinematic,"A1 anchor frame, fixed camera",16,loss,0.8988024592399597
+step0_kinematic,"A1 anchor frame, fixed camera",17,loss,0.8381378054618835
+step0_kinematic,"A1 anchor frame, fixed camera",18,loss,0.8622888326644897
+step0_kinematic,"A1 anchor frame, fixed camera",19,loss,0.8218346834182739
+step0_kinematic,"A1 anchor frame, fixed camera",20,loss,0.8463931083679199
+step0_kinematic,"A1 anchor frame, fixed camera",21,loss,0.7617429494857788
+step0_kinematic,"A1 anchor frame, fixed camera",22,loss,0.74623042345047
+step0_kinematic,"A1 anchor frame, fixed camera",23,loss,0.7482776045799255
+step0_kinematic,"A1 anchor frame, fixed camera",24,loss,0.7142065763473511
+step0_kinematic,"A1 anchor frame, fixed camera",25,loss,0.7118226289749146
+step0_kinematic,"A1 anchor frame, fixed camera",26,loss,0.7444064021110535
+step0_kinematic,"A1 anchor frame, fixed camera",27,loss,0.7063103914260864
+step0_kinematic,"A1 anchor frame, fixed camera",28,loss,0.6895948052406311
+step0_kinematic,"A1 anchor frame, fixed camera",29,loss,0.6829008460044861
+step0_kinematic,"A1 anchor frame, fixed camera",30,loss,0.6665816307067871
+step0_kinematic,"A1 anchor frame, fixed camera",31,loss,0.6593429446220398
+step0_kinematic,"A1 anchor frame, fixed camera",32,loss,0.6530964374542236
+step0_kinematic,"A1 anchor frame, fixed camera",33,loss,0.6861011385917664
+step0_kinematic,"A1 anchor frame, fixed camera",34,loss,0.6488502621650696
+step0_kinematic,"A1 anchor frame, fixed camera",35,loss,0.6213079690933228
+step0_kinematic,"A1 anchor frame, fixed camera",36,loss,0.616436779499054
+step0_kinematic,"A1 anchor frame, fixed camera",37,loss,0.6102806925773621
+step0_kinematic,"A1 anchor frame, fixed camera",38,loss,0.5912858247756958
+step0_kinematic,"A1 anchor frame, fixed camera",39,loss,0.6043990850448608
+step0_kinematic,"A1 anchor frame, fixed camera",40,loss,0.571600615978241
+step0_kinematic,"A1 anchor frame, fixed camera",41,loss,0.571969747543335
+step0_kinematic,"A1 anchor frame, fixed camera",42,loss,0.5615479946136475
+step0_kinematic,"A1 anchor frame, fixed camera",43,loss,0.5588165521621704
+step0_kinematic,"A1 anchor frame, fixed camera",44,loss,0.5511655807495117
+step0_kinematic,"A1 anchor frame, fixed camera",45,loss,0.5441253185272217
+step0_kinematic,"A1 anchor frame, fixed camera",46,loss,0.5234750509262085
+step0_kinematic,"A1 anchor frame, fixed camera",47,loss,0.5248382091522217
+step0_kinematic,"A1 anchor frame, fixed camera",48,loss,0.5277714729309082
+step0_kinematic,"A1 anchor frame, fixed camera",49,loss,0.5169550180435181
+step0_kinematic,"A1 anchor frame, fixed camera",50,loss,0.5190349817276001
+step0_kinematic,"A1 anchor frame, fixed camera",51,loss,0.5040640830993652
+step0_kinematic,"A1 anchor frame, fixed camera",52,loss,0.49108970165252686
+step0_kinematic,"A1 anchor frame, fixed camera",53,loss,0.5017223954200745
+step0_kinematic,"A1 anchor frame, fixed camera",54,loss,0.48560142517089844
+step0_kinematic,"A1 anchor frame, fixed camera",55,loss,0.4862712025642395
+step0_kinematic,"A1 anchor frame, fixed camera",56,loss,0.4933337867259979
+step0_kinematic,"A1 anchor frame, fixed camera",57,loss,0.48588937520980835
+step0_kinematic,"A1 anchor frame, fixed camera",58,loss,0.4878654479980469
+step0_kinematic,"A1 anchor frame, fixed camera",59,loss,0.47711795568466187
+step0_kinematic,"A1 anchor frame, fixed camera",60,loss,0.4716629087924957
+step0_kinematic,"A1 anchor frame, fixed camera",61,loss,0.4708656072616577
+step0_kinematic,"A1 anchor frame, fixed camera",62,loss,0.47299328446388245
+step0_kinematic,"A1 anchor frame, fixed camera",63,loss,0.469402939081192
+step0_kinematic,"A1 anchor frame, fixed camera",64,loss,0.46750497817993164
+step0_kinematic,"A1 anchor frame, fixed camera",65,loss,0.46642962098121643
+step0_kinematic,"A1 anchor frame, fixed camera",66,loss,0.46738651394844055
+step0_kinematic,"A1 anchor frame, fixed camera",67,loss,0.46401914954185486
+step0_kinematic,"A1 anchor frame, fixed camera",68,loss,0.4629225432872772
+step0_kinematic,"A1 anchor frame, fixed camera",69,loss,0.46313273906707764
+step0_kinematic,"A1 anchor frame, fixed camera",70,loss,0.46069908142089844
+step0_kinematic,"A1 anchor frame, fixed camera",71,loss,0.45998406410217285
+step0_kinematic,"A1 anchor frame, fixed camera",72,loss,0.46119925379753113
+step0_kinematic,"A1 anchor frame, fixed camera",73,loss,0.46089115738868713
+step0_kinematic,"A1 anchor frame, fixed camera",74,loss,0.4629347324371338
+step0_kinematic,"A1 anchor frame, fixed camera",0,object_position_rmse_m,0.18863317370414734
+step0_kinematic,"A1 anchor frame, fixed camera",1,object_position_rmse_m,0.1765587031841278
+step0_kinematic,"A1 anchor frame, fixed camera",2,object_position_rmse_m,0.1874048262834549
+step0_kinematic,"A1 anchor frame, fixed camera",3,object_position_rmse_m,0.15881283581256866
+step0_kinematic,"A1 anchor frame, fixed camera",4,object_position_rmse_m,0.18478929996490479
+step0_kinematic,"A1 anchor frame, fixed camera",5,object_position_rmse_m,0.18440814316272736
+step0_kinematic,"A1 anchor frame, fixed camera",6,object_position_rmse_m,0.18432925641536713
+step0_kinematic,"A1 anchor frame, fixed camera",7,object_position_rmse_m,0.18551933765411377
+step0_kinematic,"A1 anchor frame, fixed camera",8,object_position_rmse_m,0.18780408799648285
+step0_kinematic,"A1 anchor frame, fixed camera",9,object_position_rmse_m,0.18615689873695374
+step0_kinematic,"A1 anchor frame, fixed camera",10,object_position_rmse_m,0.18573512136936188
+step0_kinematic,"A1 anchor frame, fixed camera",11,object_position_rmse_m,0.10243779420852661
+step0_kinematic,"A1 anchor frame, fixed camera",12,object_position_rmse_m,0.034824058413505554
+step0_kinematic,"A1 anchor frame, fixed camera",13,object_position_rmse_m,0.026397639885544777
+step0_kinematic,"A1 anchor frame, fixed camera",14,object_position_rmse_m,0.03481787443161011
+step0_kinematic,"A1 anchor frame, fixed camera",15,object_position_rmse_m,0.02393309772014618
+step0_kinematic,"A1 anchor frame, fixed camera",16,object_position_rmse_m,0.037111252546310425
+step0_kinematic,"A1 anchor frame, fixed camera",17,object_position_rmse_m,0.04032253846526146
+step0_kinematic,"A1 anchor frame, fixed camera",18,object_position_rmse_m,0.028771741315722466
+step0_kinematic,"A1 anchor frame, fixed camera",19,object_position_rmse_m,0.021301746368408203
+step0_kinematic,"A1 anchor frame, fixed camera",20,object_position_rmse_m,0.018123038113117218
+step0_kinematic,"A1 anchor frame, fixed camera",21,object_position_rmse_m,0.024420708417892456
+step0_kinematic,"A1 anchor frame, fixed camera",22,object_position_rmse_m,0.020270690321922302
+step0_kinematic,"A1 anchor frame, fixed camera",23,object_position_rmse_m,0.022254591807723045
+step0_kinematic,"A1 anchor frame, fixed camera",24,object_position_rmse_m,0.015709342435002327
+step0_kinematic,"A1 anchor frame, fixed camera",25,object_position_rmse_m,0.016016090288758278
+step0_kinematic,"A1 anchor frame, fixed camera",26,object_position_rmse_m,0.018147408962249756
+step0_kinematic,"A1 anchor frame, fixed camera",27,object_position_rmse_m,0.027983278036117554
+step0_kinematic,"A1 anchor frame, fixed camera",28,object_position_rmse_m,0.012538077309727669
+step0_kinematic,"A1 anchor frame, fixed camera",29,object_position_rmse_m,0.015251507982611656
+step0_kinematic,"A1 anchor frame, fixed camera",30,object_position_rmse_m,0.011554180644452572
+step0_kinematic,"A1 anchor frame, fixed camera",31,object_position_rmse_m,0.013978536240756512
+step0_kinematic,"A1 anchor frame, fixed camera",32,object_position_rmse_m,0.01381727121770382
+step0_kinematic,"A1 anchor frame, fixed camera",33,object_position_rmse_m,0.03186190500855446
+step0_kinematic,"A1 anchor frame, fixed camera",34,object_position_rmse_m,0.01016559824347496
+step0_kinematic,"A1 anchor frame, fixed camera",35,object_position_rmse_m,0.014871963299810886
+step0_kinematic,"A1 anchor frame, fixed camera",36,object_position_rmse_m,0.01553446613252163
+step0_kinematic,"A1 anchor frame, fixed camera",37,object_position_rmse_m,0.011284652166068554
+step0_kinematic,"A1 anchor frame, fixed camera",38,object_position_rmse_m,0.010894645005464554
+step0_kinematic,"A1 anchor frame, fixed camera",39,object_position_rmse_m,0.01100953109562397
+step0_kinematic,"A1 anchor frame, fixed camera",40,object_position_rmse_m,0.015412600710988045
+step0_kinematic,"A1 anchor frame, fixed camera",41,object_position_rmse_m,0.0120617114007473
+step0_kinematic,"A1 anchor frame, fixed camera",42,object_position_rmse_m,0.010975111275911331
+step0_kinematic,"A1 anchor frame, fixed camera",43,object_position_rmse_m,0.008128749206662178
+step0_kinematic,"A1 anchor frame, fixed camera",44,object_position_rmse_m,0.009858213365077972
+step0_kinematic,"A1 anchor frame, fixed camera",45,object_position_rmse_m,0.009607072919607162
+step0_kinematic,"A1 anchor frame, fixed camera",46,object_position_rmse_m,0.010051622055470943
+step0_kinematic,"A1 anchor frame, fixed camera",47,object_position_rmse_m,0.009319480508565903
+step0_kinematic,"A1 anchor frame, fixed camera",48,object_position_rmse_m,0.009082002565264702
+step0_kinematic,"A1 anchor frame, fixed camera",49,object_position_rmse_m,0.01141422800719738
+step0_kinematic,"A1 anchor frame, fixed camera",50,object_position_rmse_m,0.009547842666506767
+step0_kinematic,"A1 anchor frame, fixed camera",51,object_position_rmse_m,0.006491640117019415
+step0_kinematic,"A1 anchor frame, fixed camera",52,object_position_rmse_m,0.006943787448108196
+step0_kinematic,"A1 anchor frame, fixed camera",53,object_position_rmse_m,0.009398715570569038
+step0_kinematic,"A1 anchor frame, fixed camera",54,object_position_rmse_m,0.00773122301325202
+step0_kinematic,"A1 anchor frame, fixed camera",55,object_position_rmse_m,0.00617185328155756
+step0_kinematic,"A1 anchor frame, fixed camera",56,object_position_rmse_m,0.007292208727449179
+step0_kinematic,"A1 anchor frame, fixed camera",57,object_position_rmse_m,0.006418439093977213
+step0_kinematic,"A1 anchor frame, fixed camera",58,object_position_rmse_m,0.005921271163970232
+step0_kinematic,"A1 anchor frame, fixed camera",59,object_position_rmse_m,0.005972148850560188
+step0_kinematic,"A1 anchor frame, fixed camera",60,object_position_rmse_m,0.005853287875652313
+step0_kinematic,"A1 anchor frame, fixed camera",61,object_position_rmse_m,0.0055295852944254875
+step0_kinematic,"A1 anchor frame, fixed camera",62,object_position_rmse_m,0.005352838896214962
+step0_kinematic,"A1 anchor frame, fixed camera",63,object_position_rmse_m,0.005370449274778366
+step0_kinematic,"A1 anchor frame, fixed camera",64,object_position_rmse_m,0.005165060516446829
+step0_kinematic,"A1 anchor frame, fixed camera",65,object_position_rmse_m,0.005668256897479296
+step0_kinematic,"A1 anchor frame, fixed camera",66,object_position_rmse_m,0.00510765565559268
+step0_kinematic,"A1 anchor frame, fixed camera",67,object_position_rmse_m,0.00509128300473094
+step0_kinematic,"A1 anchor frame, fixed camera",68,object_position_rmse_m,0.0050668176263570786
+step0_kinematic,"A1 anchor frame, fixed camera",69,object_position_rmse_m,0.0050515360198915005
+step0_kinematic,"A1 anchor frame, fixed camera",70,object_position_rmse_m,0.005061399191617966
+step0_kinematic,"A1 anchor frame, fixed camera",71,object_position_rmse_m,0.004968955647200346
+step0_kinematic,"A1 anchor frame, fixed camera",72,object_position_rmse_m,0.004909947980195284
+step0_kinematic,"A1 anchor frame, fixed camera",73,object_position_rmse_m,0.004881393164396286
+step0_kinematic,"A1 anchor frame, fixed camera",74,object_position_rmse_m,0.004940787795931101
+step0_kinematic,"A1 anchor frame, fixed camera",0,object_orientation_error_deg,128.62518310546875
+step0_kinematic,"A1 anchor frame, fixed camera",1,object_orientation_error_deg,127.17223358154297
+step0_kinematic,"A1 anchor frame, fixed camera",2,object_orientation_error_deg,128.28421020507812
+step0_kinematic,"A1 anchor frame, fixed camera",3,object_orientation_error_deg,127.68653869628906
+step0_kinematic,"A1 anchor frame, fixed camera",4,object_orientation_error_deg,107.2309799194336
+step0_kinematic,"A1 anchor frame, fixed camera",5,object_orientation_error_deg,84.00110626220703
+step0_kinematic,"A1 anchor frame, fixed camera",6,object_orientation_error_deg,52.07637023925781
+step0_kinematic,"A1 anchor frame, fixed camera",7,object_orientation_error_deg,22.886728286743164
+step0_kinematic,"A1 anchor frame, fixed camera",8,object_orientation_error_deg,10.713692665100098
+step0_kinematic,"A1 anchor frame, fixed camera",9,object_orientation_error_deg,8.890639305114746
+step0_kinematic,"A1 anchor frame, fixed camera",10,object_orientation_error_deg,6.508956432342529
+step0_kinematic,"A1 anchor frame, fixed camera",11,object_orientation_error_deg,7.599677562713623
+step0_kinematic,"A1 anchor frame, fixed camera",12,object_orientation_error_deg,6.362919807434082
+step0_kinematic,"A1 anchor frame, fixed camera",13,object_orientation_error_deg,5.49080228805542
+step0_kinematic,"A1 anchor frame, fixed camera",14,object_orientation_error_deg,5.713951110839844
+step0_kinematic,"A1 anchor frame, fixed camera",15,object_orientation_error_deg,4.089351177215576
+step0_kinematic,"A1 anchor frame, fixed camera",16,object_orientation_error_deg,4.675902843475342
+step0_kinematic,"A1 anchor frame, fixed camera",17,object_orientation_error_deg,3.4664785861968994
+step0_kinematic,"A1 anchor frame, fixed camera",18,object_orientation_error_deg,3.568716526031494
+step0_kinematic,"A1 anchor frame, fixed camera",19,object_orientation_error_deg,4.03773832321167
+step0_kinematic,"A1 anchor frame, fixed camera",20,object_orientation_error_deg,4.29187536239624
+step0_kinematic,"A1 anchor frame, fixed camera",21,object_orientation_error_deg,3.2520978450775146
+step0_kinematic,"A1 anchor frame, fixed camera",22,object_orientation_error_deg,3.090118169784546
+step0_kinematic,"A1 anchor frame, fixed camera",23,object_orientation_error_deg,3.6593916416168213
+step0_kinematic,"A1 anchor frame, fixed camera",24,object_orientation_error_deg,3.117002487182617
+step0_kinematic,"A1 anchor frame, fixed camera",25,object_orientation_error_deg,3.0130045413970947
+step0_kinematic,"A1 anchor frame, fixed camera",26,object_orientation_error_deg,3.0552196502685547
+step0_kinematic,"A1 anchor frame, fixed camera",27,object_orientation_error_deg,2.9747650623321533
+step0_kinematic,"A1 anchor frame, fixed camera",28,object_orientation_error_deg,2.727827310562134
+step0_kinematic,"A1 anchor frame, fixed camera",29,object_orientation_error_deg,3.063523292541504
+step0_kinematic,"A1 anchor frame, fixed camera",30,object_orientation_error_deg,2.7832677364349365
+step0_kinematic,"A1 anchor frame, fixed camera",31,object_orientation_error_deg,2.8057494163513184
+step0_kinematic,"A1 anchor frame, fixed camera",32,object_orientation_error_deg,2.7385575771331787
+step0_kinematic,"A1 anchor frame, fixed camera",33,object_orientation_error_deg,2.2951059341430664
+step0_kinematic,"A1 anchor frame, fixed camera",34,object_orientation_error_deg,2.5533716678619385
+step0_kinematic,"A1 anchor frame, fixed camera",35,object_orientation_error_deg,2.6248791217803955
+step0_kinematic,"A1 anchor frame, fixed camera",36,object_orientation_error_deg,2.2812483310699463
+step0_kinematic,"A1 anchor frame, fixed camera",37,object_orientation_error_deg,2.164085626602173
+step0_kinematic,"A1 anchor frame, fixed camera",38,object_orientation_error_deg,2.334367513656616
+step0_kinematic,"A1 anchor frame, fixed camera",39,object_orientation_error_deg,2.067784070968628
+step0_kinematic,"A1 anchor frame, fixed camera",40,object_orientation_error_deg,1.8925120830535889
+step0_kinematic,"A1 anchor frame, fixed camera",41,object_orientation_error_deg,1.8366328477859497
+step0_kinematic,"A1 anchor frame, fixed camera",42,object_orientation_error_deg,1.7774381637573242
+step0_kinematic,"A1 anchor frame, fixed camera",43,object_orientation_error_deg,2.034940242767334
+step0_kinematic,"A1 anchor frame, fixed camera",44,object_orientation_error_deg,1.6692185401916504
+step0_kinematic,"A1 anchor frame, fixed camera",45,object_orientation_error_deg,1.7224546670913696
+step0_kinematic,"A1 anchor frame, fixed camera",46,object_orientation_error_deg,1.600969910621643
+step0_kinematic,"A1 anchor frame, fixed camera",47,object_orientation_error_deg,1.699544072151184
+step0_kinematic,"A1 anchor frame, fixed camera",48,object_orientation_error_deg,1.6358743906021118
+step0_kinematic,"A1 anchor frame, fixed camera",49,object_orientation_error_deg,1.4382059574127197
+step0_kinematic,"A1 anchor frame, fixed camera",50,object_orientation_error_deg,1.4202550649642944
+step0_kinematic,"A1 anchor frame, fixed camera",51,object_orientation_error_deg,1.38068687915802
+step0_kinematic,"A1 anchor frame, fixed camera",52,object_orientation_error_deg,1.3903465270996094
+step0_kinematic,"A1 anchor frame, fixed camera",53,object_orientation_error_deg,1.349045991897583
+step0_kinematic,"A1 anchor frame, fixed camera",54,object_orientation_error_deg,1.2595345973968506
+step0_kinematic,"A1 anchor frame, fixed camera",55,object_orientation_error_deg,1.2302507162094116
+step0_kinematic,"A1 anchor frame, fixed camera",56,object_orientation_error_deg,1.1602160930633545
+step0_kinematic,"A1 anchor frame, fixed camera",57,object_orientation_error_deg,1.1402195692062378
+step0_kinematic,"A1 anchor frame, fixed camera",58,object_orientation_error_deg,1.0693801641464233
+step0_kinematic,"A1 anchor frame, fixed camera",59,object_orientation_error_deg,1.054394006729126
+step0_kinematic,"A1 anchor frame, fixed camera",60,object_orientation_error_deg,1.0281177759170532
+step0_kinematic,"A1 anchor frame, fixed camera",61,object_orientation_error_deg,1.0478373765945435
+step0_kinematic,"A1 anchor frame, fixed camera",62,object_orientation_error_deg,0.9871840476989746
+step0_kinematic,"A1 anchor frame, fixed camera",63,object_orientation_error_deg,0.9792788624763489
+step0_kinematic,"A1 anchor frame, fixed camera",64,object_orientation_error_deg,0.9605966806411743
+step0_kinematic,"A1 anchor frame, fixed camera",65,object_orientation_error_deg,0.9643882513046265
+step0_kinematic,"A1 anchor frame, fixed camera",66,object_orientation_error_deg,0.9339418411254883
+step0_kinematic,"A1 anchor frame, fixed camera",67,object_orientation_error_deg,0.932111918926239
+step0_kinematic,"A1 anchor frame, fixed camera",68,object_orientation_error_deg,0.920401394367218
+step0_kinematic,"A1 anchor frame, fixed camera",69,object_orientation_error_deg,0.9175314903259277
+step0_kinematic,"A1 anchor frame, fixed camera",70,object_orientation_error_deg,0.9013677835464478
+step0_kinematic,"A1 anchor frame, fixed camera",71,object_orientation_error_deg,0.8943531513214111
+step0_kinematic,"A1 anchor frame, fixed camera",72,object_orientation_error_deg,0.892558753490448
+step0_kinematic,"A1 anchor frame, fixed camera",73,object_orientation_error_deg,0.8909378051757812
+step0_kinematic,"A1 anchor frame, fixed camera",74,object_orientation_error_deg,0.8901620507240295
+step0_kinematic,"A1 anchor frame, fixed camera",0,object_linear_velocity_rmse_mps,0.4224294424057007
+step0_kinematic,"A1 anchor frame, fixed camera",1,object_linear_velocity_rmse_mps,0.3518737256526947
+step0_kinematic,"A1 anchor frame, fixed camera",2,object_linear_velocity_rmse_mps,0.6023198962211609
+step0_kinematic,"A1 anchor frame, fixed camera",3,object_linear_velocity_rmse_mps,0.3470258116722107
+step0_kinematic,"A1 anchor frame, fixed camera",4,object_linear_velocity_rmse_mps,0.7882006764411926
+step0_kinematic,"A1 anchor frame, fixed camera",5,object_linear_velocity_rmse_mps,0.945278525352478
+step0_kinematic,"A1 anchor frame, fixed camera",6,object_linear_velocity_rmse_mps,0.8238974213600159
+step0_kinematic,"A1 anchor frame, fixed camera",7,object_linear_velocity_rmse_mps,0.8686162233352661
+step0_kinematic,"A1 anchor frame, fixed camera",8,object_linear_velocity_rmse_mps,0.5844071507453918
+step0_kinematic,"A1 anchor frame, fixed camera",9,object_linear_velocity_rmse_mps,0.4273608326911926
+step0_kinematic,"A1 anchor frame, fixed camera",10,object_linear_velocity_rmse_mps,0.4319622218608856
+step0_kinematic,"A1 anchor frame, fixed camera",11,object_linear_velocity_rmse_mps,0.36677077412605286
+step0_kinematic,"A1 anchor frame, fixed camera",12,object_linear_velocity_rmse_mps,0.37683549523353577
+step0_kinematic,"A1 anchor frame, fixed camera",13,object_linear_velocity_rmse_mps,0.31616657972335815
+step0_kinematic,"A1 anchor frame, fixed camera",14,object_linear_velocity_rmse_mps,0.289488822221756
+step0_kinematic,"A1 anchor frame, fixed camera",15,object_linear_velocity_rmse_mps,0.303573340177536
+step0_kinematic,"A1 anchor frame, fixed camera",16,object_linear_velocity_rmse_mps,0.2951062321662903
+step0_kinematic,"A1 anchor frame, fixed camera",17,object_linear_velocity_rmse_mps,0.25601959228515625
+step0_kinematic,"A1 anchor frame, fixed camera",18,object_linear_velocity_rmse_mps,0.2514912784099579
+step0_kinematic,"A1 anchor frame, fixed camera",19,object_linear_velocity_rmse_mps,0.28774628043174744
+step0_kinematic,"A1 anchor frame, fixed camera",20,object_linear_velocity_rmse_mps,0.24348874390125275
+step0_kinematic,"A1 anchor frame, fixed camera",21,object_linear_velocity_rmse_mps,0.29717645049095154
+step0_kinematic,"A1 anchor frame, fixed camera",22,object_linear_velocity_rmse_mps,0.25451913475990295
+step0_kinematic,"A1 anchor frame, fixed camera",23,object_linear_velocity_rmse_mps,0.2449004352092743
+step0_kinematic,"A1 anchor frame, fixed camera",24,object_linear_velocity_rmse_mps,0.2684710621833801
+step0_kinematic,"A1 anchor frame, fixed camera",25,object_linear_velocity_rmse_mps,0.2403564453125
+step0_kinematic,"A1 anchor frame, fixed camera",26,object_linear_velocity_rmse_mps,0.2349211871623993
+step0_kinematic,"A1 anchor frame, fixed camera",27,object_linear_velocity_rmse_mps,0.2627415359020233
+step0_kinematic,"A1 anchor frame, fixed camera",28,object_linear_velocity_rmse_mps,0.23925022780895233
+step0_kinematic,"A1 anchor frame, fixed camera",29,object_linear_velocity_rmse_mps,0.21579742431640625
+step0_kinematic,"A1 anchor frame, fixed camera",30,object_linear_velocity_rmse_mps,0.20292867720127106
+step0_kinematic,"A1 anchor frame, fixed camera",31,object_linear_velocity_rmse_mps,0.21469402313232422
+step0_kinematic,"A1 anchor frame, fixed camera",32,object_linear_velocity_rmse_mps,0.2170240879058838
+step0_kinematic,"A1 anchor frame, fixed camera",33,object_linear_velocity_rmse_mps,0.227876216173172
+step0_kinematic,"A1 anchor frame, fixed camera",34,object_linear_velocity_rmse_mps,0.2053033411502838
+step0_kinematic,"A1 anchor frame, fixed camera",35,object_linear_velocity_rmse_mps,0.21545638144016266
+step0_kinematic,"A1 anchor frame, fixed camera",36,object_linear_velocity_rmse_mps,0.22647349536418915
+step0_kinematic,"A1 anchor frame, fixed camera",37,object_linear_velocity_rmse_mps,0.19108399748802185
+step0_kinematic,"A1 anchor frame, fixed camera",38,object_linear_velocity_rmse_mps,0.2064216136932373
+step0_kinematic,"A1 anchor frame, fixed camera",39,object_linear_velocity_rmse_mps,0.19085954129695892
+step0_kinematic,"A1 anchor frame, fixed camera",40,object_linear_velocity_rmse_mps,0.18616975843906403
+step0_kinematic,"A1 anchor frame, fixed camera",41,object_linear_velocity_rmse_mps,0.1888050138950348
+step0_kinematic,"A1 anchor frame, fixed camera",42,object_linear_velocity_rmse_mps,0.18995970487594604
+step0_kinematic,"A1 anchor frame, fixed camera",43,object_linear_velocity_rmse_mps,0.18110057711601257
+step0_kinematic,"A1 anchor frame, fixed camera",44,object_linear_velocity_rmse_mps,0.18589739501476288
+step0_kinematic,"A1 anchor frame, fixed camera",45,object_linear_velocity_rmse_mps,0.17950208485126495
+step0_kinematic,"A1 anchor frame, fixed camera",46,object_linear_velocity_rmse_mps,0.17783288657665253
+step0_kinematic,"A1 anchor frame, fixed camera",47,object_linear_velocity_rmse_mps,0.17033763229846954
+step0_kinematic,"A1 anchor frame, fixed camera",48,object_linear_velocity_rmse_mps,0.1677972376346588
+step0_kinematic,"A1 anchor frame, fixed camera",49,object_linear_velocity_rmse_mps,0.17657950520515442
+step0_kinematic,"A1 anchor frame, fixed camera",50,object_linear_velocity_rmse_mps,0.161382794380188
+step0_kinematic,"A1 anchor frame, fixed camera",51,object_linear_velocity_rmse_mps,0.16259779036045074
+step0_kinematic,"A1 anchor frame, fixed camera",52,object_linear_velocity_rmse_mps,0.15712939202785492
+step0_kinematic,"A1 anchor frame, fixed camera",53,object_linear_velocity_rmse_mps,0.16881035268306732
+step0_kinematic,"A1 anchor frame, fixed camera",54,object_linear_velocity_rmse_mps,0.15393607318401337
+step0_kinematic,"A1 anchor frame, fixed camera",55,object_linear_velocity_rmse_mps,0.15606890618801117
+step0_kinematic,"A1 anchor frame, fixed camera",56,object_linear_velocity_rmse_mps,0.15555480122566223
+step0_kinematic,"A1 anchor frame, fixed camera",57,object_linear_velocity_rmse_mps,0.14929352700710297
+step0_kinematic,"A1 anchor frame, fixed camera",58,object_linear_velocity_rmse_mps,0.1478821188211441
+step0_kinematic,"A1 anchor frame, fixed camera",59,object_linear_velocity_rmse_mps,0.15022718906402588
+step0_kinematic,"A1 anchor frame, fixed camera",60,object_linear_velocity_rmse_mps,0.14455357193946838
+step0_kinematic,"A1 anchor frame, fixed camera",61,object_linear_velocity_rmse_mps,0.14548052847385406
+step0_kinematic,"A1 anchor frame, fixed camera",62,object_linear_velocity_rmse_mps,0.14663676917552948
+step0_kinematic,"A1 anchor frame, fixed camera",63,object_linear_velocity_rmse_mps,0.14446917176246643
+step0_kinematic,"A1 anchor frame, fixed camera",64,object_linear_velocity_rmse_mps,0.14387445151805878
+step0_kinematic,"A1 anchor frame, fixed camera",65,object_linear_velocity_rmse_mps,0.14084596931934357
+step0_kinematic,"A1 anchor frame, fixed camera",66,object_linear_velocity_rmse_mps,0.141777902841568
+step0_kinematic,"A1 anchor frame, fixed camera",67,object_linear_velocity_rmse_mps,0.140268474817276
+step0_kinematic,"A1 anchor frame, fixed camera",68,object_linear_velocity_rmse_mps,0.14063817262649536
+step0_kinematic,"A1 anchor frame, fixed camera",69,object_linear_velocity_rmse_mps,0.14149588346481323
+step0_kinematic,"A1 anchor frame, fixed camera",70,object_linear_velocity_rmse_mps,0.13973230123519897
+step0_kinematic,"A1 anchor frame, fixed camera",71,object_linear_velocity_rmse_mps,0.14009882509708405
+step0_kinematic,"A1 anchor frame, fixed camera",72,object_linear_velocity_rmse_mps,0.14278702437877655
+step0_kinematic,"A1 anchor frame, fixed camera",73,object_linear_velocity_rmse_mps,0.142605260014534
+step0_kinematic,"A1 anchor frame, fixed camera",74,object_linear_velocity_rmse_mps,0.14933964610099792
+step0_kinematic,"A1 anchor frame, fixed camera",0,object_angular_velocity_rmse_radps,24.1171817779541
+step0_kinematic,"A1 anchor frame, fixed camera",1,object_angular_velocity_rmse_radps,24.49324607849121
+step0_kinematic,"A1 anchor frame, fixed camera",2,object_angular_velocity_rmse_radps,24.288633346557617
+step0_kinematic,"A1 anchor frame, fixed camera",3,object_angular_velocity_rmse_radps,23.873258590698242
+step0_kinematic,"A1 anchor frame, fixed camera",4,object_angular_velocity_rmse_radps,23.804840087890625
+step0_kinematic,"A1 anchor frame, fixed camera",5,object_angular_velocity_rmse_radps,23.774776458740234
+step0_kinematic,"A1 anchor frame, fixed camera",6,object_angular_velocity_rmse_radps,22.658737182617188
+step0_kinematic,"A1 anchor frame, fixed camera",7,object_angular_velocity_rmse_radps,15.69839859008789
+step0_kinematic,"A1 anchor frame, fixed camera",8,object_angular_velocity_rmse_radps,11.063446044921875
+step0_kinematic,"A1 anchor frame, fixed camera",9,object_angular_velocity_rmse_radps,8.045683860778809
+step0_kinematic,"A1 anchor frame, fixed camera",10,object_angular_velocity_rmse_radps,7.14508056640625
+step0_kinematic,"A1 anchor frame, fixed camera",11,object_angular_velocity_rmse_radps,6.70017671585083
+step0_kinematic,"A1 anchor frame, fixed camera",12,object_angular_velocity_rmse_radps,5.903225898742676
+step0_kinematic,"A1 anchor frame, fixed camera",13,object_angular_velocity_rmse_radps,5.839840412139893
+step0_kinematic,"A1 anchor frame, fixed camera",14,object_angular_velocity_rmse_radps,6.088344573974609
+step0_kinematic,"A1 anchor frame, fixed camera",15,object_angular_velocity_rmse_radps,5.312892436981201
+step0_kinematic,"A1 anchor frame, fixed camera",16,object_angular_velocity_rmse_radps,5.375578880310059
+step0_kinematic,"A1 anchor frame, fixed camera",17,object_angular_velocity_rmse_radps,4.688486576080322
+step0_kinematic,"A1 anchor frame, fixed camera",18,object_angular_velocity_rmse_radps,5.306977272033691
+step0_kinematic,"A1 anchor frame, fixed camera",19,object_angular_velocity_rmse_radps,5.136429309844971
+step0_kinematic,"A1 anchor frame, fixed camera",20,object_angular_velocity_rmse_radps,5.239279747009277
+step0_kinematic,"A1 anchor frame, fixed camera",21,object_angular_velocity_rmse_radps,4.473527431488037
+step0_kinematic,"A1 anchor frame, fixed camera",22,object_angular_velocity_rmse_radps,4.721668243408203
+step0_kinematic,"A1 anchor frame, fixed camera",23,object_angular_velocity_rmse_radps,4.764379978179932
+step0_kinematic,"A1 anchor frame, fixed camera",24,object_angular_velocity_rmse_radps,4.616974830627441
+step0_kinematic,"A1 anchor frame, fixed camera",25,object_angular_velocity_rmse_radps,4.709658145904541
+step0_kinematic,"A1 anchor frame, fixed camera",26,object_angular_velocity_rmse_radps,4.801126956939697
+step0_kinematic,"A1 anchor frame, fixed camera",27,object_angular_velocity_rmse_radps,4.4398193359375
+step0_kinematic,"A1 anchor frame, fixed camera",28,object_angular_velocity_rmse_radps,4.339736461639404
+step0_kinematic,"A1 anchor frame, fixed camera",29,object_angular_velocity_rmse_radps,4.441713333129883
+step0_kinematic,"A1 anchor frame, fixed camera",30,object_angular_velocity_rmse_radps,4.1513752937316895
+step0_kinematic,"A1 anchor frame, fixed camera",31,object_angular_velocity_rmse_radps,4.103911399841309
+step0_kinematic,"A1 anchor frame, fixed camera",32,object_angular_velocity_rmse_radps,4.1420769691467285
+step0_kinematic,"A1 anchor frame, fixed camera",33,object_angular_velocity_rmse_radps,4.207344055175781
+step0_kinematic,"A1 anchor frame, fixed camera",34,object_angular_velocity_rmse_radps,3.7951717376708984
+step0_kinematic,"A1 anchor frame, fixed camera",35,object_angular_velocity_rmse_radps,3.9141104221343994
+step0_kinematic,"A1 anchor frame, fixed camera",36,object_angular_velocity_rmse_radps,4.134206771850586
+step0_kinematic,"A1 anchor frame, fixed camera",37,object_angular_velocity_rmse_radps,3.933821201324463
+step0_kinematic,"A1 anchor frame, fixed camera",38,object_angular_velocity_rmse_radps,3.724418878555298
+step0_kinematic,"A1 anchor frame, fixed camera",39,object_angular_velocity_rmse_radps,3.574458360671997
+step0_kinematic,"A1 anchor frame, fixed camera",40,object_angular_velocity_rmse_radps,3.5487639904022217
+step0_kinematic,"A1 anchor frame, fixed camera",41,object_angular_velocity_rmse_radps,3.563413619995117
+step0_kinematic,"A1 anchor frame, fixed camera",42,object_angular_velocity_rmse_radps,3.4124398231506348
+step0_kinematic,"A1 anchor frame, fixed camera",43,object_angular_velocity_rmse_radps,3.444260358810425
+step0_kinematic,"A1 anchor frame, fixed camera",44,object_angular_velocity_rmse_radps,3.5251336097717285
+step0_kinematic,"A1 anchor frame, fixed camera",45,object_angular_velocity_rmse_radps,3.421271324157715
+step0_kinematic,"A1 anchor frame, fixed camera",46,object_angular_velocity_rmse_radps,3.2796881198883057
+step0_kinematic,"A1 anchor frame, fixed camera",47,object_angular_velocity_rmse_radps,3.278938055038452
+step0_kinematic,"A1 anchor frame, fixed camera",48,object_angular_velocity_rmse_radps,3.2439212799072266
+step0_kinematic,"A1 anchor frame, fixed camera",49,object_angular_velocity_rmse_radps,3.178635358810425
+step0_kinematic,"A1 anchor frame, fixed camera",50,object_angular_velocity_rmse_radps,3.2049155235290527
+step0_kinematic,"A1 anchor frame, fixed camera",51,object_angular_velocity_rmse_radps,3.0863027572631836
+step0_kinematic,"A1 anchor frame, fixed camera",52,object_angular_velocity_rmse_radps,3.207658529281616
+step0_kinematic,"A1 anchor frame, fixed camera",53,object_angular_velocity_rmse_radps,3.225937843322754
+step0_kinematic,"A1 anchor frame, fixed camera",54,object_angular_velocity_rmse_radps,3.0322091579437256
+step0_kinematic,"A1 anchor frame, fixed camera",55,object_angular_velocity_rmse_radps,3.0673563480377197
+step0_kinematic,"A1 anchor frame, fixed camera",56,object_angular_velocity_rmse_radps,3.0759403705596924
+step0_kinematic,"A1 anchor frame, fixed camera",57,object_angular_velocity_rmse_radps,2.9950239658355713
+step0_kinematic,"A1 anchor frame, fixed camera",58,object_angular_velocity_rmse_radps,3.0190796852111816
+step0_kinematic,"A1 anchor frame, fixed camera",59,object_angular_velocity_rmse_radps,2.9799649715423584
+step0_kinematic,"A1 anchor frame, fixed camera",60,object_angular_velocity_rmse_radps,2.969151735305786
+step0_kinematic,"A1 anchor frame, fixed camera",61,object_angular_velocity_rmse_radps,2.928654432296753
+step0_kinematic,"A1 anchor frame, fixed camera",62,object_angular_velocity_rmse_radps,2.9445416927337646
+step0_kinematic,"A1 anchor frame, fixed camera",63,object_angular_velocity_rmse_radps,2.8955259323120117
+step0_kinematic,"A1 anchor frame, fixed camera",64,object_angular_velocity_rmse_radps,2.9304370880126953
+step0_kinematic,"A1 anchor frame, fixed camera",65,object_angular_velocity_rmse_radps,2.893073558807373
+step0_kinematic,"A1 anchor frame, fixed camera",66,object_angular_velocity_rmse_radps,2.921653985977173
+step0_kinematic,"A1 anchor frame, fixed camera",67,object_angular_velocity_rmse_radps,2.8953020572662354
+step0_kinematic,"A1 anchor frame, fixed camera",68,object_angular_velocity_rmse_radps,2.8705782890319824
+step0_kinematic,"A1 anchor frame, fixed camera",69,object_angular_velocity_rmse_radps,2.872163772583008
+step0_kinematic,"A1 anchor frame, fixed camera",70,object_angular_velocity_rmse_radps,2.869910955429077
+step0_kinematic,"A1 anchor frame, fixed camera",71,object_angular_velocity_rmse_radps,2.868957757949829
+step0_kinematic,"A1 anchor frame, fixed camera",72,object_angular_velocity_rmse_radps,2.8659281730651855
+step0_kinematic,"A1 anchor frame, fixed camera",73,object_angular_velocity_rmse_radps,2.871476173400879
+step0_kinematic,"A1 anchor frame, fixed camera",74,object_angular_velocity_rmse_radps,2.8709867000579834
+step1_moving_ball,"A1 anchor frame, moving camera",0,loss,56.05511474609375
+step1_moving_ball,"A1 anchor frame, moving camera",1,loss,55.222415924072266
+step1_moving_ball,"A1 anchor frame, moving camera",2,loss,54.228492736816406
+step1_moving_ball,"A1 anchor frame, moving camera",3,loss,53.08578109741211
+step1_moving_ball,"A1 anchor frame, moving camera",4,loss,49.39508056640625
+step1_moving_ball,"A1 anchor frame, moving camera",5,loss,30.286773681640625
+step1_moving_ball,"A1 anchor frame, moving camera",6,loss,8.84521770477295
+step1_moving_ball,"A1 anchor frame, moving camera",7,loss,6.506278991699219
+step1_moving_ball,"A1 anchor frame, moving camera",8,loss,4.958320617675781
+step1_moving_ball,"A1 anchor frame, moving camera",9,loss,3.724318504333496
+step1_moving_ball,"A1 anchor frame, moving camera",10,loss,2.998964786529541
+step1_moving_ball,"A1 anchor frame, moving camera",11,loss,2.318666934967041
+step1_moving_ball,"A1 anchor frame, moving camera",12,loss,2.221498489379883
+step1_moving_ball,"A1 anchor frame, moving camera",13,loss,2.086935043334961
+step1_moving_ball,"A1 anchor frame, moving camera",14,loss,1.9721256494522095
+step1_moving_ball,"A1 anchor frame, moving camera",15,loss,1.9082117080688477
+step1_moving_ball,"A1 anchor frame, moving camera",16,loss,1.8635683059692383
+step1_moving_ball,"A1 anchor frame, moving camera",17,loss,1.722745656967163
+step1_moving_ball,"A1 anchor frame, moving camera",18,loss,1.6460717916488647
+step1_moving_ball,"A1 anchor frame, moving camera",19,loss,1.650647759437561
+step1_moving_ball,"A1 anchor frame, moving camera",20,loss,1.6870115995407104
+step1_moving_ball,"A1 anchor frame, moving camera",21,loss,1.5338752269744873
+step1_moving_ball,"A1 anchor frame, moving camera",22,loss,1.4946578741073608
+step1_moving_ball,"A1 anchor frame, moving camera",23,loss,1.522177815437317
+step1_moving_ball,"A1 anchor frame, moving camera",24,loss,1.5547317266464233
+step1_moving_ball,"A1 anchor frame, moving camera",25,loss,1.4049962759017944
+step1_moving_ball,"A1 anchor frame, moving camera",26,loss,1.4009863138198853
+step1_moving_ball,"A1 anchor frame, moving camera",27,loss,1.4232596158981323
+step1_moving_ball,"A1 anchor frame, moving camera",28,loss,1.408495545387268
+step1_moving_ball,"A1 anchor frame, moving camera",29,loss,1.3536862134933472
+step1_moving_ball,"A1 anchor frame, moving camera",30,loss,1.2882665395736694
+step1_moving_ball,"A1 anchor frame, moving camera",31,loss,1.3787206411361694
+step1_moving_ball,"A1 anchor frame, moving camera",32,loss,1.3201907873153687
+step1_moving_ball,"A1 anchor frame, moving camera",33,loss,1.2903765439987183
+step1_moving_ball,"A1 anchor frame, moving camera",34,loss,1.2692066431045532
+step1_moving_ball,"A1 anchor frame, moving camera",35,loss,1.2104367017745972
+step1_moving_ball,"A1 anchor frame, moving camera",36,loss,1.2280725240707397
+step1_moving_ball,"A1 anchor frame, moving camera",37,loss,1.1364930868148804
+step1_moving_ball,"A1 anchor frame, moving camera",38,loss,1.1393190622329712
+step1_moving_ball,"A1 anchor frame, moving camera",39,loss,1.147143006324768
+step1_moving_ball,"A1 anchor frame, moving camera",40,loss,1.1197093725204468
+step1_moving_ball,"A1 anchor frame, moving camera",41,loss,1.09908127784729
+step1_moving_ball,"A1 anchor frame, moving camera",42,loss,1.0943341255187988
+step1_moving_ball,"A1 anchor frame, moving camera",43,loss,1.0580129623413086
+step1_moving_ball,"A1 anchor frame, moving camera",44,loss,1.0650527477264404
+step1_moving_ball,"A1 anchor frame, moving camera",45,loss,1.043479561805725
+step1_moving_ball,"A1 anchor frame, moving camera",46,loss,1.006043553352356
+step1_moving_ball,"A1 anchor frame, moving camera",47,loss,1.0056859254837036
+step1_moving_ball,"A1 anchor frame, moving camera",48,loss,0.9861687421798706
+step1_moving_ball,"A1 anchor frame, moving camera",49,loss,0.9595455527305603
+step1_moving_ball,"A1 anchor frame, moving camera",50,loss,0.9585062861442566
+step1_moving_ball,"A1 anchor frame, moving camera",51,loss,0.9328717589378357
+step1_moving_ball,"A1 anchor frame, moving camera",52,loss,0.9261654615402222
+step1_moving_ball,"A1 anchor frame, moving camera",53,loss,0.9152273535728455
+step1_moving_ball,"A1 anchor frame, moving camera",54,loss,0.9089658856391907
+step1_moving_ball,"A1 anchor frame, moving camera",55,loss,0.8980304598808289
+step1_moving_ball,"A1 anchor frame, moving camera",56,loss,0.8832293152809143
+step1_moving_ball,"A1 anchor frame, moving camera",57,loss,0.8875789642333984
+step1_moving_ball,"A1 anchor frame, moving camera",58,loss,0.8701633810997009
+step1_moving_ball,"A1 anchor frame, moving camera",59,loss,0.8733125329017639
+step1_moving_ball,"A1 anchor frame, moving camera",60,loss,0.8614877462387085
+step1_moving_ball,"A1 anchor frame, moving camera",61,loss,0.8564175963401794
+step1_moving_ball,"A1 anchor frame, moving camera",62,loss,0.8559589385986328
+step1_moving_ball,"A1 anchor frame, moving camera",63,loss,0.8545736074447632
+step1_moving_ball,"A1 anchor frame, moving camera",64,loss,0.841467559337616
+step1_moving_ball,"A1 anchor frame, moving camera",65,loss,0.8354029655456543
+step1_moving_ball,"A1 anchor frame, moving camera",66,loss,0.8373742699623108
+step1_moving_ball,"A1 anchor frame, moving camera",67,loss,0.8319292068481445
+step1_moving_ball,"A1 anchor frame, moving camera",68,loss,0.8375335335731506
+step1_moving_ball,"A1 anchor frame, moving camera",69,loss,0.830748438835144
+step1_moving_ball,"A1 anchor frame, moving camera",70,loss,0.8341130614280701
+step1_moving_ball,"A1 anchor frame, moving camera",71,loss,0.834160327911377
+step1_moving_ball,"A1 anchor frame, moving camera",72,loss,0.8311601281166077
+step1_moving_ball,"A1 anchor frame, moving camera",73,loss,0.830202579498291
+step1_moving_ball,"A1 anchor frame, moving camera",74,loss,0.8465552926063538
+step1_moving_ball,"A1 anchor frame, moving camera",0,object_position_rmse_m,0.16802363097667694
+step1_moving_ball,"A1 anchor frame, moving camera",1,object_position_rmse_m,0.16645321249961853
+step1_moving_ball,"A1 anchor frame, moving camera",2,object_position_rmse_m,0.1674058437347412
+step1_moving_ball,"A1 anchor frame, moving camera",3,object_position_rmse_m,0.166103333234787
+step1_moving_ball,"A1 anchor frame, moving camera",4,object_position_rmse_m,0.16773229837417603
+step1_moving_ball,"A1 anchor frame, moving camera",5,object_position_rmse_m,0.16794389486312866
+step1_moving_ball,"A1 anchor frame, moving camera",6,object_position_rmse_m,0.1678769737482071
+step1_moving_ball,"A1 anchor frame, moving camera",7,object_position_rmse_m,0.16716258227825165
+step1_moving_ball,"A1 anchor frame, moving camera",8,object_position_rmse_m,0.13924938440322876
+step1_moving_ball,"A1 anchor frame, moving camera",9,object_position_rmse_m,0.10605978965759277
+step1_moving_ball,"A1 anchor frame, moving camera",10,object_position_rmse_m,0.09715732932090759
+step1_moving_ball,"A1 anchor frame, moving camera",11,object_position_rmse_m,0.037435706704854965
+step1_moving_ball,"A1 anchor frame, moving camera",12,object_position_rmse_m,0.026965374127030373
+step1_moving_ball,"A1 anchor frame, moving camera",13,object_position_rmse_m,0.026519598439335823
+step1_moving_ball,"A1 anchor frame, moving camera",14,object_position_rmse_m,0.0283869206905365
+step1_moving_ball,"A1 anchor frame, moving camera",15,object_position_rmse_m,0.030063772574067116
+step1_moving_ball,"A1 anchor frame, moving camera",16,object_position_rmse_m,0.057885270565748215
+step1_moving_ball,"A1 anchor frame, moving camera",17,object_position_rmse_m,0.03552448749542236
+step1_moving_ball,"A1 anchor frame, moving camera",18,object_position_rmse_m,0.01843080297112465
+step1_moving_ball,"A1 anchor frame, moving camera",19,object_position_rmse_m,0.021458448842167854
+step1_moving_ball,"A1 anchor frame, moving camera",20,object_position_rmse_m,0.04297040030360222
+step1_moving_ball,"A1 anchor frame, moving camera",21,object_position_rmse_m,0.017981290817260742
+step1_moving_ball,"A1 anchor frame, moving camera",22,object_position_rmse_m,0.014664854854345322
+step1_moving_ball,"A1 anchor frame, moving camera",23,object_position_rmse_m,0.01594153791666031
+step1_moving_ball,"A1 anchor frame, moving camera",24,object_position_rmse_m,0.017820648849010468
+step1_moving_ball,"A1 anchor frame, moving camera",25,object_position_rmse_m,0.016421448439359665
+step1_moving_ball,"A1 anchor frame, moving camera",26,object_position_rmse_m,0.02241145633161068
+step1_moving_ball,"A1 anchor frame, moving camera",27,object_position_rmse_m,0.018144655972719193
+step1_moving_ball,"A1 anchor frame, moving camera",28,object_position_rmse_m,0.022265233099460602
+step1_moving_ball,"A1 anchor frame, moving camera",29,object_position_rmse_m,0.01806074194610119
+step1_moving_ball,"A1 anchor frame, moving camera",30,object_position_rmse_m,0.014527556486427784
+step1_moving_ball,"A1 anchor frame, moving camera",31,object_position_rmse_m,0.02320454828441143
+step1_moving_ball,"A1 anchor frame, moving camera",32,object_position_rmse_m,0.014883091673254967
+step1_moving_ball,"A1 anchor frame, moving camera",33,object_position_rmse_m,0.0190720371901989
+step1_moving_ball,"A1 anchor frame, moving camera",34,object_position_rmse_m,0.013707492500543594
+step1_moving_ball,"A1 anchor frame, moving camera",35,object_position_rmse_m,0.012309631332755089
+step1_moving_ball,"A1 anchor frame, moving camera",36,object_position_rmse_m,0.01069218572229147
+step1_moving_ball,"A1 anchor frame, moving camera",37,object_position_rmse_m,0.010795290581882
+step1_moving_ball,"A1 anchor frame, moving camera",38,object_position_rmse_m,0.01165340282022953
+step1_moving_ball,"A1 anchor frame, moving camera",39,object_position_rmse_m,0.011699952185153961
+step1_moving_ball,"A1 anchor frame, moving camera",40,object_position_rmse_m,0.02282327227294445
+step1_moving_ball,"A1 anchor frame, moving camera",41,object_position_rmse_m,0.012973391450941563
+step1_moving_ball,"A1 anchor frame, moving camera",42,object_position_rmse_m,0.009029466658830643
+step1_moving_ball,"A1 anchor frame, moving camera",43,object_position_rmse_m,0.011666149832308292
+step1_moving_ball,"A1 anchor frame, moving camera",44,object_position_rmse_m,0.009186171926558018
+step1_moving_ball,"A1 anchor frame, moving camera",45,object_position_rmse_m,0.011439221911132336
+step1_moving_ball,"A1 anchor frame, moving camera",46,object_position_rmse_m,0.01689428649842739
+step1_moving_ball,"A1 anchor frame, moving camera",47,object_position_rmse_m,0.012039773166179657
+step1_moving_ball,"A1 anchor frame, moving camera",48,object_position_rmse_m,0.009237183257937431
+step1_moving_ball,"A1 anchor frame, moving camera",49,object_position_rmse_m,0.008867877535521984
+step1_moving_ball,"A1 anchor frame, moving camera",50,object_position_rmse_m,0.010255242697894573
+step1_moving_ball,"A1 anchor frame, moving camera",51,object_position_rmse_m,0.007529758382588625
+step1_moving_ball,"A1 anchor frame, moving camera",52,object_position_rmse_m,0.0074903289787471294
+step1_moving_ball,"A1 anchor frame, moving camera",53,object_position_rmse_m,0.007474950514733791
+step1_moving_ball,"A1 anchor frame, moving camera",54,object_position_rmse_m,0.013339914381504059
+step1_moving_ball,"A1 anchor frame, moving camera",55,object_position_rmse_m,0.007552993018180132
+step1_moving_ball,"A1 anchor frame, moving camera",56,object_position_rmse_m,0.007343335542827845
+step1_moving_ball,"A1 anchor frame, moving camera",57,object_position_rmse_m,0.006749384570866823
+step1_moving_ball,"A1 anchor frame, moving camera",58,object_position_rmse_m,0.007158990018069744
+step1_moving_ball,"A1 anchor frame, moving camera",59,object_position_rmse_m,0.00631802249699831
+step1_moving_ball,"A1 anchor frame, moving camera",60,object_position_rmse_m,0.00609306525439024
+step1_moving_ball,"A1 anchor frame, moving camera",61,object_position_rmse_m,0.006488173268735409
+step1_moving_ball,"A1 anchor frame, moving camera",62,object_position_rmse_m,0.008157533593475819
+step1_moving_ball,"A1 anchor frame, moving camera",63,object_position_rmse_m,0.0068819294683635235
+step1_moving_ball,"A1 anchor frame, moving camera",64,object_position_rmse_m,0.006090711336582899
+step1_moving_ball,"A1 anchor frame, moving camera",65,object_position_rmse_m,0.005923480726778507
+step1_moving_ball,"A1 anchor frame, moving camera",66,object_position_rmse_m,0.005660641007125378
+step1_moving_ball,"A1 anchor frame, moving camera",67,object_position_rmse_m,0.005649828352034092
+step1_moving_ball,"A1 anchor frame, moving camera",68,object_position_rmse_m,0.005561665166169405
+step1_moving_ball,"A1 anchor frame, moving camera",69,object_position_rmse_m,0.005642646923661232
+step1_moving_ball,"A1 anchor frame, moving camera",70,object_position_rmse_m,0.0056194160133600235
+step1_moving_ball,"A1 anchor frame, moving camera",71,object_position_rmse_m,0.00550761166960001
+step1_moving_ball,"A1 anchor frame, moving camera",72,object_position_rmse_m,0.00549382995814085
+step1_moving_ball,"A1 anchor frame, moving camera",73,object_position_rmse_m,0.005510520655661821
+step1_moving_ball,"A1 anchor frame, moving camera",74,object_position_rmse_m,0.005551966838538647
+step1_moving_ball,"A1 anchor frame, moving camera",0,object_orientation_error_deg,125.69987487792969
+step1_moving_ball,"A1 anchor frame, moving camera",1,object_orientation_error_deg,127.31661987304688
+step1_moving_ball,"A1 anchor frame, moving camera",2,object_orientation_error_deg,126.04463195800781
+step1_moving_ball,"A1 anchor frame, moving camera",3,object_orientation_error_deg,123.9767074584961
+step1_moving_ball,"A1 anchor frame, moving camera",4,object_orientation_error_deg,114.26995849609375
+step1_moving_ball,"A1 anchor frame, moving camera",5,object_orientation_error_deg,73.09764099121094
+step1_moving_ball,"A1 anchor frame, moving camera",6,object_orientation_error_deg,18.491714477539062
+step1_moving_ball,"A1 anchor frame, moving camera",7,object_orientation_error_deg,10.337148666381836
+step1_moving_ball,"A1 anchor frame, moving camera",8,object_orientation_error_deg,8.869526863098145
+step1_moving_ball,"A1 anchor frame, moving camera",9,object_orientation_error_deg,7.996132850646973
+step1_moving_ball,"A1 anchor frame, moving camera",10,object_orientation_error_deg,5.5295491218566895
+step1_moving_ball,"A1 anchor frame, moving camera",11,object_orientation_error_deg,5.264133930206299
+step1_moving_ball,"A1 anchor frame, moving camera",12,object_orientation_error_deg,5.340954780578613
+step1_moving_ball,"A1 anchor frame, moving camera",13,object_orientation_error_deg,4.749490261077881
+step1_moving_ball,"A1 anchor frame, moving camera",14,object_orientation_error_deg,4.811489105224609
+step1_moving_ball,"A1 anchor frame, moving camera",15,object_orientation_error_deg,4.711169242858887
+step1_moving_ball,"A1 anchor frame, moving camera",16,object_orientation_error_deg,4.2604660987854
+step1_moving_ball,"A1 anchor frame, moving camera",17,object_orientation_error_deg,3.6846041679382324
+step1_moving_ball,"A1 anchor frame, moving camera",18,object_orientation_error_deg,4.552649021148682
+step1_moving_ball,"A1 anchor frame, moving camera",19,object_orientation_error_deg,3.366609573364258
+step1_moving_ball,"A1 anchor frame, moving camera",20,object_orientation_error_deg,4.304224491119385
+step1_moving_ball,"A1 anchor frame, moving camera",21,object_orientation_error_deg,3.874647617340088
+step1_moving_ball,"A1 anchor frame, moving camera",22,object_orientation_error_deg,4.04836893081665
+step1_moving_ball,"A1 anchor frame, moving camera",23,object_orientation_error_deg,4.4643473625183105
+step1_moving_ball,"A1 anchor frame, moving camera",24,object_orientation_error_deg,3.7678093910217285
+step1_moving_ball,"A1 anchor frame, moving camera",25,object_orientation_error_deg,3.4088189601898193
+step1_moving_ball,"A1 anchor frame, moving camera",26,object_orientation_error_deg,3.9064245223999023
+step1_moving_ball,"A1 anchor frame, moving camera",27,object_orientation_error_deg,3.95731258392334
+step1_moving_ball,"A1 anchor frame, moving camera",28,object_orientation_error_deg,3.094858169555664
+step1_moving_ball,"A1 anchor frame, moving camera",29,object_orientation_error_deg,3.091338634490967
+step1_moving_ball,"A1 anchor frame, moving camera",30,object_orientation_error_deg,2.5789098739624023
+step1_moving_ball,"A1 anchor frame, moving camera",31,object_orientation_error_deg,3.4153218269348145
+step1_moving_ball,"A1 anchor frame, moving camera",32,object_orientation_error_deg,2.861069917678833
+step1_moving_ball,"A1 anchor frame, moving camera",33,object_orientation_error_deg,2.8812155723571777
+step1_moving_ball,"A1 anchor frame, moving camera",34,object_orientation_error_deg,3.0779941082000732
+step1_moving_ball,"A1 anchor frame, moving camera",35,object_orientation_error_deg,2.700899124145508
+step1_moving_ball,"A1 anchor frame, moving camera",36,object_orientation_error_deg,2.7355666160583496
+step1_moving_ball,"A1 anchor frame, moving camera",37,object_orientation_error_deg,2.473165273666382
+step1_moving_ball,"A1 anchor frame, moving camera",38,object_orientation_error_deg,2.6075432300567627
+step1_moving_ball,"A1 anchor frame, moving camera",39,object_orientation_error_deg,2.325056552886963
+step1_moving_ball,"A1 anchor frame, moving camera",40,object_orientation_error_deg,2.265791654586792
+step1_moving_ball,"A1 anchor frame, moving camera",41,object_orientation_error_deg,2.3822758197784424
+step1_moving_ball,"A1 anchor frame, moving camera",42,object_orientation_error_deg,2.119997978210449
+step1_moving_ball,"A1 anchor frame, moving camera",43,object_orientation_error_deg,1.9659098386764526
+step1_moving_ball,"A1 anchor frame, moving camera",44,object_orientation_error_deg,2.1934092044830322
+step1_moving_ball,"A1 anchor frame, moving camera",45,object_orientation_error_deg,2.216200113296509
+step1_moving_ball,"A1 anchor frame, moving camera",46,object_orientation_error_deg,1.9510862827301025
+step1_moving_ball,"A1 anchor frame, moving camera",47,object_orientation_error_deg,1.9031949043273926
+step1_moving_ball,"A1 anchor frame, moving camera",48,object_orientation_error_deg,1.8822280168533325
+step1_moving_ball,"A1 anchor frame, moving camera",49,object_orientation_error_deg,1.9026854038238525
+step1_moving_ball,"A1 anchor frame, moving camera",50,object_orientation_error_deg,1.8254244327545166
+step1_moving_ball,"A1 anchor frame, moving camera",51,object_orientation_error_deg,1.743062973022461
+step1_moving_ball,"A1 anchor frame, moving camera",52,object_orientation_error_deg,1.7739545106887817
+step1_moving_ball,"A1 anchor frame, moving camera",53,object_orientation_error_deg,1.5958738327026367
+step1_moving_ball,"A1 anchor frame, moving camera",54,object_orientation_error_deg,1.5625991821289062
+step1_moving_ball,"A1 anchor frame, moving camera",55,object_orientation_error_deg,1.5073336362838745
+step1_moving_ball,"A1 anchor frame, moving camera",56,object_orientation_error_deg,1.4615882635116577
+step1_moving_ball,"A1 anchor frame, moving camera",57,object_orientation_error_deg,1.3485913276672363
+step1_moving_ball,"A1 anchor frame, moving camera",58,object_orientation_error_deg,1.3933507204055786
+step1_moving_ball,"A1 anchor frame, moving camera",59,object_orientation_error_deg,1.3636554479599
+step1_moving_ball,"A1 anchor frame, moving camera",60,object_orientation_error_deg,1.3541526794433594
+step1_moving_ball,"A1 anchor frame, moving camera",61,object_orientation_error_deg,1.2838484048843384
+step1_moving_ball,"A1 anchor frame, moving camera",62,object_orientation_error_deg,1.2597709894180298
+step1_moving_ball,"A1 anchor frame, moving camera",63,object_orientation_error_deg,1.2513548135757446
+step1_moving_ball,"A1 anchor frame, moving camera",64,object_orientation_error_deg,1.233058214187622
+step1_moving_ball,"A1 anchor frame, moving camera",65,object_orientation_error_deg,1.1976755857467651
+step1_moving_ball,"A1 anchor frame, moving camera",66,object_orientation_error_deg,1.182601809501648
+step1_moving_ball,"A1 anchor frame, moving camera",67,object_orientation_error_deg,1.176701307296753
+step1_moving_ball,"A1 anchor frame, moving camera",68,object_orientation_error_deg,1.1771540641784668
+step1_moving_ball,"A1 anchor frame, moving camera",69,object_orientation_error_deg,1.170822024345398
+step1_moving_ball,"A1 anchor frame, moving camera",70,object_orientation_error_deg,1.1635693311691284
+step1_moving_ball,"A1 anchor frame, moving camera",71,object_orientation_error_deg,1.1515979766845703
+step1_moving_ball,"A1 anchor frame, moving camera",72,object_orientation_error_deg,1.1443287134170532
+step1_moving_ball,"A1 anchor frame, moving camera",73,object_orientation_error_deg,1.144860863685608
+step1_moving_ball,"A1 anchor frame, moving camera",74,object_orientation_error_deg,1.143489122390747
+step1_moving_ball,"A1 anchor frame, moving camera",0,object_linear_velocity_rmse_mps,0.9703741073608398
+step1_moving_ball,"A1 anchor frame, moving camera",1,object_linear_velocity_rmse_mps,0.5247702598571777
+step1_moving_ball,"A1 anchor frame, moving camera",2,object_linear_velocity_rmse_mps,0.5007768273353577
+step1_moving_ball,"A1 anchor frame, moving camera",3,object_linear_velocity_rmse_mps,0.43745750188827515
+step1_moving_ball,"A1 anchor frame, moving camera",4,object_linear_velocity_rmse_mps,0.9197825193405151
+step1_moving_ball,"A1 anchor frame, moving camera",5,object_linear_velocity_rmse_mps,0.7461004853248596
+step1_moving_ball,"A1 anchor frame, moving camera",6,object_linear_velocity_rmse_mps,0.7328451871871948
+step1_moving_ball,"A1 anchor frame, moving camera",7,object_linear_velocity_rmse_mps,0.6168202757835388
+step1_moving_ball,"A1 anchor frame, moving camera",8,object_linear_velocity_rmse_mps,0.6733998656272888
+step1_moving_ball,"A1 anchor frame, moving camera",9,object_linear_velocity_rmse_mps,0.5547295212745667
+step1_moving_ball,"A1 anchor frame, moving camera",10,object_linear_velocity_rmse_mps,0.4599863886833191
+step1_moving_ball,"A1 anchor frame, moving camera",11,object_linear_velocity_rmse_mps,0.3896172046661377
+step1_moving_ball,"A1 anchor frame, moving camera",12,object_linear_velocity_rmse_mps,0.3995141088962555
+step1_moving_ball,"A1 anchor frame, moving camera",13,object_linear_velocity_rmse_mps,0.3545512855052948
+step1_moving_ball,"A1 anchor frame, moving camera",14,object_linear_velocity_rmse_mps,0.32354286313056946
+step1_moving_ball,"A1 anchor frame, moving camera",15,object_linear_velocity_rmse_mps,0.3846178352832794
+step1_moving_ball,"A1 anchor frame, moving camera",16,object_linear_velocity_rmse_mps,0.2937004566192627
+step1_moving_ball,"A1 anchor frame, moving camera",17,object_linear_velocity_rmse_mps,0.34235620498657227
+step1_moving_ball,"A1 anchor frame, moving camera",18,object_linear_velocity_rmse_mps,0.32230013608932495
+step1_moving_ball,"A1 anchor frame, moving camera",19,object_linear_velocity_rmse_mps,0.2964884042739868
+step1_moving_ball,"A1 anchor frame, moving camera",20,object_linear_velocity_rmse_mps,0.29645705223083496
+step1_moving_ball,"A1 anchor frame, moving camera",21,object_linear_velocity_rmse_mps,0.276690810918808
+step1_moving_ball,"A1 anchor frame, moving camera",22,object_linear_velocity_rmse_mps,0.2972501814365387
+step1_moving_ball,"A1 anchor frame, moving camera",23,object_linear_velocity_rmse_mps,0.27290311455726624
+step1_moving_ball,"A1 anchor frame, moving camera",24,object_linear_velocity_rmse_mps,0.28876739740371704
+step1_moving_ball,"A1 anchor frame, moving camera",25,object_linear_velocity_rmse_mps,0.266049861907959
+step1_moving_ball,"A1 anchor frame, moving camera",26,object_linear_velocity_rmse_mps,0.2724496126174927
+step1_moving_ball,"A1 anchor frame, moving camera",27,object_linear_velocity_rmse_mps,0.2756228744983673
+step1_moving_ball,"A1 anchor frame, moving camera",28,object_linear_velocity_rmse_mps,0.27884653210639954
+step1_moving_ball,"A1 anchor frame, moving camera",29,object_linear_velocity_rmse_mps,0.25154173374176025
+step1_moving_ball,"A1 anchor frame, moving camera",30,object_linear_velocity_rmse_mps,0.23717233538627625
+step1_moving_ball,"A1 anchor frame, moving camera",31,object_linear_velocity_rmse_mps,0.25016626715660095
+step1_moving_ball,"A1 anchor frame, moving camera",32,object_linear_velocity_rmse_mps,0.24370212852954865
+step1_moving_ball,"A1 anchor frame, moving camera",33,object_linear_velocity_rmse_mps,0.2659214735031128
+step1_moving_ball,"A1 anchor frame, moving camera",34,object_linear_velocity_rmse_mps,0.2387005090713501
+step1_moving_ball,"A1 anchor frame, moving camera",35,object_linear_velocity_rmse_mps,0.23317000269889832
+step1_moving_ball,"A1 anchor frame, moving camera",36,object_linear_velocity_rmse_mps,0.2369929999113083
+step1_moving_ball,"A1 anchor frame, moving camera",37,object_linear_velocity_rmse_mps,0.2214614301919937
+step1_moving_ball,"A1 anchor frame, moving camera",38,object_linear_velocity_rmse_mps,0.21953928470611572
+step1_moving_ball,"A1 anchor frame, moving camera",39,object_linear_velocity_rmse_mps,0.23543579876422882
+step1_moving_ball,"A1 anchor frame, moving camera",40,object_linear_velocity_rmse_mps,0.21619784832000732
+step1_moving_ball,"A1 anchor frame, moving camera",41,object_linear_velocity_rmse_mps,0.22807224094867706
+step1_moving_ball,"A1 anchor frame, moving camera",42,object_linear_velocity_rmse_mps,0.21960772573947906
+step1_moving_ball,"A1 anchor frame, moving camera",43,object_linear_velocity_rmse_mps,0.21258066594600677
+step1_moving_ball,"A1 anchor frame, moving camera",44,object_linear_velocity_rmse_mps,0.21095921099185944
+step1_moving_ball,"A1 anchor frame, moving camera",45,object_linear_velocity_rmse_mps,0.21238301694393158
+step1_moving_ball,"A1 anchor frame, moving camera",46,object_linear_velocity_rmse_mps,0.20609337091445923
+step1_moving_ball,"A1 anchor frame, moving camera",47,object_linear_velocity_rmse_mps,0.20640435814857483
+step1_moving_ball,"A1 anchor frame, moving camera",48,object_linear_velocity_rmse_mps,0.20342551171779633
+step1_moving_ball,"A1 anchor frame, moving camera",49,object_linear_velocity_rmse_mps,0.1941971480846405
+step1_moving_ball,"A1 anchor frame, moving camera",50,object_linear_velocity_rmse_mps,0.19469054043293
+step1_moving_ball,"A1 anchor frame, moving camera",51,object_linear_velocity_rmse_mps,0.199036106467247
+step1_moving_ball,"A1 anchor frame, moving camera",52,object_linear_velocity_rmse_mps,0.18833911418914795
+step1_moving_ball,"A1 anchor frame, moving camera",53,object_linear_velocity_rmse_mps,0.18434728682041168
+step1_moving_ball,"A1 anchor frame, moving camera",54,object_linear_velocity_rmse_mps,0.1842518001794815
+step1_moving_ball,"A1 anchor frame, moving camera",55,object_linear_velocity_rmse_mps,0.18247495591640472
+step1_moving_ball,"A1 anchor frame, moving camera",56,object_linear_velocity_rmse_mps,0.18234114348888397
+step1_moving_ball,"A1 anchor frame, moving camera",57,object_linear_velocity_rmse_mps,0.17792725563049316
+step1_moving_ball,"A1 anchor frame, moving camera",58,object_linear_velocity_rmse_mps,0.17579610645771027
+step1_moving_ball,"A1 anchor frame, moving camera",59,object_linear_velocity_rmse_mps,0.1790115237236023
+step1_moving_ball,"A1 anchor frame, moving camera",60,object_linear_velocity_rmse_mps,0.17749758064746857
+step1_moving_ball,"A1 anchor frame, moving camera",61,object_linear_velocity_rmse_mps,0.172862246632576
+step1_moving_ball,"A1 anchor frame, moving camera",62,object_linear_velocity_rmse_mps,0.17426814138889313
+step1_moving_ball,"A1 anchor frame, moving camera",63,object_linear_velocity_rmse_mps,0.1702975332736969
+step1_moving_ball,"A1 anchor frame, moving camera",64,object_linear_velocity_rmse_mps,0.17165003716945648
+step1_moving_ball,"A1 anchor frame, moving camera",65,object_linear_velocity_rmse_mps,0.17046931385993958
+step1_moving_ball,"A1 anchor frame, moving camera",66,object_linear_velocity_rmse_mps,0.16899341344833374
+step1_moving_ball,"A1 anchor frame, moving camera",67,object_linear_velocity_rmse_mps,0.1662081480026245
+step1_moving_ball,"A1 anchor frame, moving camera",68,object_linear_velocity_rmse_mps,0.16859154403209686
+step1_moving_ball,"A1 anchor frame, moving camera",69,object_linear_velocity_rmse_mps,0.16652241349220276
+step1_moving_ball,"A1 anchor frame, moving camera",70,object_linear_velocity_rmse_mps,0.16818469762802124
+step1_moving_ball,"A1 anchor frame, moving camera",71,object_linear_velocity_rmse_mps,0.16657654941082
+step1_moving_ball,"A1 anchor frame, moving camera",72,object_linear_velocity_rmse_mps,0.16683515906333923
+step1_moving_ball,"A1 anchor frame, moving camera",73,object_linear_velocity_rmse_mps,0.16590464115142822
+step1_moving_ball,"A1 anchor frame, moving camera",74,object_linear_velocity_rmse_mps,0.18362484872341156
+step1_moving_ball,"A1 anchor frame, moving camera",0,object_angular_velocity_rmse_radps,24.746917724609375
+step1_moving_ball,"A1 anchor frame, moving camera",1,object_angular_velocity_rmse_radps,23.871957778930664
+step1_moving_ball,"A1 anchor frame, moving camera",2,object_angular_velocity_rmse_radps,24.5443058013916
+step1_moving_ball,"A1 anchor frame, moving camera",3,object_angular_velocity_rmse_radps,23.76953125
+step1_moving_ball,"A1 anchor frame, moving camera",4,object_angular_velocity_rmse_radps,23.640880584716797
+step1_moving_ball,"A1 anchor frame, moving camera",5,object_angular_velocity_rmse_radps,23.52257537841797
+step1_moving_ball,"A1 anchor frame, moving camera",6,object_angular_velocity_rmse_radps,23.205406188964844
+step1_moving_ball,"A1 anchor frame, moving camera",7,object_angular_velocity_rmse_radps,20.365564346313477
+step1_moving_ball,"A1 anchor frame, moving camera",8,object_angular_velocity_rmse_radps,15.267484664916992
+step1_moving_ball,"A1 anchor frame, moving camera",9,object_angular_velocity_rmse_radps,11.38117504119873
+step1_moving_ball,"A1 anchor frame, moving camera",10,object_angular_velocity_rmse_radps,9.862367630004883
+step1_moving_ball,"A1 anchor frame, moving camera",11,object_angular_velocity_rmse_radps,7.860832214355469
+step1_moving_ball,"A1 anchor frame, moving camera",12,object_angular_velocity_rmse_radps,7.807140350341797
+step1_moving_ball,"A1 anchor frame, moving camera",13,object_angular_velocity_rmse_radps,7.3045244216918945
+step1_moving_ball,"A1 anchor frame, moving camera",14,object_angular_velocity_rmse_radps,6.71772575378418
+step1_moving_ball,"A1 anchor frame, moving camera",15,object_angular_velocity_rmse_radps,6.607841968536377
+step1_moving_ball,"A1 anchor frame, moving camera",16,object_angular_velocity_rmse_radps,6.674406051635742
+step1_moving_ball,"A1 anchor frame, moving camera",17,object_angular_velocity_rmse_radps,6.132676124572754
+step1_moving_ball,"A1 anchor frame, moving camera",18,object_angular_velocity_rmse_radps,5.814166069030762
+step1_moving_ball,"A1 anchor frame, moving camera",19,object_angular_velocity_rmse_radps,5.927754878997803
+step1_moving_ball,"A1 anchor frame, moving camera",20,object_angular_velocity_rmse_radps,6.182112693786621
+step1_moving_ball,"A1 anchor frame, moving camera",21,object_angular_velocity_rmse_radps,5.946403503417969
+step1_moving_ball,"A1 anchor frame, moving camera",22,object_angular_velocity_rmse_radps,5.652860164642334
+step1_moving_ball,"A1 anchor frame, moving camera",23,object_angular_velocity_rmse_radps,5.513248443603516
+step1_moving_ball,"A1 anchor frame, moving camera",24,object_angular_velocity_rmse_radps,5.876513957977295
+step1_moving_ball,"A1 anchor frame, moving camera",25,object_angular_velocity_rmse_radps,5.607921600341797
+step1_moving_ball,"A1 anchor frame, moving camera",26,object_angular_velocity_rmse_radps,5.324071407318115
+step1_moving_ball,"A1 anchor frame, moving camera",27,object_angular_velocity_rmse_radps,5.949618339538574
+step1_moving_ball,"A1 anchor frame, moving camera",28,object_angular_velocity_rmse_radps,5.733900547027588
+step1_moving_ball,"A1 anchor frame, moving camera",29,object_angular_velocity_rmse_radps,5.222654342651367
+step1_moving_ball,"A1 anchor frame, moving camera",30,object_angular_velocity_rmse_radps,5.274831295013428
+step1_moving_ball,"A1 anchor frame, moving camera",31,object_angular_velocity_rmse_radps,5.236429214477539
+step1_moving_ball,"A1 anchor frame, moving camera",32,object_angular_velocity_rmse_radps,5.184412956237793
+step1_moving_ball,"A1 anchor frame, moving camera",33,object_angular_velocity_rmse_radps,5.1153082847595215
+step1_moving_ball,"A1 anchor frame, moving camera",34,object_angular_velocity_rmse_radps,4.920223712921143
+step1_moving_ball,"A1 anchor frame, moving camera",35,object_angular_velocity_rmse_radps,4.818080425262451
+step1_moving_ball,"A1 anchor frame, moving camera",36,object_angular_velocity_rmse_radps,5.079059600830078
+step1_moving_ball,"A1 anchor frame, moving camera",37,object_angular_velocity_rmse_radps,4.763028621673584
+step1_moving_ball,"A1 anchor frame, moving camera",38,object_angular_velocity_rmse_radps,4.59111213684082
+step1_moving_ball,"A1 anchor frame, moving camera",39,object_angular_velocity_rmse_radps,4.787926197052002
+step1_moving_ball,"A1 anchor frame, moving camera",40,object_angular_velocity_rmse_radps,4.52161169052124
+step1_moving_ball,"A1 anchor frame, moving camera",41,object_angular_velocity_rmse_radps,4.365716934204102
+step1_moving_ball,"A1 anchor frame, moving camera",42,object_angular_velocity_rmse_radps,4.63864278793335
+step1_moving_ball,"A1 anchor frame, moving camera",43,object_angular_velocity_rmse_radps,4.372781753540039
+step1_moving_ball,"A1 anchor frame, moving camera",44,object_angular_velocity_rmse_radps,4.571344375610352
+step1_moving_ball,"A1 anchor frame, moving camera",45,object_angular_velocity_rmse_radps,4.486731052398682
+step1_moving_ball,"A1 anchor frame, moving camera",46,object_angular_velocity_rmse_radps,4.445185661315918
+step1_moving_ball,"A1 anchor frame, moving camera",47,object_angular_velocity_rmse_radps,4.395151615142822
+step1_moving_ball,"A1 anchor frame, moving camera",48,object_angular_velocity_rmse_radps,4.290132999420166
+step1_moving_ball,"A1 anchor frame, moving camera",49,object_angular_velocity_rmse_radps,4.308042526245117
+step1_moving_ball,"A1 anchor frame, moving camera",50,object_angular_velocity_rmse_radps,4.296561241149902
+step1_moving_ball,"A1 anchor frame, moving camera",51,object_angular_velocity_rmse_radps,4.248758316040039
+step1_moving_ball,"A1 anchor frame, moving camera",52,object_angular_velocity_rmse_radps,4.171193599700928
+step1_moving_ball,"A1 anchor frame, moving camera",53,object_angular_velocity_rmse_radps,4.173866271972656
+step1_moving_ball,"A1 anchor frame, moving camera",54,object_angular_velocity_rmse_radps,4.080809593200684
+step1_moving_ball,"A1 anchor frame, moving camera",55,object_angular_velocity_rmse_radps,4.000189781188965
+step1_moving_ball,"A1 anchor frame, moving camera",56,object_angular_velocity_rmse_radps,3.9911575317382812
+step1_moving_ball,"A1 anchor frame, moving camera",57,object_angular_velocity_rmse_radps,4.06253719329834
+step1_moving_ball,"A1 anchor frame, moving camera",58,object_angular_velocity_rmse_radps,4.003102779388428
+step1_moving_ball,"A1 anchor frame, moving camera",59,object_angular_velocity_rmse_radps,4.004656791687012
+step1_moving_ball,"A1 anchor frame, moving camera",60,object_angular_velocity_rmse_radps,4.036394119262695
+step1_moving_ball,"A1 anchor frame, moving camera",61,object_angular_velocity_rmse_radps,3.96211314201355
+step1_moving_ball,"A1 anchor frame, moving camera",62,object_angular_velocity_rmse_radps,3.9245097637176514
+step1_moving_ball,"A1 anchor frame, moving camera",63,object_angular_velocity_rmse_radps,3.964491367340088
+step1_moving_ball,"A1 anchor frame, moving camera",64,object_angular_velocity_rmse_radps,3.9478983879089355
+step1_moving_ball,"A1 anchor frame, moving camera",65,object_angular_velocity_rmse_radps,3.924255609512329
+step1_moving_ball,"A1 anchor frame, moving camera",66,object_angular_velocity_rmse_radps,3.949537515640259
+step1_moving_ball,"A1 anchor frame, moving camera",67,object_angular_velocity_rmse_radps,3.9156315326690674
+step1_moving_ball,"A1 anchor frame, moving camera",68,object_angular_velocity_rmse_radps,3.9406447410583496
+step1_moving_ball,"A1 anchor frame, moving camera",69,object_angular_velocity_rmse_radps,3.914479970932007
+step1_moving_ball,"A1 anchor frame, moving camera",70,object_angular_velocity_rmse_radps,3.930283784866333
+step1_moving_ball,"A1 anchor frame, moving camera",71,object_angular_velocity_rmse_radps,3.9177887439727783
+step1_moving_ball,"A1 anchor frame, moving camera",72,object_angular_velocity_rmse_radps,3.9380719661712646
+step1_moving_ball,"A1 anchor frame, moving camera",73,object_angular_velocity_rmse_radps,3.921036720275879
+step1_moving_ball,"A1 anchor frame, moving camera",74,object_angular_velocity_rmse_radps,3.956465482711792
+step1_channel_norm,A2 channel normalisation,0,loss,56.92302322387695
+step1_channel_norm,A2 channel normalisation,1,loss,56.579532623291016
+step1_channel_norm,A2 channel normalisation,2,loss,55.74966049194336
+step1_channel_norm,A2 channel normalisation,3,loss,54.53797149658203
+step1_channel_norm,A2 channel normalisation,4,loss,54.426055908203125
+step1_channel_norm,A2 channel normalisation,5,loss,48.864803314208984
+step1_channel_norm,A2 channel normalisation,6,loss,43.55329132080078
+step1_channel_norm,A2 channel normalisation,7,loss,19.460866928100586
+step1_channel_norm,A2 channel normalisation,8,loss,9.489816665649414
+step1_channel_norm,A2 channel normalisation,9,loss,7.1554718017578125
+step1_channel_norm,A2 channel normalisation,10,loss,6.4951300621032715
+step1_channel_norm,A2 channel normalisation,0,object_position_rmse_m,0.1671987622976303
+step1_channel_norm,A2 channel normalisation,1,object_position_rmse_m,0.16893234848976135
+step1_channel_norm,A2 channel normalisation,2,object_position_rmse_m,0.1670803278684616
+step1_channel_norm,A2 channel normalisation,3,object_position_rmse_m,0.10700442641973495
+step1_channel_norm,A2 channel normalisation,4,object_position_rmse_m,0.11233464628458023
+step1_channel_norm,A2 channel normalisation,5,object_position_rmse_m,0.13180477917194366
+step1_channel_norm,A2 channel normalisation,6,object_position_rmse_m,0.1315491795539856
+step1_channel_norm,A2 channel normalisation,7,object_position_rmse_m,0.14892511069774628
+step1_channel_norm,A2 channel normalisation,8,object_position_rmse_m,0.1372050642967224
+step1_channel_norm,A2 channel normalisation,9,object_position_rmse_m,0.10506279766559601
+step1_channel_norm,A2 channel normalisation,10,object_position_rmse_m,0.10188381373882294
+step1_channel_norm,A2 channel normalisation,0,object_orientation_error_deg,126.61402893066406
+step1_channel_norm,A2 channel normalisation,1,object_orientation_error_deg,127.5936279296875
+step1_channel_norm,A2 channel normalisation,2,object_orientation_error_deg,128.1232452392578
+step1_channel_norm,A2 channel normalisation,3,object_orientation_error_deg,127.4283447265625
+step1_channel_norm,A2 channel normalisation,4,object_orientation_error_deg,127.47537231445312
+step1_channel_norm,A2 channel normalisation,5,object_orientation_error_deg,114.97405242919922
+step1_channel_norm,A2 channel normalisation,6,object_orientation_error_deg,102.67401885986328
+step1_channel_norm,A2 channel normalisation,7,object_orientation_error_deg,48.84249496459961
+step1_channel_norm,A2 channel normalisation,8,object_orientation_error_deg,22.116825103759766
+step1_channel_norm,A2 channel normalisation,9,object_orientation_error_deg,15.364670753479004
+step1_channel_norm,A2 channel normalisation,10,object_orientation_error_deg,12.928350448608398
+step1_channel_norm,A2 channel normalisation,0,object_linear_velocity_rmse_mps,1.450350284576416
+step1_channel_norm,A2 channel normalisation,1,object_linear_velocity_rmse_mps,1.0467928647994995
+step1_channel_norm,A2 channel normalisation,2,object_linear_velocity_rmse_mps,0.7450547814369202
+step1_channel_norm,A2 channel normalisation,3,object_linear_velocity_rmse_mps,0.7007967233657837
+step1_channel_norm,A2 channel normalisation,4,object_linear_velocity_rmse_mps,0.7216013073921204
+step1_channel_norm,A2 channel normalisation,5,object_linear_velocity_rmse_mps,0.7645647525787354
+step1_channel_norm,A2 channel normalisation,6,object_linear_velocity_rmse_mps,0.7975742816925049
+step1_channel_norm,A2 channel normalisation,7,object_linear_velocity_rmse_mps,0.8545697331428528
+step1_channel_norm,A2 channel normalisation,8,object_linear_velocity_rmse_mps,0.7546885013580322
+step1_channel_norm,A2 channel normalisation,9,object_linear_velocity_rmse_mps,0.6821836829185486
+step1_channel_norm,A2 channel normalisation,10,object_linear_velocity_rmse_mps,0.7407448887825012
+step1_channel_norm,A2 channel normalisation,0,object_angular_velocity_rmse_radps,24.022964477539062
+step1_channel_norm,A2 channel normalisation,1,object_angular_velocity_rmse_radps,24.211267471313477
+step1_channel_norm,A2 channel normalisation,2,object_angular_velocity_rmse_radps,24.04210662841797
+step1_channel_norm,A2 channel normalisation,3,object_angular_velocity_rmse_radps,24.291240692138672
+step1_channel_norm,A2 channel normalisation,4,object_angular_velocity_rmse_radps,23.966289520263672
+step1_channel_norm,A2 channel normalisation,5,object_angular_velocity_rmse_radps,23.703161239624023
+step1_channel_norm,A2 channel normalisation,6,object_angular_velocity_rmse_radps,23.81282615661621
+step1_channel_norm,A2 channel normalisation,7,object_angular_velocity_rmse_radps,23.97090721130371
+step1_channel_norm,A2 channel normalisation,8,object_angular_velocity_rmse_radps,23.729717254638672
+step1_channel_norm,A2 channel normalisation,9,object_angular_velocity_rmse_radps,23.41973114013672
+step1_channel_norm,A2 channel normalisation,10,object_angular_velocity_rmse_radps,21.600940704345703
+step1_glimpse,A3 glimpse read-out,0,loss,54.319419860839844
+step1_glimpse,A3 glimpse read-out,1,loss,54.82160568237305
+step1_glimpse,A3 glimpse read-out,2,loss,54.20079803466797
+step1_glimpse,A3 glimpse read-out,3,loss,54.166812896728516
+step1_glimpse,A3 glimpse read-out,4,loss,53.38676452636719
+step1_glimpse,A3 glimpse read-out,5,loss,53.363014221191406
+step1_glimpse,A3 glimpse read-out,0,object_position_rmse_m,0.11063115298748016
+step1_glimpse,A3 glimpse read-out,1,object_position_rmse_m,0.121550053358078
+step1_glimpse,A3 glimpse read-out,2,object_position_rmse_m,0.10502051562070847
+step1_glimpse,A3 glimpse read-out,3,object_position_rmse_m,0.1076565831899643
+step1_glimpse,A3 glimpse read-out,4,object_position_rmse_m,0.10254041105508804
+step1_glimpse,A3 glimpse read-out,5,object_position_rmse_m,0.10222689807415009
+step1_glimpse,A3 glimpse read-out,0,object_orientation_error_deg,123.72672271728516
+step1_glimpse,A3 glimpse read-out,1,object_orientation_error_deg,127.24990844726562
+step1_glimpse,A3 glimpse read-out,2,object_orientation_error_deg,127.55195617675781
+step1_glimpse,A3 glimpse read-out,3,object_orientation_error_deg,127.48583984375
+step1_glimpse,A3 glimpse read-out,4,object_orientation_error_deg,126.8659439086914
+step1_glimpse,A3 glimpse read-out,5,object_orientation_error_deg,127.32423400878906
+step1_glimpse,A3 glimpse read-out,0,object_linear_velocity_rmse_mps,0.9222438335418701
+step1_glimpse,A3 glimpse read-out,1,object_linear_velocity_rmse_mps,0.6300492286682129
+step1_glimpse,A3 glimpse read-out,2,object_linear_velocity_rmse_mps,0.5400029420852661
+step1_glimpse,A3 glimpse read-out,3,object_linear_velocity_rmse_mps,0.49496570229530334
+step1_glimpse,A3 glimpse read-out,4,object_linear_velocity_rmse_mps,0.49707040190696716
+step1_glimpse,A3 glimpse read-out,5,object_linear_velocity_rmse_mps,0.5481876730918884
+step1_glimpse,A3 glimpse read-out,0,object_angular_velocity_rmse_radps,23.95231819152832
+step1_glimpse,A3 glimpse read-out,1,object_angular_velocity_rmse_radps,24.228071212768555
+step1_glimpse,A3 glimpse read-out,2,object_angular_velocity_rmse_radps,24.120046615600586
+step1_glimpse,A3 glimpse read-out,3,object_angular_velocity_rmse_radps,24.034740447998047
+step1_glimpse,A3 glimpse read-out,4,object_angular_velocity_rmse_radps,23.8398380279541
+step1_glimpse,A3 glimpse read-out,5,object_angular_velocity_rmse_radps,23.769399642944336
+step1_glimpse,A3 glimpse read-out,0,object_locator_error_px,2.835393190383911
+step1_glimpse,A3 glimpse read-out,1,object_locator_error_px,2.1850333213806152
+step1_glimpse,A3 glimpse read-out,2,object_locator_error_px,1.512596845626831
+step1_glimpse,A3 glimpse read-out,3,object_locator_error_px,0.97346031665802
+step1_glimpse,A3 glimpse read-out,4,object_locator_error_px,0.933633029460907
+step1_glimpse,A3 glimpse read-out,5,object_locator_error_px,1.5213289260864258
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),0,loss,54.519004821777344
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),1,loss,54.36756896972656
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),2,loss,55.37449645996094
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),3,loss,54.1904182434082
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),4,loss,49.0328483581543
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),5,loss,50.09769821166992
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),6,loss,43.975685119628906
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),7,loss,43.71389389038086
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),8,loss,47.142906188964844
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),9,loss,40.376888275146484
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),10,loss,38.82135009765625
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),11,loss,35.80056381225586
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),12,loss,34.08940124511719
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),13,loss,31.801000595092773
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),14,loss,32.376686096191406
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),15,loss,29.832517623901367
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),16,loss,26.617773056030273
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),17,loss,28.068326950073242
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),18,loss,22.810060501098633
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),19,loss,20.73204231262207
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),20,loss,19.62335968017578
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),21,loss,20.72435760498047
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),22,loss,18.722824096679688
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),23,loss,18.195070266723633
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),24,loss,16.589988708496094
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),25,loss,18.727827072143555
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),26,loss,15.76669692993164
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),27,loss,16.356950759887695
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),28,loss,15.506566047668457
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),29,loss,15.625243186950684
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),0,object_position_rmse_m,0.1007845550775528
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),1,object_position_rmse_m,0.1289098858833313
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),2,object_position_rmse_m,0.14306266605854034
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),3,object_position_rmse_m,0.11207598447799683
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),4,object_position_rmse_m,0.14783234894275665
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),5,object_position_rmse_m,0.1635027676820755
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),6,object_position_rmse_m,0.15470467507839203
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),7,object_position_rmse_m,0.1546802669763565
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),8,object_position_rmse_m,0.16068559885025024
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),9,object_position_rmse_m,0.1672448068857193
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),10,object_position_rmse_m,0.15749655663967133
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),11,object_position_rmse_m,0.16444189846515656
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),12,object_position_rmse_m,0.15857969224452972
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),13,object_position_rmse_m,0.16091880202293396
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),14,object_position_rmse_m,0.1638648957014084
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),15,object_position_rmse_m,0.16075704991817474
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),16,object_position_rmse_m,0.16188287734985352
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),17,object_position_rmse_m,0.16466261446475983
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),18,object_position_rmse_m,0.15916189551353455
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),19,object_position_rmse_m,0.15253426134586334
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),20,object_position_rmse_m,0.14561884105205536
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),21,object_position_rmse_m,0.14774490892887115
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),22,object_position_rmse_m,0.14275027811527252
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),23,object_position_rmse_m,0.1392482966184616
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),24,object_position_rmse_m,0.13972873985767365
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),25,object_position_rmse_m,0.1376269906759262
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),26,object_position_rmse_m,0.12389304488897324
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),27,object_position_rmse_m,0.11869648098945618
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),28,object_position_rmse_m,0.11121613532304764
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),29,object_position_rmse_m,0.11515594273805618
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),0,object_orientation_error_deg,125.14710235595703
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),1,object_orientation_error_deg,125.97840118408203
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),2,object_orientation_error_deg,126.4319839477539
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),3,object_orientation_error_deg,126.1827392578125
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),4,object_orientation_error_deg,111.8584976196289
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),5,object_orientation_error_deg,113.84078979492188
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),6,object_orientation_error_deg,103.37940979003906
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),7,object_orientation_error_deg,103.13938903808594
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),8,object_orientation_error_deg,109.79351806640625
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),9,object_orientation_error_deg,96.36235046386719
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),10,object_orientation_error_deg,93.02494812011719
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),11,object_orientation_error_deg,86.77989959716797
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),12,object_orientation_error_deg,83.30709075927734
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),13,object_orientation_error_deg,77.86309051513672
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),14,object_orientation_error_deg,78.73624420166016
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),15,object_orientation_error_deg,73.80097198486328
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),16,object_orientation_error_deg,66.51072692871094
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),17,object_orientation_error_deg,69.72991180419922
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),18,object_orientation_error_deg,59.12276840209961
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),19,object_orientation_error_deg,55.564449310302734
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),20,object_orientation_error_deg,53.381717681884766
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),21,object_orientation_error_deg,56.173561096191406
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),22,object_orientation_error_deg,52.41621398925781
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),23,object_orientation_error_deg,51.03392791748047
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),24,object_orientation_error_deg,48.04149627685547
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),25,object_orientation_error_deg,52.34175109863281
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),26,object_orientation_error_deg,46.210182189941406
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),27,object_orientation_error_deg,48.76897430419922
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),28,object_orientation_error_deg,47.06151580810547
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),29,object_orientation_error_deg,46.4473762512207
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),0,object_linear_velocity_rmse_mps,0.7973674535751343
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),1,object_linear_velocity_rmse_mps,0.632622241973877
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),2,object_linear_velocity_rmse_mps,0.796495795249939
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),3,object_linear_velocity_rmse_mps,0.9082754850387573
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),4,object_linear_velocity_rmse_mps,1.0268402099609375
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),5,object_linear_velocity_rmse_mps,1.1019691228866577
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),6,object_linear_velocity_rmse_mps,0.943079948425293
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),7,object_linear_velocity_rmse_mps,0.9369892477989197
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),8,object_linear_velocity_rmse_mps,0.9401143789291382
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),9,object_linear_velocity_rmse_mps,0.8849447965621948
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),10,object_linear_velocity_rmse_mps,0.8873186111450195
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),11,object_linear_velocity_rmse_mps,0.88088458776474
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),12,object_linear_velocity_rmse_mps,0.8673297762870789
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),13,object_linear_velocity_rmse_mps,0.8398606777191162
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),14,object_linear_velocity_rmse_mps,0.8428614735603333
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),15,object_linear_velocity_rmse_mps,0.7995554208755493
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),16,object_linear_velocity_rmse_mps,0.7982625365257263
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),17,object_linear_velocity_rmse_mps,0.7901098728179932
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),18,object_linear_velocity_rmse_mps,0.8003814220428467
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),19,object_linear_velocity_rmse_mps,0.7295040488243103
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),20,object_linear_velocity_rmse_mps,0.7628167867660522
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),21,object_linear_velocity_rmse_mps,0.6435652375221252
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),22,object_linear_velocity_rmse_mps,0.5923144221305847
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),23,object_linear_velocity_rmse_mps,0.6351506114006042
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),24,object_linear_velocity_rmse_mps,0.5665786862373352
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),25,object_linear_velocity_rmse_mps,0.6144777536392212
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),26,object_linear_velocity_rmse_mps,0.6123265624046326
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),27,object_linear_velocity_rmse_mps,0.5135642886161804
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),28,object_linear_velocity_rmse_mps,0.5646368861198425
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),29,object_linear_velocity_rmse_mps,0.5127522945404053
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),0,object_angular_velocity_rmse_radps,23.99872589111328
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),1,object_angular_velocity_rmse_radps,24.099224090576172
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),2,object_angular_velocity_rmse_radps,24.116323471069336
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),3,object_angular_velocity_rmse_radps,24.472505569458008
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),4,object_angular_velocity_rmse_radps,23.235252380371094
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),5,object_angular_velocity_rmse_radps,23.526912689208984
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),6,object_angular_velocity_rmse_radps,19.538772583007812
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),7,object_angular_velocity_rmse_radps,18.876075744628906
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),8,object_angular_velocity_rmse_radps,19.054000854492188
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),9,object_angular_velocity_rmse_radps,17.036624908447266
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),10,object_angular_velocity_rmse_radps,16.722238540649414
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),11,object_angular_velocity_rmse_radps,16.09590721130371
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),12,object_angular_velocity_rmse_radps,16.421131134033203
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),13,object_angular_velocity_rmse_radps,16.252532958984375
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),14,object_angular_velocity_rmse_radps,15.893109321594238
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),15,object_angular_velocity_rmse_radps,16.076875686645508
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),16,object_angular_velocity_rmse_radps,16.82872200012207
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),17,object_angular_velocity_rmse_radps,15.858418464660645
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),18,object_angular_velocity_rmse_radps,14.66580867767334
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),19,object_angular_velocity_rmse_radps,14.738036155700684
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),20,object_angular_velocity_rmse_radps,14.582008361816406
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),21,object_angular_velocity_rmse_radps,14.532133102416992
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),22,object_angular_velocity_rmse_radps,13.4063720703125
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),23,object_angular_velocity_rmse_radps,13.807780265808105
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),24,object_angular_velocity_rmse_radps,12.572611808776855
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),25,object_angular_velocity_rmse_radps,13.646697998046875
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),26,object_angular_velocity_rmse_radps,12.614496231079102
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),27,object_angular_velocity_rmse_radps,12.402471542358398
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),28,object_angular_velocity_rmse_radps,12.38449764251709
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),29,object_angular_velocity_rmse_radps,13.029190063476562
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),0,object_locator_error_px,1.541638970375061
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),1,object_locator_error_px,3.9492411613464355
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),2,object_locator_error_px,21.623987197875977
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),3,object_locator_error_px,3.3623013496398926
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),4,object_locator_error_px,29.793516159057617
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),5,object_locator_error_px,84.01034545898438
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),6,object_locator_error_px,52.42099380493164
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),7,object_locator_error_px,65.48793029785156
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),8,object_locator_error_px,50.61880111694336
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),9,object_locator_error_px,57.84001159667969
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),10,object_locator_error_px,62.59627151489258
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),11,object_locator_error_px,65.54122924804688
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),12,object_locator_error_px,66.75316619873047
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),13,object_locator_error_px,73.65020751953125
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),14,object_locator_error_px,81.38703918457031
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),15,object_locator_error_px,66.70869445800781
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),16,object_locator_error_px,82.50394439697266
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),17,object_locator_error_px,82.14395904541016
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),18,object_locator_error_px,68.9005126953125
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),19,object_locator_error_px,63.081398010253906
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),20,object_locator_error_px,61.73663330078125
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),21,object_locator_error_px,62.098724365234375
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),22,object_locator_error_px,51.96453857421875
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),23,object_locator_error_px,52.76980972290039
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),24,object_locator_error_px,45.330387115478516
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),25,object_locator_error_px,50.8657112121582
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),26,object_locator_error_px,44.03192138671875
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),27,object_locator_error_px,41.33375930786133
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),28,object_locator_error_px,38.557804107666016
+step1_glimpse/failed_attached_locator,A3 glimpse read-out (failed_attached_locator),29,object_locator_error_px,43.56117248535156

@@ -1,0 +1,694 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,tabularx,array}
+\usepackage{graphicx}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\definecolor{reportblue}{HTML}{174A7E}
+\definecolor{reportgreen}{HTML}{2E7D32}
+\definecolor{reportorange}{HTML}{C76B00}
+\definecolor{reportred}{HTML}{A52521}
+
+\hypersetup{colorlinks=true,linkcolor=reportblue,citecolor=reportblue,urlcolor=reportblue,
+  pdftitle={From a World-Frame Observer to a Background-Invariant Anchor-Frame Observer},
+  pdfauthor={Jasper Juchem}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{.55em}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}\fancyhf{}\lhead{Anchor-frame SE(3) observer}\rhead{29 November 2026}\cfoot{\thepage}
+\newcommand{\R}{\mathbb R}\newcommand{\SO}{\mathrm{SO}}\newcommand{\SE}{\mathrm{SE}}
+\newcommand{\sg}{\operatorname{sg}}\newcommand{\Log}{\operatorname{Log}}\newcommand{\Exp}{\operatorname{Exp}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newenvironment{keyresult}{\begin{quote}\color{reportgreen}\textbf{Key result.} }{\end{quote}}
+\newenvironment{caution}{\begin{quote}\color{reportorange}\textbf{Qualification.} }{\end{quote}}
+\newenvironment{pending}{\begin{quote}\color{reportred}\textbf{Pending.} }{\end{quote}}
+
+\begin{document}
+\begin{titlepage}\centering\vspace*{22mm}
+{\Huge\bfseries\color{reportblue} Ball World Model\par}\vspace{5mm}
+{\LARGE From a World-Frame Observer to a Background-Invariant Anchor-Frame Observer\par}\vspace{15mm}
+\fbox{\parbox{.87\textwidth}{\centering\large Architecture, privileged targets, parameter budgets
+and experiments of an SE(3) visual observer for a camera and a free-flying spinning ball}}
+\vfill{\Large Dr.\ Jasper Juchem\par}\vspace{5mm}
+{\large Stand-alone technical report\par}\vspace{12mm}
+{\large 29 November 2026\par}{\large Version 0.9 --- runs A2, A3 and A3 with randomised rooms are
+still training; their results are marked as pending\par}
+\end{titlepage}
+
+\begin{abstract}
+We study a visual observer that estimates the rigid-body state of a marked, spinning ball in free
+flight from ten RGB frames: pose for every frame, and mean twist and acceleration for every
+interval between frames, including the Magnus and spin-drag accelerations. The first version of
+the observer (A0) expressed these quantities in an absolute world frame seen by one fixed camera.
+It reached 2.5\,mm median position error and $0.61^\circ$ orientation error, but the formulation
+cannot survive a moving camera: the world origin is not observable, the network memorises the
+camera pose, and the targets mix object motion with an arbitrary choice of coordinates.
+
+The second version (A1) treats the camera and the object as two rigid bodies. All quantities of a
+window are expressed in an \emph{anchor frame}, the camera frame at the last context frame, and are
+measured relative to the static scene. The object's anchor pose is derived by composing the
+predicted camera pose with the predicted object pose relative to the camera, and gravity becomes a
+predicted vector in the anchor frame. Trained on 2995 trajectories with four camera-motion modes,
+A1 reaches 5.0\,mm and $1.11^\circ$ on moving-camera test windows, 0.04$^\circ$ gravity direction
+error and 2.5\,mm camera position error, with no degradation between camera modes.
+
+Evaluating A1 on the original fixed-camera data exposed a failure that the metrics on its own data
+did not show: 0.37\,m position error and $21^\circ$ orientation error, although the ball pixels
+were identical to training images and only the background differed. A controlled study traced this
+to two paths by which the background enters the object pose: soft keypoints that collapse into
+whole-image background pools, and GroupNorm statistics computed over the whole image. We describe
+three changes, one at a time: per-pixel channel normalisation (A2); an object-centred read-out (A3)
+that locates the object with a heatmap trained by a projected-centre target, encodes only a
+$96\times96$\,px crop and pools object motion in a window around the object; and per-trajectory
+background randomisation of the training data. Short training studies show that the locator needs
+its own target (without it, it stays at its initial 24\,px error), a heatmap rather than a regressed
+centre, and a stopped gradient from the pose loss (with an attached centre it drifted from 1.5 to
+40--80\,px in a full run). With these choices the locator holds about 1\,px. Full-length results of
+A2, A3 and A3 with randomised rooms are pending and will be added to the tables of
+Section~\ref{sec:results}.
+\end{abstract}
+\tableofcontents\clearpage
+
+%==================================================================================================
+\section{Problem and data}
+\label{sec:problem}
+
+\subsection{Physical system}
+A rigid ball of radius $0.10$\,m flies freely under gravity $g^W=(0,0,-9.81)$\,m/s$^2$, a Magnus
+force proportional to $\omega\times v$, and a rotational drag that slows its spin. Four coloured
+markers in tetrahedral directions break the sphere's rotational symmetry, so its orientation is
+observable. Each trajectory is rendered at 100\,fps for 21 frames (0.20\,s) at $384\times384$
+pixels with a pinhole camera of focal length 42\,mm on a 36\,mm sensor, i.e.\
+$f=448$\,px. The ball's image diameter is 35--63\,px.
+
+The state of a rigid body $b$ is its pose $T_b=(R_b,p_b)\in\SE(3)$, its twist $(v_b,\omega_b)$ and
+its acceleration $(a_b,\alpha_b)$. $R$ maps body vectors into the frame the pose is expressed in;
+angular velocity is expressed in that same frame, so a constant twist propagates as
+\begin{equation}
+p_{k+1}=p_k+\Delta t\,v,\qquad R_{k+1}=\Exp(\Delta t\,\omega)\,R_k .
+\end{equation}
+
+\subsection{What the observer estimates}
+A window contains $T=10$ context frames (input) and 5 future frames (used only for rollout
+losses and evaluation). For every context frame $k=0,\dots,T-1$ the observer predicts a pose; for
+every interval $k=0,\dots,I-1$ ($I=T-1$) it predicts the \emph{mean} twist and the mean
+acceleration over the interval. Interval means are what two frames reveal, and they make one
+SE(3) step exact (for a constant rotation axis). The instantaneous state at the last frame, which
+starts a rollout, follows under constant acceleration as
+\begin{equation}
+\xi(t_{T-1})=\bar\xi_{I-1}+\tfrac12\,\Delta t\,\bar{\dot\xi}_{I-1}.
+\label{eq:current}
+\end{equation}
+
+\subsection{Datasets}
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{lrX}
+\toprule
+dataset & trajectories & content \\
+\midrule
+\code{ball\_magnus} & 3000 & fixed camera; open scene: a rear wall, one side wall and a floor with
+checkerboard texture, dark background where there is no wall \\
+\code{ball\_magnus\_enclosed} & 3000 & the same trajectories and camera inside a closed textured room
+(six checkerboard walls with fixed colours); its frames are pixel-identical to the static subset
+of \code{ball\_magnus\_moving} \\
+\code{ball\_magnus\_moving} & 2995 & the same object trajectories; camera modes static, drift,
+tracking and co-moving, 25\,\% each; the closed room with fixed colours. Five trajectories have no
+camera path that keeps the ball in view \\
+\code{ball\_magnus\_moving\_random} & 2995 & the same trajectories and camera paths; the room's
+appearance is randomised per trajectory (Section~\ref{sec:randomisation}); rendering in progress \\
+\code{cube\_tetr4} & 500 & a cube with the ball's marker directions (MuJoCo), evaluation only \\
+\bottomrule
+\end{tabularx}
+\caption{Datasets. Splits are 80/10/10\,\% by trajectory and identical across the \code{ball\_magnus}
+family: 2397/293/310 trajectories (2393/293/309 for the moving sets).}
+\label{tab:datasets}
+\end{table}
+
+The camera paths are drawn per trajectory around the base camera: at most 0.4\,m from it, drift
+speeds up to 0.5\,m/s and 0.5\,rad/s at 0.5--3\,Hz, tracking with a lag of 0.05--0.1\,s,
+co-moving with a gain of 0.7--1.0 on the ball's velocity, and never closer than 1\,m to the ball.
+
+%==================================================================================================
+\section{The world-frame observer (A0)}
+\label{sec:world}
+
+\subsection{Architecture}
+Figure~\ref{fig:world} shows the first observer. A shared coordinate-aware CNN encodes every frame
+$I_k$, concatenated with two normalised image-coordinate channels, into a feature map
+$F_k\in\R^{128\times24\times24}$ (four blocks, each a stride-2 and a stride-1 $3\times3$
+convolution with GroupNorm and SiLU). Two pathways read these maps.
+\begin{itemize}
+\item \textbf{Pose.} A soft-keypoint read-out computes $K=8$ attention maps (a $1\times1$
+convolution and a softmax over the $24\times24$ cells). Each keypoint contributes its expected
+image coordinates (2), an attention-weighted 32-dimensional descriptor and its confidence (the
+maximum attention weight). The $8\times35=280$ values are projected by a two-layer MLP to a frame
+descriptor $d_k\in\R^{256}$. A pose head maps $d_k$ to a position (3, standardised) and a
+continuous 6D rotation (6), converted to $R_k$ by Gram--Schmidt.
+\item \textbf{Motion.} For every interval, an interval motion encoder reads the pair
+$(F_k,F_{k+1})$ and their standardised feature rate $(F_{k+1}-F_k)/\Delta t_k$ (384 channels),
+applies two $3\times3$ convolutions with GroupNorm, averages over the map and projects to
+$m_k\in\R^{128}$. A temporal mixer (three residual 1-D convolutions along the interval axis) lets
+each interval see its neighbours, which makes acceleration observable. Linear heads give the
+interval-mean twist and acceleration.
+\end{itemize}
+
+\begin{figure}[h]\centering
+\resizebox{\textwidth}{!}{\input{architecture_world.tikz}}
+\caption{World-frame observer A0. All outputs are absolute quantities in the world frame of the
+single fixed camera.}
+\label{fig:world}
+\end{figure}
+
+\subsection{Teacher and latent vectors}
+In this supervised setting the \emph{teacher} is a deterministic target generator: it turns the
+simulator's world-frame states into the latent state the observer must produce. From the stored
+states $p^W_k$, $R^W_k$ (from \code{xyzw} quaternions), $v^W_k$ and $\omega^W_k$ it computes, in
+float64,
+\begin{align}
+\bar v_k&=\frac{p_{k+1}-p_k}{\Delta t_k}, &
+\bar\omega_k&=\frac{\Log\!\left(R_{k+1}R_k^\top\right)}{\Delta t_k}, &
+\bar a_k&=\frac{v_{k+1}-v_k}{\Delta t_k}, &
+\bar\alpha_k&=\frac{\omega_{k+1}-\omega_k}{\Delta t_k},
+\label{eq:intervals}
+\end{align}
+together with the frame poses $(p^W_k,R^W_k)$ and the future poses for the rollout loss. No
+acceleration needs to be stored. The supervised latent of one window therefore consists of a pose
+per frame ($10\times9$ head outputs) and a twist and an acceleration per interval
+($9\times12$), 198 numbers in total, all in absolute world coordinates.
+
+\subsection{Losses}
+Every term is dimensionless. Positions, velocities and accelerations are divided by their
+training-set standard deviation; orientations use the chordal surrogate of the squared angle
+divided by $\theta_s^2$ with $\theta_s=15^\circ$. A rollout term propagates the current state
+\eqref{eq:current} with constant acceleration over the 5 future frames and scores the poses
+(weight 0.1). An optional kinematic consistency term (weight 0 or 0.1) requires the velocity change
+between neighbouring intervals to match the mean of their accelerations.
+
+\subsection{Why the formulation had to change}
+A0 works for one camera that never moves (Section~\ref{sec:results-world}). Four observations show
+that it cannot be the state of a general world model:
+\begin{enumerate}
+\item \textbf{The world origin is not observable.} With a moving camera an absolute position has no
+visual counterpart; the network can only memorise a camera pose that never changed during
+training.
+\item \textbf{Depth comes from apparent size.} Evaluated on a cube with the same markers, A0
+placed the object 0.60\,m off (median position error) and its orientation $16.5^\circ$ off; the
+analysis recorded in the project roadmap attributes the position error to the viewing ray, i.e.\
+to depth inferred from the size of the sphere.
+\item \textbf{Object appearance, not only markers, drove orientation} on that cube (angular velocity
+$R^2$ 0.67 on average).
+\item \textbf{Absolute coordinates mix physics with a choice of origin.} Twists and accelerations are
+physical only relative to an inertial frame; their coordinates should be those of the observer.
+\end{enumerate}
+
+%==================================================================================================
+\section{The anchor-frame observer (A1)}
+\label{sec:anchor}
+
+\subsection{Frames}
+Every motion quantity has two frame choices: relative to which body it is measured, and in which
+coordinates it is expressed. A1 measures every twist and acceleration relative to the
+\emph{static scene} (the inertial frame where gravity is constant and physics is simple) and
+expresses everything in the \emph{anchor frame} $A$: the camera frame at the last context frame,
+frozen for the whole window (OpenCV axes: $x$ right, $y$ down, $z$ forward). With a fixed camera
+the anchor frame is the camera frame for every window, and A0 is a special case up to a constant
+transform. The camera and the object are two rigid bodies, $C$ and $O$:
+\begin{equation}
+T^C_{O,k}=\left(T^A_{C,k}\right)^{-1}T^A_{O,k},\qquad T^A_{C,T-1}=I .
+\end{equation}
+$T^C_{O,k}$ is what the camera sees; $T^A_{C,k}$ is ego-motion; $T^A_{O,k}$ is the object's motion
+relative to the scene, the quantity whose dynamics are simple.
+
+\subsection{Teacher: how the latent state is constructed}
+\label{sec:teacher}
+The simulator still stores world-frame states for the object and, since the moving-camera
+pipeline, for the camera at every frame. The teacher computes all targets of a window in float64:
+\begin{enumerate}
+\item \textbf{Anchor.} $T^W_A=T^W_{C,T-1}$ and $T^A_W=(T^W_A)^{-1}$.
+\item \textbf{Bodies in the anchor frame.} For $b\in\{C,O\}$: $T^A_{b,k}=T^A_W\,T^W_{b,k}$;
+velocities only rotate, $v^A_b=R^A_W v^W_b$ and $\omega^A_b=R^A_W\omega^W_b$, because the anchor
+frame is fixed in the scene for the whole window.
+\item \textbf{Interval means} of both bodies with \eqref{eq:intervals}, from the anchor-frame
+states. Because the anchor frame does not move, these are exactly the mean twists and
+accelerations relative to the scene, expressed in anchor coordinates.
+\item \textbf{Observable object pose} $T^C_{O,k}=(T^A_{C,k})^{-1}T^A_{O,k}$ for every context frame.
+\item \textbf{Gravity} $g^A=R^A_W g^W$, the static scene's property expressed in observer
+coordinates.
+\item \textbf{Future poses} of both bodies in the anchor frame, for rollouts.
+\item \textbf{Projected object centre} (A3 only): with $(x,y,z)$ the position of $T^C_{O,k}$,
+$u=W/2+f\,x/z$ and $v=H/2+f\,y/z$ in continuous pixels, mapped to the encoder's image coordinates
+$c^\star_k=-1+2(u-\tfrac12,\,v-\tfrac12)/(W-1)$, where pixel centres span $[-1,1]$.
+\end{enumerate}
+Table~\ref{tab:latents} lists the resulting latent vectors. Only $T^C_{O,k}$, $T^A_{C,k}$, the
+interval twists and accelerations of both bodies, gravity and (A3) the locator heatmap are
+predicted; the object's anchor-frame pose and the current states are derived.
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{lllX}
+\toprule
+latent & shape per window & frame & role \\
+\midrule
+$T^C_{O,k}$ & $10\times(3+6)$ & camera at $k$ & object pose seen by the camera; predicted \\
+$T^A_{C,k}$ & $9\times(3+6)$ & anchor & camera pose; identity at $k=T-1$ by construction \\
+$T^A_{O,k}$ & $10\times(3+3\times3)$ & anchor & derived: $T^A_{C,k}\,T^C_{O,k}$ \\
+$(\bar v,\bar\omega)^A_{O,k}$, $(\bar a,\bar\alpha)^A_{O,k}$ & $9\times12$ & anchor & object mean twist and acceleration relative to the scene \\
+$(\bar v,\bar\omega)^A_{C,k}$, $(\bar a,\bar\alpha)^A_{C,k}$ & $9\times12$ & anchor & camera mean twist and acceleration relative to the scene \\
+$g^A$ & 3 & anchor & gravity vector \\
+current states & $2\times(9+6+6)$ & anchor & derived with \eqref{eq:current}; rollout start \\
+$\pi_k$ / $c^\star_k$ (A3) & $10\times24\times24$ / $10\times2$ & image & locator heatmap and its target \\
+\bottomrule
+\end{tabularx}
+\caption{Supervised latent state of one window ($T=10$, $I=9$). A1 predicts
+$90+81+108+108+3=390$ numbers per window; A3 adds the ten locator heatmaps.}
+\label{tab:latents}
+\end{table}
+
+The heads predict standardised values, decoded with the training-set mean and standard deviation of
+each quantity; the same standard deviations scale the losses. On \code{ball\_magnus\_moving} they are
+0.09--0.11\,m for the object position relative to the camera, 0.024\,m for the camera position,
+1.0\,m/s and 14\,rad/s for the object twist, 2.9\,m/s$^2$ and 45\,rad/s$^2$ for its acceleration,
+0.43\,m/s and 0.12--0.30\,rad/s for the camera twist, and 0.07--0.23\,m/s$^2$ per component for
+gravity.
+
+\subsection{Architecture}
+Figure~\ref{fig:anchor} shows A1. The frame encoder is unchanged. Five pathways read the maps.
+\begin{itemize}
+\item \textbf{Object pose relative to the camera} from the soft-keypoint descriptor $d_k$ and a pose
+head, as in A0.
+\item \textbf{Camera pose relative to the anchor} from an anchor-pair encoder: the interval motion
+encoder applied to each earlier frame paired with the anchor frame, $(F_k,F_{T-1})$ with their rate
+over the gap $t_{T-1}-t_k$, gives $q_k\in\R^{128}$; a two-layer head gives position and 6D rotation.
+$T^A_{C,T-1}=I$ is inserted, not predicted.
+\item \textbf{Camera motion pathway}: its own interval motion encoder and temporal mixer
+($m^C_k\in\R^{128}$) and linear heads for the camera's twist and acceleration.
+\item \textbf{Object motion pathway}: its own encoder and mixer ($m^O_k$). The object heads read
+$[m^O_k,m^C_k]$, because the object's motion relative to the scene is its motion relative to the
+camera plus ego-motion.
+\item \textbf{Gravity} from a layout-preserving scene descriptor of the anchor frame's map: a
+stride-2 convolution to 64 channels, a fixed $6\times6$ average-pooling grid (so the descriptor
+knows where floor and walls are), and a linear layer to $s\in\R^{256}$; a linear head gives $g^A$.
+\end{itemize}
+The object's anchor pose is derived as $T^A_{O,k}=T^A_{C,k}\,T^C_{O,k}$, so composition holds by
+construction and needs no loss.
+
+\begin{figure}[h]\centering
+\resizebox{\textwidth}{!}{\input{architecture_anchor.tikz}}
+\caption{Anchor-frame observer A1. Green: object; orange: camera; blue: shared. The object read-out
+is the soft-keypoint encoder in A1 and A2 and the glimpse of Figure~\ref{fig:glimpse} in A3.}
+\label{fig:anchor}
+\end{figure}
+
+\subsection{Losses}
+The loss has the A0 terms for both bodies, applied to $T^C_{O,k}$ for the object pose and to
+$T^A_{C,k}$ ($k<T-1$) for the camera pose, plus gravity: a direction term
+$2(1-\cos\angle(\hat g,g))/\theta_g^2$ with $\theta_g=5^\circ$ and a magnitude term scaled by the
+RMS standard deviation of the object's linear acceleration. Rollouts of both bodies run in the
+anchor frame, which is inertial. Weights: pose, twist, acceleration and gravity 1; rollout 0.1;
+kinematic consistency 0.1; pose--twist consistency 0. No force law appears in the network or the
+losses.
+
+\subsection{Parameters}
+Table~\ref{tab:parameters} counts the parameters of all architectures (buffers such as the
+standardisation statistics excluded). A1 doubles A0 because the camera needs a pose pathway, a
+motion pathway and the gravity pathway; each interval motion encoder alone has 607k parameters.
+
+\begin{table}[h]\centering\small
+\input{tables/parameters.tex}
+\caption{Parameters per module group. A2 differs from A1 only in its normalisation layers, which
+have the same number of parameters. A3 adds the glimpse encoder (288k), the locator (129) and the
+glimpse's keypoint read-out (144k), and drops the whole-image keypoint read-out (144k).}
+\label{tab:parameters}
+\end{table}
+
+%==================================================================================================
+\section{Diagnosis: the object pose depends on the background}
+\label{sec:diagnosis}
+
+A1 trained on \code{ball\_magnus\_moving} and evaluated on the fixed-camera \code{ball\_magnus} test set
+gave 374\,mm median position error, $20.8^\circ$ orientation error and a near-constant position
+offset: the mean absolute error equalled the absolute bias on every axis, $(-0.271, 0.077,
+-0.250)$\,m, with $-260$\,mm along the viewing ray. The camera pose was correct (1--3\,mm,
+$0.05^\circ$) and gravity was off by only $0.7^\circ$. The error is therefore in the object pose
+relative to the camera. On the static-camera windows of its own test set the same model reached
+4.7\,mm and $1.08^\circ$, so a still camera is not the problem.
+
+\subsection{Identical object pixels, different backgrounds}
+The two datasets share trajectories, seeds and the base camera. Only the background differs:
+\code{ball\_magnus} has no enclosure, so part of the image is dark and the checker grid sits at a
+different offset (Figure~\ref{fig:pairs}). The ball pixels are identical.
+
+\begin{figure}[h]\centering
+\includegraphics[width=.42\textwidth]{figures/background_pairs.png}\hspace{4mm}
+\includegraphics[width=.21\textwidth]{figures/background_difference.png}
+\caption{Left: frame 10 of two trajectories in \code{ball\_magnus} (left column) and
+\code{ball\_magnus\_moving} (right column, top: static camera). Right: absolute difference of the
+static pair ($\times3$); the ball (black disc) is identical, the background is not.}
+\label{fig:pairs}
+\end{figure}
+
+We fed the same windows of 12 static trajectories to the models three ways: A, the
+\code{ball\_magnus} frames; B, the \code{ball\_magnus\_moving} frames; C, A with only the dark no-wall
+region filled from B.
+
+\begin{table}[h]\centering\footnotesize
+\begin{tabular}{llrrr}
+\toprule
+model & input & position [m] & along ray [m] & orientation [deg] \\
+\midrule
+A1, moving-camera & A: open scene & 0.387 & $-0.272$ & 22.11 \\
+ & B: room & 0.004 & $-0.001$ & 1.07 \\
+ & C: A, dark region filled & 0.018 & $0.018$ & 1.19 \\
+\midrule
+A1, fixed camera (open scene) & A & 0.005 & 0.000 & 0.88 \\
+ & B & 0.064 & $-0.063$ & 3.41 \\
+ & C & 0.039 & $-0.038$ & 3.15 \\
+\bottomrule
+\end{tabular}
+\caption{Object pose relative to the camera, mean over the context frames of 12 static
+trajectories. Filling the dark region, more than 200\,px from the ball, removes 95\,\% of the
+error. The fixed-camera model is sensitive in the opposite direction.}
+\label{tab:probe}
+\end{table}
+
+\subsection{Two paths from the background to the object pose}
+\textbf{Soft keypoints collapse into background pools.} In the moving-camera model five of the
+eight keypoints have confidence 0.003, close to the uniform $1/576=0.0017$
+(Figure~\ref{fig:attention}). Their attention covers the whole image except the ball, so their
+descriptors are background averages that enter the pose head directly. On the open scene they
+light up on the dark region, and the three ball keypoints lose half their confidence
+($0.214\to0.109$, $0.131\to0.064$, $0.033\to0.018$) and drift towards it.
+
+\textbf{GroupNorm couples the ball's features to the whole image.} The dark region lies 208\,px
+from the ball, the backbone's receptive field is 91\,px, and yet filling it changes the features
+at the ball's cell by 18\,\% (moving-camera model) and 32\,\% (fixed-camera model). Only the
+normalisation statistics, computed over the whole image, can carry that change.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figures/attention_baseline_open.png}\\
+\includegraphics[width=\textwidth]{figures/attention_baseline_room.png}
+\caption{Attention of the eight soft keypoints of A1 (moving-camera training) on the last context
+frame of the same window, open scene (top) and room (bottom), as written by the evaluation. Five
+keypoints spread over the background; on the open scene they concentrate on the dark region.}
+\label{fig:attention}
+\end{figure}
+
+\begin{keyresult}
+The observer did not learn the object pose from the object. It reads the background as context,
+which is harmless while the background distribution is fixed and fails as soon as it changes. The
+metrics on the training distribution could not reveal this.
+\end{keyresult}
+
+%==================================================================================================
+\section{Architectural and data changes}
+\label{sec:changes}
+The object pose relative to the camera is a function of the object's pixels only, and its motion
+relative to the camera of the object's pixels over time. The changes make that structural rather
+than learned, one at a time. All new options default to the old behaviour, so earlier checkpoints
+still load and evaluate.
+
+\subsection{A2: per-pixel channel normalisation}
+GroupNorm in the frame encoder is replaced by a LayerNorm over the channels of each pixel. A
+feature then depends only on its 91\,px receptive field; distant background cannot shift it. The
+camera and gravity pathways keep their own whole-map normalisation, because global context is
+their job. The parameter count is unchanged. A unit test checks that a dark band more than 140\,px away
+leaves the features unchanged with channel normalisation and changes them with GroupNorm.
+
+\subsection{A3: object-centred read-out}
+Figure~\ref{fig:glimpse} shows the read-out that replaces the whole-image soft keypoints.
+\begin{enumerate}
+\item \textbf{Locator.} A $1\times1$ convolution on $F_k$ and a softmax over the $24\times24$ cells give
+a heatmap $\pi_k$; its soft-argmax is the object centre $c_k$ in image coordinates.
+\item \textbf{Glimpse.} A $96\times96$\,px crop of the frame around $\sg(c_k)$ (sub-pixel, bilinear;
+96\,px holds the largest ball disc of 63\,px with margin) together with the image coordinates of
+its pixels (so the encoder knows its bearing) is encoded by three per-pixel-normalised blocks into
+$G_k\in\R^{128\times12\times12}$ (8\,px cells, twice the resolution of $F_k$).
+\item \textbf{Keypoints inside the crop}, the same read-out as before but with the softmax confined to
+the crop; their coordinates are expressed in image coordinates, $\sg(c_k)+\frac{G-1}{W-1}u_{k,j}$.
+Crop placement therefore cancels exactly: a crop placed further left shifts the in-crop offsets
+right by the same amount.
+\item \textbf{Object motion} keeps the dense pair encoder on $F_k$, but with per-pixel normalisation
+and pooling in a Gaussian window ($\sigma=1.5$ cells) around $\sg(c_k)$ and $\sg(c_{k+1})$ instead of
+the whole-map average.
+\end{enumerate}
+Only crop pixels reach the object pose; a unit test checks that with the centre fixed, a change
+outside the crop leaves the pose unchanged.
+
+\begin{figure}[h]\centering
+\resizebox{\textwidth}{!}{\input{architecture_glimpse.tikz}}
+\caption{Object-centred read-out of A3. Dashed arrows carry a stopped gradient $\sg(\cdot)$; the
+locator learns only from its heatmap target.}
+\label{fig:glimpse}
+\end{figure}
+
+\paragraph{Design decisions and their evidence.}
+\begin{itemize}
+\item \emph{Crop the image, not the feature map.} At stride 16 the ball covers 2--4 cells of $F_k$,
+too coarse for orientation; ROI-align on $F_k$ was rejected.
+\item \emph{The locator needs its own target.} Without one, a crop that misses the ball carries no
+pose signal, so no gradient moves the crop. In a short run the locator stayed at its initial
+24--25\,px median error for two epochs and the position error at the data spread (0.14\,m).
+\item \emph{A heatmap target, not a regressed centre.} Regressing the soft-argmax centre did not learn
+either: from a near-uniform softmax over 576 cells the expected position moves only once one cell
+dominates. The loss is the KL divergence from a Gaussian heatmap ($\sigma=1$ cell) around
+$c^\star_k$ to $\pi_k$ (nats, zero at a match), weight 1. With it the locator reached 3.4\,px after
+one epoch and 2.5\,px after two (median; 95th percentile 4.1\,px).
+\item \emph{Stop the pose gradient into the locator.} In the first full run the centre was attached in
+the keypoint coordinates. The pose loss then used $c_k$ as a free bias (moving it does not move the
+crop) and overpowered the KL term (about 1 against pose losses of about 50): the locator reached
+1.5\,px after the first epoch and drifted to 40--80\,px from epoch 4, when the pose head began to
+learn position (Figure~\ref{fig:curves}). With $c_k$ detached, a run with the same learning-rate
+schedule kept the locator at 0.8--2.1\,px median (95th percentile below 3\,px) through epoch 5, the
+range where the attached run diverged.
+\end{itemize}
+The privileged centre target exists only in simulation, like the pose targets themselves.
+
+\subsection{Background randomisation of the training data}
+\label{sec:randomisation}
+The read-out should not be the only defence: a network that sees one background will use it if it
+can. \code{ball\_magnus\_moving\_random} keeps every trajectory and camera path of
+\code{ball\_magnus\_moving} and draws the room's appearance per trajectory from a seeded stream (seed
+7): each wall's colour (uniform hue, saturation 0.05--0.6, value 0.12--0.6), checker size
+(0.1--0.5\,m) and contrast (0.05--0.4); each wall except the floor open with probability 0.15,
+showing the dark world background as in the open scene; key and fill light energies scaled by
+0.6--1.5 and 0.5--2.0; world strength 0--0.25. The ball's appearance is not randomised. The drawn
+appearance is stored with every trajectory.
+
+\begin{figure}[h]\centering
+\includegraphics[width=.75\textwidth]{figures/randomised_rooms.png}
+\caption{Six trajectories with randomised rooms. Top middle: the rear wall is open behind the ball.}
+\label{fig:rooms}
+\end{figure}
+
+\subsection{Evaluation tools}
+\begin{itemize}
+\item \textbf{Attention figures} in every evaluation: per window, the keypoint attention maps (A1, A2)
+or the locator heatmap, crop and crop keypoints (A3) on the last context frame.
+\item \textbf{Paired background comparison}: one checkpoint on the same windows (same trajectory,
+start frame and camera path, checked) of two datasets that differ only in background. The shift of
+the predictions between the two renders is the background sensitivity; each side's errors are
+reported alongside.
+\end{itemize}
+
+%==================================================================================================
+\section{Experiments and results}
+\label{sec:results}
+
+\subsection{Protocol}
+All runs train for 75 epochs with AdamW (learning rate $3\cdot10^{-4}$, weight decay 0.05, cosine
+schedule), batch size 4, two windows per trajectory with random start frames, gradient clipping at
+1, 32-bit precision and deterministic algorithms; the checkpoint with the lowest validation loss is
+evaluated. A0 and A1 were trained without a fixed seed; A2 and A3 use seed 0, so they compare with
+each other at equal seeds but with A1 only up to seed variance. Evaluations use the test split
+(620 windows for the \code{ball\_magnus} family, 618 for the moving sets; the A0 evaluations used
+2000 windows of the same test trajectories). Errors are medians unless noted; $R^2$ values are means
+over the three components.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{llll}
+\toprule
+run & architecture & training data & status \\
+\midrule
+\code{default}, \code{kinematic\_loss} & A0 (kinematic loss 0 / 0.1) & \code{ball\_magnus} & done \\
+\code{step0\_kinematic} & A1 & \code{ball\_magnus} & done \\
+\code{step1\_moving\_ball} & A1 & \code{ball\_magnus\_moving} & done \\
+\code{step1\_channel\_norm} & A2 & \code{ball\_magnus\_moving} & queued \\
+\code{step1\_glimpse} & A3 & \code{ball\_magnus\_moving} & training \\
+\code{step1\_glimpse\_random} & A3 & \code{ball\_magnus\_moving\_random} & queued \\
+\bottomrule
+\end{tabular}
+\caption{Runs. A2 and A3 each change one thing relative to the previous row.}
+\label{tab:runs}
+\end{table}
+
+\subsection{World-frame observer}
+\label{sec:results-world}
+On its fixed-camera test set A0 reaches 2.5\,mm position error, $0.61^\circ$ orientation error,
+twist $R^2$ above 0.98 and acceleration $R^2$ of 0.86--0.87, which the kinematic consistency loss
+raises to 0.90--0.92 (Table~\ref{tab:fixed}). On the cube it fails (Table~\ref{tab:cube}).
+
+\begin{table}[h]\centering\scriptsize
+\input{tables/cube.tex}
+\caption{World-frame observer on the held-out cube.}
+\label{tab:cube}
+\end{table}
+
+\subsection{Anchor-frame observer}
+\textbf{Fixed camera.} Trained on \code{ball\_magnus}, A1 reaches 4.5\,mm, $0.94^\circ$ and
+acceleration $R^2$ of 0.73--0.81 (Table~\ref{tab:fixed}), with gravity correct to $0.02^\circ$.
+
+\begin{caution}
+This is worse than A0 on the same test trajectories (2.5\,mm, $0.61^\circ$, 0.86--0.92). The runs
+were not seeded and the evaluations used different window sets (620 vs 2000 windows), so the gap
+is not yet attributable to the formulation. The roadmap's acceptance test for the anchor frame
+(fixed-camera metrics match the world-frame runs) is therefore met for orientation and twists only
+approximately and should be repeated at equal seeds.
+\end{caution}
+
+\textbf{Moving camera.} Trained on \code{ball\_magnus\_moving}, A1 reaches 5.0\,mm and $1.11^\circ$
+on the moving test set, twist $R^2$ 0.98 and 0.97, acceleration $R^2$ 0.74 and 0.77, rollout errors
+of 5.3\,mm and $2.1^\circ$ after 50\,ms, and $0.04^\circ$ gravity direction error
+(Table~\ref{tab:moving}). The camera pose is estimated to 2.5\,mm and $0.06^\circ$, the camera's
+linear and angular velocity with $R^2$ of 0.98 and 0.99. Object errors do not depend on the camera
+mode (Figure~\ref{fig:modes}): median position error 4.5--6.0\,mm and orientation error
+1.08--1.19$^\circ$ across static, drift, tracking and co-moving windows, so ego-motion and object
+motion are separated. On the matched-background fixed-camera set (\code{ball\_magnus\_enclosed}) it
+reaches 4.9\,mm and $1.16^\circ$, close to its moving-camera numbers.
+
+\begin{figure}[h]\centering
+\includegraphics[width=.8\textwidth]{figures/baseline_error_by_camera_mode.png}
+\caption{A1 (moving-camera training): object errors per camera mode on its test set.}
+\label{fig:modes}
+\end{figure}
+
+\begin{table}[p]\centering\scriptsize
+\resizebox{\textwidth}{!}{\input{tables/fixed_camera.tex}}
+\caption{Fixed-camera evaluations. pos.: median position error of the object (relative to the
+camera for A1--A3); ray: mean signed error along the viewing ray; roll.: rollout errors after
+5 frames; grav.: gravity direction error.}
+\label{tab:fixed}
+\vspace{6mm}
+\resizebox{\textwidth}{!}{\input{tables/moving_camera.tex}}
+\caption{Moving-camera evaluations (columns as in Table~\ref{tab:fixed}).}
+\label{tab:moving}
+\end{table}
+
+\subsection{Background sensitivity}
+Table~\ref{tab:background} reports the paired comparison: the same windows rendered with two
+backgrounds. For A1 trained with a moving camera, the open scene against the room moves the
+predicted object position by 382\,mm and its orientation by $20.5^\circ$ (median over 620 windows),
+its velocity by 0.54\,m/s and its angular velocity by 5.1\,rad/s; the camera position and gravity
+barely move. The same comparison against the static-camera windows of \code{ball\_magnus\_moving}
+(138 windows) gives 385\,mm and $19.6^\circ$.
+
+\begin{table}[h]\centering\scriptsize
+\resizebox{\textwidth}{!}{\input{tables/background.tex}}
+\caption{Paired background comparison: median ($\Delta p$ also 95th percentile) shift of the
+predictions between the two renders of the same windows, and each side's median position error.
+bm: \code{ball\_magnus}. A background-invariant observer has $\Delta p$ and $\Delta R$ near zero.}
+\label{tab:background}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figures/background_sensitivity.pdf}
+\caption{Background sensitivity per run (logarithmic axes).}
+\label{fig:sensitivity}
+\end{figure}
+
+\subsection{Training behaviour}
+Figure~\ref{fig:curves} compares the validation errors per epoch. Curves of runs still in progress
+are partial and are replaced when the report data are collected again.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figures/training_curves.pdf}
+\caption{Validation object position RMSE, orientation error and (A3) locator error per epoch. The
+red curve is the first A3 run with the locator centre attached in the keypoint coordinates,
+stopped at epoch 30.}
+\label{fig:curves}
+\end{figure}
+
+\subsection{Results of A2, A3 and A3 with randomised rooms}
+\begin{pending}
+The runs of A2, A3 and A3 on randomised rooms (Table~\ref{tab:runs}) are training one after another; the randomised dataset is still being
+rendered. Their rows in Tables~\ref{tab:fixed}, \ref{tab:moving} and \ref{tab:background} and their
+curves in Figure~\ref{fig:curves} fill in when the data are collected again. The questions they
+answer:
+\begin{enumerate}
+\item Does per-pixel normalisation alone (A2) reduce the background shift, and does it keep the
+moving-camera accuracy of A1?
+\item Does the object-centred read-out (A3) bring the open-scene error of the moving-camera model
+from 374\,mm towards the 5\,mm of matched backgrounds, and the paired shift towards zero?
+\item Does background randomisation add robustness to unseen rooms beyond the read-out, measured on
+\code{ball\_magnus\_moving} against \code{ball\_magnus\_moving\_random} and on the original open scene,
+whose palette and geometry the randomised training never contains exactly?
+\end{enumerate}
+\end{pending}
+
+%==================================================================================================
+\section{Discussion}
+\textbf{What the anchor frame achieved.} Two rigid bodies in one inertial, observer-centred frame
+remove the arbitrary world origin, separate ego-motion from object motion (no degradation across
+camera modes), and turn gravity into an estimated property of the scene. Composition is structural.
+The cost is a doubled parameter budget, almost entirely in the camera and gravity pathways.
+
+\textbf{What it exposed.} Correct targets do not make a correct observer: a network that can see the
+whole image will use whatever correlates with the target, including the background. The failure was
+invisible on the training distribution and only appeared under a background change with identical
+object pixels. Such paired renders are a cheap and exact test, and are now part of the evaluation.
+
+\textbf{Why structure rather than more data alone.} Background randomisation widens the distribution,
+but leaves the shortcut available. Per-pixel normalisation and the glimpse remove the paths through
+which distant background can enter the object pose, which is the property the object pose has
+physically. They also prepare the next steps: the glimpse provides a bearing (its centre) and a
+crop at the object's apparent size, the ingredients of a scale-free translation, and its crop
+keypoints are the natural place for body-frame features.
+
+\textbf{Open points.}
+\begin{itemize}
+\item The anchor-frame observer is somewhat worse than the world-frame observer on fixed-camera data;
+this needs an equal-seed comparison on the same evaluation windows.
+\item The rollout comparison against a gravity-only baseline in the anchor frame is not yet part of the
+evaluation.
+\item Monocular depth remains tied to apparent size; the glimpse removes background dependence, not
+the size--depth ambiguity.
+\item The locator target and all pose targets are privileged simulation signals; on real video they
+must be replaced by structural identities and future-observation prediction.
+\end{itemize}
+
+%==================================================================================================
+\appendix
+\section{Reproduction}
+Inside the experiment workspace:
+\begin{verbatim}
+ball_project prepare --dataset ball_magnus_enclosed
+ball_project prepare --dataset ball_magnus_moving_random
+ball_project train --run step1_channel_norm      # A2
+ball_project train --run step1_glimpse           # A3
+ball_project train --run step1_glimpse_random    # A3, randomised rooms
+ball_project evaluate --run RUN --dataset ball_magnus_moving
+ball_project evaluate --run RUN --dataset ball_magnus_enclosed --split test
+ball_project evaluate --run RUN --dataset ball_magnus --split test
+ball_project compare-backgrounds --run RUN --dataset ball_magnus \
+    --dataset ball_magnus_enclosed
+ball_project compare-backgrounds --run RUN --dataset ball_magnus_moving \
+    --dataset ball_magnus_moving_random
+\end{verbatim}
+Report data and figures, from the repository root:
+\begin{verbatim}
+python reports/261129_anchor-frame-observer/collect_source_data.py \
+    --workspace local_experiments/accel_magnus
+python reports/261129_anchor-frame-observer/generate_report_figures.py
+make -C reports/261129_anchor-frame-observer
+\end{verbatim}
+Run configurations (model section of \code{training.yaml}): A2 sets \code{normalisation: channel};
+A3 additionally sets \code{object\_readout: glimpse}, \code{glimpse\_px: 96} and \code{loss.locator: 1.0}.
+The evaluations on other datasets use \code{--split test}, because the \code{ball\_magnus} family shares
+its trajectories and splits; evaluating on all trajectories would include training trajectories.
+
+\end{document}
