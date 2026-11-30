@@ -3,21 +3,22 @@ base/.style={draw=reportblue,fill=reportblue!6,rounded corners,align=center,mini
 obj/.style={draw=reportgreen,fill=reportgreen!7,rounded corners,align=center,minimum height=9mm},
 tea/.style={draw=reportred,fill=reportred!6,rounded corners,align=center,minimum height=9mm},
 arr/.style={-{Latex[length=2.2mm]},thick},sg/.style={-{Latex[length=2.2mm]},thick,dashed}]
-\node[base] (maps) {$F_k\in\mathbb R^{128\times24\times24}$\\(per-pixel normalised)};
-\node[obj,right=of maps] (loc) {locator\\$1\times1$ conv, softmax\\$\pi_k\in\Delta^{24\times24}$};
+\node[base] (rgb) {$I_k$\\$3\times384\times384$};
+\node[base,right=of rgb] (blocks) {frame encoder\\blocks 1--3\\(per-pixel norm)};
+\node[base,right=of blocks] (fine) {$E_k\in\mathbb R^{128\times48\times48}$\\stride 8};
+\node[base,above right=6mm and 6mm of fine] (block4) {block 4\\$F_k\in\mathbb R^{128\times24\times24}$};
+\node[obj,right=of block4] (loc) {locator\\$1\times1$ conv, softmax $\pi_k$};
 \node[obj,right=of loc] (centre) {soft-argmax\\$c_k\in[-1,1]^2$};
-\node[base,below=12mm of maps] (rgb) {$I_k\in\mathbb R^{3\times384\times384}$};
-\node[obj,right=of rgb] (crop) {crop $96\times96$ px\\at $\operatorname{sg}(c_k)$, + image coords};
-\node[obj,right=of crop] (genc) {glimpse CNN\\3 blocks, per-pixel norm\\$G_k\in\mathbb R^{128\times12\times12}$};
-\node[obj,right=of genc] (gkp) {soft keypoints in crop\\$u_{k,j}$, $\kappa_{k,j}$, $e_{k,j}$};
-\node[obj,right=of gkp] (img) {image coordinates\\$\operatorname{sg}(c_k)+\tfrac{G-1}{W-1}u_{k,j}$};
-\node[obj,right=of img] (head) {descriptor $d_k$\\$\to$ pose head $T^C_{O,k}$};
 \node[tea,above=of loc] (target) {teacher: heatmap around\\projected origin $c^\star_k$};
-\node[obj,above right=5mm and 2mm of centre] (window) {Gaussian window at $\operatorname{sg}(c_k)$\\pools object motion features};
-\draw[arr](maps)--(loc);\draw[arr](loc)--(centre);
-\draw[arr](target)--node[right,font=\scriptsize]{$\mathrm{KL}$}(loc);
-\draw[sg](centre)--++(0,-9mm)-|(crop);
-\draw[arr](rgb)--(crop);\draw[arr](crop)--(genc);\draw[arr](genc)--(gkp);\draw[arr](gkp)--(img);\draw[arr](img)--(head);
-\draw[sg](centre.east)-|(img.north);
-\draw[sg](centre.north)|-(window.west);
+\node[obj,below right=6mm and 6mm of fine] (crop) {$12\times12$ cells of $E_k$\\nearest to $\operatorname{sg}(c_k)$};
+\node[obj,right=of crop] (layout) {layout descriptor\\$1\times1$ conv to 16 ch, flatten,\\MLP with $\operatorname{sg}(c_k)$};
+\node[obj,right=of layout] (head) {pose head\\$T^C_{O,k}$};
+\node[obj,right=8mm of centre] (window) {Gaussian window at $\operatorname{sg}(c_k)$\\pools object motion};
+\draw[arr](rgb)--(blocks);\draw[arr](blocks)--(fine);
+\draw[arr](fine)|-(block4);\draw[arr](block4)--(loc);\draw[arr](loc)--(centre);
+\draw[arr](target)--node[right,font=\scriptsize]{KL}(loc);
+\draw[arr](fine)|-(crop);\draw[arr](crop)--(layout);\draw[arr](layout)--(head);
+\draw[sg](centre.south)--++(0,-6mm)-|(crop.north);
+\draw[sg](centre.south)--++(0,-6mm)-|(layout.north);
+\draw[sg](centre)--(window);
 \end{tikzpicture}

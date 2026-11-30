@@ -30,6 +30,7 @@ PENDING = r"\textit{pending}"
 COLOURS = {
     "step1_moving_ball": "#4C78A8",
     "step1_glimpse/failed_attached_locator": "#E45756",
+    "step1_glimpse/failed_separate_glimpse": "#B279A2",
     "step1_channel_norm": "#72B7B2",
     "step1_glimpse": "#F58518",
     "step1_glimpse_random": "#54A24B",
@@ -39,6 +40,7 @@ CURVE_RUNS = {
     "step1_moving_ball": "A1 baseline",
     "step1_channel_norm": "A2 channel norm",
     "step1_glimpse/failed_attached_locator": "A3, locator attached (stopped)",
+    "step1_glimpse/failed_separate_glimpse": "A3, separate crop encoder (stopped)",
     "step1_glimpse": "A3 glimpse",
     "step1_glimpse_random": "A3 glimpse, randomised rooms",
 }

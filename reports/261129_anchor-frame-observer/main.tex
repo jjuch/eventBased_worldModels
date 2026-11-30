@@ -66,13 +66,16 @@ were identical to training images and only the background differed. A controlled
 to two paths by which the background enters the object pose: soft keypoints that collapse into
 whole-image background pools, and GroupNorm statistics computed over the whole image. We describe
 three changes, one at a time: per-pixel channel normalisation (A2); an object-centred read-out (A3)
-that locates the object with a heatmap trained by a projected-centre target, encodes only a
-$96\times96$\,px crop and pools object motion in a window around the object; and per-trajectory
-background randomisation of the training data. Short training studies show that the locator needs
-its own target (without it, it stays at its initial 24\,px error), a heatmap rather than a regressed
-centre, and a stopped gradient from the pose loss (with an attached centre it drifted from 1.5 to
-40--80\,px in a full run). With these choices the locator holds about 1\,px. Full-length results of
-A2, A3 and A3 with randomised rooms are pending and will be added to the tables of
+that locates the object with a heatmap trained by a projected-centre target and reads the shared
+encoder's features only in a 96\,px window around it, with object motion pooled in a window around
+the object; and per-trajectory background randomisation of the training data. On randomised rooms
+A1 fails completely (624\,mm and $100^\circ$). Training studies fixed four design decisions of A3:
+the locator needs its own target (without it, it stays at its initial 24\,px error), a heatmap
+rather than a regressed centre, and a stopped gradient from the pose loss (with an attached centre it
+drifted from 1.5 to 40--80\,px in a full run); and the crop must be read from the shared encoder,
+since a separate crop encoder never learned the absolute orientation (chance level after 22
+epochs), while the shared read-out reached $12^\circ$ after 8 epochs. Full-length results of A2, A3
+and A3 with randomised rooms are pending and will be added to the tables of
 Section~\ref{sec:results}.
 \end{abstract}
 \tableofcontents\clearpage
@@ -337,8 +340,9 @@ motion pathway and the gravity pathway; each interval motion encoder alone has 6
 \begin{table}[h]\centering\small
 \input{tables/parameters.tex}
 \caption{Parameters per module group. A2 differs from A1 only in its normalisation layers, which
-have the same number of parameters. A3 adds the glimpse encoder (288k), the locator (129) and the
-glimpse's keypoint read-out (144k), and drops the whole-image keypoint read-out (144k).}
+have the same number of parameters. A3 replaces the whole-image keypoint read-out (144k) by the
+locator (129 parameters) and the crop layout descriptor (660k, almost all in the linear layer on the
+flattened $16\times12\times12$ layout).}
 \label{tab:parameters}
 \end{table}
 
@@ -442,24 +446,28 @@ leaves the features unchanged with channel normalisation and changes them with G
 \subsection{A3: object-centred read-out}
 Figure~\ref{fig:glimpse} shows the read-out that replaces the whole-image soft keypoints. It
 follows the idea of a glimpse \cite{mnih2014recurrent} or spatially transformed crop
-\cite{jaderberg2015spatial}: decide where to look, then encode only that region.
+\cite{jaderberg2015spatial}: decide where to look, then read only that region. It builds on A2:
+with per-pixel normalisation a feature depends only on its receptive field, so reading features
+only around the object keeps distant background out.
 \begin{enumerate}
 \item \textbf{Locator.} A $1\times1$ convolution on $F_k$ and a softmax over the $24\times24$ cells give
 a heatmap $\pi_k$; its soft-argmax is the object centre $c_k$ in image coordinates.
-\item \textbf{Glimpse.} A $96\times96$\,px crop of the frame around $\sg(c_k)$ (sub-pixel, bilinear;
-96\,px holds the largest ball disc of 63\,px with margin) together with the image coordinates of
-its pixels (so the encoder knows its bearing) is encoded by three per-pixel-normalised blocks into
-$G_k\in\R^{128\times12\times12}$ (8\,px cells, twice the resolution of $F_k$).
-\item \textbf{Keypoints inside the crop}, the same read-out as before but with the softmax confined to
-the crop; their coordinates are expressed in image coordinates, $\sg(c_k)+\frac{G-1}{W-1}u_{k,j}$.
-Crop placement therefore cancels exactly: a crop placed further left shifts the in-crop offsets
-right by the same amount.
-\item \textbf{Object motion} keeps the dense pair encoder on $F_k$, but with per-pixel normalisation
-and pooling in a Gaussian window ($\sigma=1.5$ cells) around $\sg(c_k)$ and $\sg(c_{k+1})$ instead of
-the whole-map average.
+\item \textbf{Crop of the shared features.} The frame encoder's stride-8 maps
+$E_k\in\R^{128\times48\times48}$ (after its third block, receptive field 43\,px) are cropped to
+$12\times12$ cells (96\,px, which holds the largest ball disc of 63\,px with margin) around the cell
+nearest to $\sg(c_k)$. The crop is an integer index operation: its backward pass is deterministic,
+and the pose loss trains the shared encoder through it; the placement gets no gradient.
+\item \textbf{Layout descriptor.} A $1\times1$ convolution reduces the crop to 16 channels; the
+flattened $16\times12\times12$ layout, together with $\sg(c_k)$ and its offset from the crop
+centre, passes a two-layer MLP to the descriptor $d_k\in\R^{256}$ for the pose head. Flattening keeps
+where features sit inside the crop, i.e.\ where the markers are.
+\item \textbf{Object motion} keeps the dense pair encoder on $F_k$ (with GroupNorm), but pools it in
+a Gaussian window ($\sigma=1.5$ cells) around $\sg(c_k)$ and $\sg(c_{k+1})$ instead of over the whole
+map.
 \end{enumerate}
-Only crop pixels reach the object pose; a unit test checks that with the centre fixed, a change
-outside the crop leaves the pose unchanged.
+Only pixels within the crop plus the receptive-field margin reach the object pose; a unit test
+checks that with the centre fixed, a change outside that region leaves the pose unchanged, and
+another that the pose loss reaches the shared encoder but not the locator.
 
 \begin{figure}[h]\centering
 \resizebox{\textwidth}{!}{\input{architecture_glimpse.tikz}}
@@ -468,47 +476,44 @@ locator learns only from its heatmap target.}
 \label{fig:glimpse}
 \end{figure}
 
-\paragraph{Design decisions and their evidence.}
-\begin{itemize}
-\item \emph{Crop the image, not the feature map.} At stride 16 the ball covers 2--4 cells of $F_k$,
-too coarse for orientation; ROI-align \cite{he2017mask} on $F_k$ was rejected.
+\paragraph{Design history and evidence.}
+The read-out above is the fourth version; each earlier one failed in a short or full training run,
+and each failure fixed one design decision. All runs used the full model and the real learning-rate
+schedule.
+\begin{enumerate}
 \item \emph{The locator needs its own target.} Without one, a crop that misses the ball carries no
 pose signal, so no gradient moves the crop. In a short run the locator stayed at its initial
 24--25\,px median error for two epochs and the position error at the data spread (0.14\,m).
 \item \emph{A heatmap target, not a regressed centre.} Regressing the soft-argmax centre did not learn
 either: from a near-uniform softmax over 576 cells the expected position moves only once one cell
-dominates; the same contrast between heatmap supervision and regressed expectations is known
-from human pose estimation \cite{tompson2014joint,sun2018integral}. The loss is the KL divergence from a Gaussian heatmap ($\sigma=1$ cell) around
-$c^\star_k$ to $\pi_k$ (nats, zero at a match), weight 1. With it the locator reached 3.4\,px after
-one epoch and 2.5\,px after two (median; 95th percentile 4.1\,px).
-\item \emph{Stop the pose gradient into the locator.} In the first full run the centre was attached in
-the keypoint coordinates. The pose loss then used $c_k$ as a free bias (moving it does not move the
-crop) and overpowered the KL term (about 1 against pose losses of about 50): the locator reached
-1.5\,px after the first epoch and drifted to 40--80\,px from epoch 4, when the pose head began to
-learn position (Figure~\ref{fig:curves}). With $c_k$ detached, a run with the same learning-rate
-schedule kept the locator at 0.8--2.1\,px median (95th percentile below 3\,px) through epoch 5, the
-range where the attached run diverged.
-\end{itemize}
-\paragraph{Status of the corrected A3 run (in progress).}
-With the detached centre, the full A3 run keeps the locator at 0.4--1.5\,px and learns the
-object's linear velocity (RMSE from 0.92 to 0.33\,m/s), but after 22 epochs it has learned neither
-the absolute orientation (still at chance, $127$--$129^\circ$) nor the angular velocity (RMSE
-21--22\,rad/s, worse than predicting the mean; the standard deviation is 14\,rad/s). A1 left the
-orientation plateau after 5 epochs. The predicted rotation does change correctly over a window
-(89$^\circ$ against 88$^\circ$ in one example), and all eight keypoints inside the crop are uniform
-(confidence $0.007=1/144$), i.e.\ plain averages over the crop.
-
-Replacing the crop keypoints by a layout-preserving crop descriptor (a $1\times1$ convolution to 16
-channels, the flattened $12\times12$ layout and a linear layer) did \emph{not} help: in a 10-epoch
-test with the same schedule the orientation error stayed at chance ($137^\circ$) and the position
-error at the data spread (0.14\,m). The uniform keypoints are therefore a symptom, not the cause.
-Two comparisons narrow the cause down. Per-pixel normalisation alone (A2, partial run) learned the
-orientation from epoch 5 ($12.9^\circ$ at epoch 10). The first A3 run, in which the pose loss also
-reached the backbone through the attached locator centre, learned orientation and spin slowly
-($87^\circ$ and 16\,rad/s at epoch 11). With the centre detached, neither object pathway learns the
-object's appearance. The A3 read-out therefore needs a revised design before its full-length
-results are meaningful; the diagnosis is ongoing.
-
+dominates; the same contrast between heatmap supervision and regressed expectations is known from
+human pose estimation \cite{tompson2014joint,sun2018integral}. The loss is the KL divergence from a
+Gaussian heatmap ($\sigma=1$ cell) around $c^\star_k$ to $\pi_k$ (nats, zero at a match), weight 1.
+With it the locator reached 3.4\,px after one epoch and 2.5\,px after two (median; 95th percentile
+4.1\,px).
+\item \emph{Stop the pose gradient into the locator.} In the first full run (a separate crop encoder,
+described next) the centre entered the keypoint coordinates without a stopped gradient. The pose
+loss used $c_k$ as a free bias and overpowered the KL term (about 1 against pose losses of about
+50): the locator reached 1.5\,px after the first epoch and drifted to 40--80\,px from epoch 4, when
+the pose head began to learn position (Figure~\ref{fig:curves}). With $c_k$ detached the locator held
+0.4--1.5\,px.
+\item \emph{Read the shared encoder, not a separate crop encoder.} The first versions cropped the
+\emph{image} ($96\times96$\,px, with the image coordinates of its pixels) and encoded it with a
+separate three-block CNN, read out by soft keypoints inside the crop, so that the pose depended on
+crop pixels only. With the detached centre that run learned the object's linear velocity but, after
+22 epochs, neither its absolute orientation (still at chance, $127$--$129^\circ$) nor its angular
+velocity (RMSE 21--22\,rad/s, worse than predicting the mean, 14\,rad/s). The keypoints inside the
+crop were uniform (confidence $1/144$), but a layout read-out of the same crop did not help either
+($137^\circ$ after 10 epochs). Per-pixel normalisation alone (A2) learned the orientation from epoch 5,
+and the run with the attached centre, in which some pose gradient reached the shared encoder, learned
+it slowly ($87^\circ$ at epoch 11). An orientation-only test on crops placed at the true centre stayed
+at chance for 2500 steps, but so did the whole-image control, so that test was too short to separate
+the designs. Reading the shared encoder's features instead of encoding the crop separately lets the
+pose loss train the backbone together with the motion, camera and gravity losses, as in A1. With
+this read-out the orientation error fell from $134^\circ$ to $97^\circ$ at epoch 2 and to $11.9^\circ$
+at epoch 7 (A1: epoch 5--6 to leave the plateau), and the position error from 0.13 to 0.07\,m; the
+angular velocity had not started to fall by epoch 7 (21\,rad/s). A longer check is running.
+\end{enumerate}
 The privileged centre target exists only in simulation, like the pose targets themselves.
 
 \subsection{Background randomisation of the training data}
@@ -532,7 +537,7 @@ appearance is stored with every trajectory.
 \subsection{Evaluation tools}
 \begin{itemize}
 \item \textbf{Attention figures} in every evaluation: per window, the keypoint attention maps (A1, A2)
-or the locator heatmap, crop and crop keypoints (A3) on the last context frame.
+or the locator heatmap, the region read by the pose head and its layout channels (A3) on the last context frame.
 \item \textbf{Paired background comparison}: one checkpoint on the same windows (same trajectory,
 start frame and camera path, checked) of two datasets that differ only in background. The shift of
 the predictions between the two renders is the background sensitivity; each side's errors are
@@ -561,8 +566,8 @@ run & architecture & training data & status \\
 \code{default}, \code{kinematic\_loss} & A0 (kinematic loss 0 / 0.1) & \code{ball\_magnus} & done \\
 \code{step0\_kinematic} & A1 & \code{ball\_magnus} & done \\
 \code{step1\_moving\_ball} & A1 & \code{ball\_magnus\_moving} & done \\
-\code{step1\_channel\_norm} & A2 & \code{ball\_magnus\_moving} & queued \\
-\code{step1\_glimpse} & A3 & \code{ball\_magnus\_moving} & training; orientation not learned (Sec.~\ref{sec:changes}) \\
+\code{step1\_channel\_norm} & A2 & \code{ball\_magnus\_moving} & training \\
+\code{step1\_glimpse} & A3 & \code{ball\_magnus\_moving} & queued (two earlier read-out designs stopped, Sec.~\ref{sec:changes}) \\
 \code{step1\_glimpse\_random} & A3 & \code{ball\_magnus\_moving\_random} & queued \\
 \bottomrule
 \end{tabularx}
@@ -632,6 +637,13 @@ barely move. The same comparison against the static-camera windows of \code{ball
 sensitive in the opposite direction but less: 66.5\,mm and $3.05^\circ$ (its error grows from 4.3\,mm
 on the open scene to 65\,mm in the room). Neither formulation is background-invariant by itself.
 
+On randomised rooms (\code{ball\_magnus\_moving\_random}, same windows and camera paths) A1 fails
+completely: 624\,mm position error, $100^\circ$ orientation error and negative angular-velocity $R^2$,
+against 5.0\,mm and $1.1^\circ$ on the fixed room colours. The paired shift over 618 windows is
+630\,mm and $106^\circ$, and 21\,rad/s in angular velocity. The randomised renders also scale the light
+energies, so this comparison changes the ball's shading as well as the background; it measures
+robustness to an unseen scene, not to background alone.
+
 \begin{table}[h]\centering\scriptsize
 \resizebox{\textwidth}{!}{\input{tables/background.tex}}
 \caption{Paired background comparison: median ($\Delta p$ also 95th percentile) shift of the
@@ -652,9 +664,9 @@ are partial and are replaced when the report data are collected again.
 
 \begin{figure}[h]\centering
 \includegraphics[width=\textwidth]{figures/training_curves.pdf}
-\caption{Validation object position RMSE, orientation error and (A3) locator error per epoch. The
-red curve is the first A3 run with the locator centre attached in the keypoint coordinates,
-stopped at epoch 30.}
+\caption{Validation object position RMSE, orientation error and (A3) locator error per epoch. Red:
+the first A3 run with the locator centre attached in the keypoint coordinates, stopped at epoch 30.
+Purple: the A3 run with a separate crop encoder and a detached centre, stopped at epoch 22.}
 \label{fig:curves}
 \end{figure}
 
@@ -687,12 +699,19 @@ whole image will use whatever correlates with the target, including the backgrou
 invisible on the training distribution and only appeared under a background change with identical
 object pixels. Such paired renders are a cheap and exact test, and are now part of the evaluation.
 
+\textbf{What the read-out redesigns taught.} Three properties of the object-centred read-out had to
+be discovered by training failures rather than anticipated: a locator needs a direct target and a
+heatmap form; a quantity that only places a crop must not receive gradient from the losses the crop
+serves; and an object pathway that is isolated from the shared encoder did not learn the absolute
+orientation at all, whereas the same crop read from the shared encoder did. Short sanity runs on the
+full model with the real schedule were decisive each time; isolated component tests were not.
+
 \textbf{Why structure rather than more data alone.} Background randomisation widens the distribution,
 but leaves the shortcut available. Per-pixel normalisation and the glimpse remove the paths through
 which distant background can enter the object pose, which is the property the object pose has
 physically. They also prepare the next steps: the glimpse provides a bearing (its centre) and a
-crop at the object's apparent size, the ingredients of a scale-free translation, and its crop
-keypoints are the natural place for body-frame features.
+crop at the object's apparent size, the ingredients of a scale-free translation, and its
+layout of object features is the natural place to attach body-frame features.
 
 \textbf{Open points.}
 \begin{itemize}

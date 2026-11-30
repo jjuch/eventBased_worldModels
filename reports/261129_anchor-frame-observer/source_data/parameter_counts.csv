@@ -37,7 +37,7 @@ A2,camera_pose_head,17673
 A2,scene_descriptor,664448
 A2,gravity_head,771
 A3,frame_encoder,583456
-A3,glimpse,432073
+A3,glimpse,660113
 A3,pose_head,68105
 A3,object_motion_encoder,607104
 A3,object_temporal_mixer,148608
