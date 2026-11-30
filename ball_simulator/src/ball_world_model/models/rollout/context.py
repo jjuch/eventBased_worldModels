@@ -1,4 +1,5 @@
-"""What every learned rollout model sees of the context, and the state encoder of M1 and M4.
+"""What every learned forecasting model sees of the context, and the state encoder for models
+that predict from an explicit state (pose and twist).
 
 No model sees absolute position or orientation: positions are taken relative to the last context
 frame and rotations through frame-to-frame increments. A straight-line fit over the context
@@ -123,8 +124,8 @@ ANGULAR_VELOCITY_CORRECTION_RADPS = 3.0
 class StateEncoder(nn.Module):
     """Noisy context -> state at the last context frame and a physical latent c [B, latent_dim].
 
-    The network corrects the straight-line fit. Shared by M1 and M4, so they differ only in
-    their dynamics.
+    The network corrects the straight-line fit. Dynamics models that share this encoder differ
+    only in how they advance the state.
     """
 
     def __init__(

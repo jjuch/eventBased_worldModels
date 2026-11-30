@@ -1,4 +1,4 @@
-"""Command line of experiment A: train-rollout and evaluate-rollout."""
+"""Command line of pose forecasting from simulator states: train-rollout, evaluate-rollout."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -17,7 +17,7 @@ def register_rollout_commands(app: typer.Typer) -> None:
         config: Annotated[Path, typer.Option("--config", "-c", exists=True, readable=True)],
         output: Annotated[Path, typer.Option("--output", "-o", help="Run folder.")],
     ) -> None:
-        """Train a state-level rollout model (experiment A)."""
+        """Train a forecasting model on simulator states (no images)."""
         print(f"[green]Best checkpoint:[/green] {train_rollout(config, output)}")
 
     @app.command("evaluate-rollout")

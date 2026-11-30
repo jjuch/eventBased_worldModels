@@ -1,4 +1,4 @@
-"""Training of the learned rollout models of experiment A on simulator states.
+"""Training of learned forecasting models on simulator states.
 
 All data stay in memory on the device; one epoch draws ``windows_per_trajectory`` random windows
 of every training trajectory with fresh observation noise. Validation windows and their noise are

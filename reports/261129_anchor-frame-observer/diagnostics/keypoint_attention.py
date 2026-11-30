@@ -1,5 +1,6 @@
-"""Where do the whole-image soft keypoints (A1, A2, D) put their attention, and where does the
-object's predicted image position land?
+"""For observers that read the object pose with whole-image soft keypoints
+(object_readout "image"): where is the attention, and where does the object's predicted image
+position land?
 
 For the last context frame of the first test windows of a dataset:
     mass near object   fraction of each keypoint's attention within 1.5 cells (24 px) of the

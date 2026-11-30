@@ -1,4 +1,4 @@
-"""M1: learned acceleration, advanced with the exact SE(3) step.
+"""SE(3) dynamics model: learned accelerations, advanced with the exact SE(3) step.
 
     state encoder -> (p, R, v, omega) at the last context frame, physical latent c
     for every frame interval:

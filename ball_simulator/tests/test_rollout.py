@@ -1,4 +1,5 @@
-"""Experiment A: the state loader, the simulator replay of the oracles and the SE(3) model."""
+"""Pose forecasting from simulator states: the state loader, the simulator replay used by the
+reference predictors, and the SE(3) dynamics model."""
 from __future__ import annotations
 
 import math

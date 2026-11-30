@@ -1,4 +1,4 @@
-"""Simulator states as training data of the rollout models (experiment A, no images).
+"""Simulator states as data for forecasting models: pose forecasting without images.
 
 States are in the simulator's world frame: position p [m], rotation R (body to world), linear
 velocity [m/s] and angular velocity [rad/s], both in world coordinates, 100 frames per second.
@@ -87,7 +87,7 @@ def load_states(path: str | Path) -> StateTrajectories:
             if group["observations"]["contact_active"][:].any():
                 raise ValueError(f"Trajectory {name} has a contact; free flight is required.")
             if float(group["parameters"].attrs["drag_coefficient"]) != 0.0:
-                raise ValueError("Air drag is not part of experiment A (oracle replay).")
+                raise ValueError("The reference predictors cannot replay air drag.")
             for key, values in arrays.items():
                 values.append(group["observations"][key][:])
             for key, values in parameters.items():

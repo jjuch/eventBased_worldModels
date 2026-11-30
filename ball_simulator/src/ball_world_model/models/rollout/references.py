@@ -1,4 +1,4 @@
-"""References of experiment A: no learned parameters.
+"""Reference predictors for pose forecasting, without learned parameters.
 
 constant_twist   velocity and angular velocity at the last context frame are held. The velocity
                  comes from a quadratic fit of the noisy positions (no force law).
