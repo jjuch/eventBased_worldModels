@@ -162,6 +162,30 @@ Choices the plan left open, fixed here:
 - **Training details not fixed above:** gradient clipping at 1.0, 32-bit floats, window starts
   uniform over the trajectory.
 
+## 7b. Pilot log (validation split only; test and extrapolation sets untouched)
+
+M1, seed 0, code at commit `083279b`. Median position error at 0.5 s; "force" is the error of the
+linear acceleration at the last context frame given the true velocities (gravity only: 2.04 m/s^2).
+
+| run | position at 0.5 s | orientation at 0.5 s | force (m/s^2) |
+|---|---|---|---|
+| pilot, plan settings (100 epochs) | 212 mm | 14.9 deg | 2.32 |
+| 400 epochs | 157 mm | 14.1 deg | 2.14 |
+| 100 epochs, position error divided by 0.1 m (weight 12.9) | 152 mm | 14.9 deg | 1.72 |
+| gravity only | 252 mm | 111 deg | 2.04 |
+| noisy-context oracle | 27 mm | 1.8 deg | |
+
+- The acceleration network can learn the force: fitted directly to true accelerations with the
+  pilot's optimiser and step count, its error over all frames is 0.18 m/s^2 with the true Magnus
+  coefficient as input and 0.63 without it (gravity only on those frames: 1.19). Capacity is not
+  the limit; learning through the rollout loss is.
+- The loss imbalance contributes; the number of steps contributes less to the force.
+- Orientation stays at 14-15 deg in all three runs, with a spin error of 0.60-0.65 rad/s at the last
+  context frame (oracle fit 0.16). Untested hypothesis: the 50-step rollout loss trains the state
+  estimate and the dynamics poorly.
+- Diagnostic scripts and runs: `local_experiments/rollout_a/diagnostics/`, `runs/diag_*`.
+- **No training setting of the plan has been changed.**
+
 ## 8. Compute
 
 - Generation: to be measured on a 500-trajectory pilot before scaling to 5000.
