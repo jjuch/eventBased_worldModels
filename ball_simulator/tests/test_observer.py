@@ -112,19 +112,36 @@ def _small_glimpse_observer() -> SE3Observer:
     )
 
 
-def test_glimpse_crop_is_centred_on_the_located_pixel():
+def test_glimpse_crop_is_centred_on_the_nearest_cell():
+    from ball_world_model.models.glimpse import crop_cells
+
+    maps = torch.arange(32 * 32, dtype=torch.float32).reshape(1, 1, 32, 32)
+    column, row = 10, 20
+    centre = torch.tensor([[-1 + 2 * column / 31, -1 + 2 * row / 31]])
+    crops, crop_centres = crop_cells(maps, centre, 4)
+    assert crops.shape == (1, 1, 4, 4)
+    # Even crop: the nearest cell sits at index size // 2 = 2.
+    assert crops[0, 0, 2, 2] == maps[0, 0, row, column]
+    assert crops[0, 0, 2, 3] == maps[0, 0, row, column + 1]  # x right
+    assert crops[0, 0, 3, 2] == maps[0, 0, row + 1, column]  # y down
+    # Its centre lies half a cell before the nearest cell in both axes.
+    expected = torch.tensor([-1 + 2 * (column - 0.5) / 31, -1 + 2 * (row - 0.5) / 31])
+    assert torch.allclose(crop_centres[0], expected)
+    # Outside the map the crop is zero.
+    corner, _ = crop_cells(maps, torch.tensor([[-1.0, -1.0]]), 4)
+    assert corner[0, 0, 0, 0] == 0 and corner[0, 0, 2, 2] == maps[0, 0, 0, 0]
+
+
+def test_display_crop_is_centred_on_the_located_pixel():
     from ball_world_model.models.glimpse import ObjectGlimpse
 
-    glimpse = ObjectGlimpse(16, 4, 8, 32, glimpse_px=9)
     image = torch.arange(32 * 32, dtype=torch.float32).reshape(1, 1, 32, 32).expand(1, 3, -1, -1)
     column, row = 10, 20
     centre = torch.tensor([[-1 + 2 * column / 31, -1 + 2 * row / 31]])
-    crops, grid = glimpse.crop(image, centre)
+    crops = ObjectGlimpse.image_crops(image, centre, 9)
     assert crops.shape == (1, 3, 9, 9)
     assert torch.allclose(crops[0, 0, 4, 4], image[0, 0, row, column])
-    assert torch.allclose(crops[0, 0, 4, 5], image[0, 0, row, column + 1])  # x right
-    assert torch.allclose(crops[0, 0, 5, 4], image[0, 0, row + 1, column])  # y down
-    assert torch.allclose(grid[0, 4, 4], centre[0])
+    assert torch.allclose(crops[0, 0, 4, 5], image[0, 0, row, column + 1])
 
 
 def test_glimpse_observer_output_shapes_and_derived_object_pose():
@@ -132,7 +149,7 @@ def test_glimpse_observer_output_shapes_and_derived_object_pose():
     output = model(torch.randn(2, 5, 3, 64, 64))
     assert output.object_in_camera.position.shape == (2, 5, 3)
     assert output.object.interval_twists.linear.shape == (2, 4, 3)
-    assert output.keypoint_coordinates.shape == (2, 5, 4, 2)
+    assert output.keypoint_coordinates.shape == (2, 5, 1, 2)  # the located centre
     expected = compose(
         output.camera.frame_poses.position,
         output.camera.frame_poses.rotation,
@@ -148,7 +165,9 @@ def test_glimpse_object_pose_ignores_pixels_outside_the_crop(monkeypatch):
     model = _small_glimpse_observer().eval()
     images = torch.randn(1, 4, 3, 96, 96)
     changed = images.clone()
-    changed[..., :, :30] = -3.0  # dark band, far from the crop around the image centre
+    # Dark band: the crop (3 cells of 8 px around the centre) plus the 43 px receptive field of
+    # the stride-8 features reaches from about 23 px to 81 px.
+    changed[..., :, :16] = -3.0
 
     def fixed_centre(maps):
         batch, time, _, height, width = maps.shape
@@ -165,14 +184,17 @@ def test_glimpse_object_pose_ignores_pixels_outside_the_crop(monkeypatch):
     )
 
 
-def test_glimpse_locator_learns_only_from_its_own_target():
-    """The pose must not pull on the locator (it would use the centre as a free bias and move
-    the crop off the object); the locator heatmap loss must reach it."""
+def test_glimpse_pose_trains_the_shared_encoder_but_not_the_locator():
+    """The pose loss must reach the shared frame encoder (marker features learned with the spin
+    are reused for the pose) but not the locator (it would use the centre as a free bias and
+    move the crop off the object); the locator heatmap loss must reach the locator."""
     from ball_world_model.training.losses import locator_loss
 
     model = _small_glimpse_observer()
     output = model(torch.randn(1, 4, 3, 64, 64))
     output.object_in_camera.position.sum().backward(retain_graph=True)
     assert model.glimpse.locator.weight.grad is None or not model.glimpse.locator.weight.grad.any()
+    first_block = model.frame_encoder.backbone[0].net[0].weight.grad
+    assert first_block is not None and first_block.abs().sum() > 0
     locator_loss(output.object_locator_weights, torch.zeros(1, 4, 2)).backward()
     assert model.glimpse.locator.weight.grad.abs().sum() > 0

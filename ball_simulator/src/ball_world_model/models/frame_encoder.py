@@ -74,11 +74,19 @@ class CoordinateAwareFrameEncoder(nn.Module):
         return torch.stack((xx, yy), dim=0).unsqueeze(0).expand(batch, -1, -1, -1)
 
     def forward(self, frames: Tensor) -> Tensor:
+        return self.levels(frames)[1]
+
+    def levels(self, frames: Tensor) -> tuple[Tensor, Tensor]:
+        """Stride-8 maps [B, T, C, H/8, W/8] (after block 3) and stride-16 maps (the output)."""
         batch, time, channels, height, width = frames.shape
         flat = frames.reshape(batch * time, channels, height, width)
         flat = torch.cat((flat, self._coordinates(len(flat), height, width, flat)), dim=1)
-        maps = self.backbone(flat)
-        return maps.reshape(batch, time, *maps.shape[1:])
+        fine = self.backbone[:3](flat)
+        maps = self.backbone[3](fine)
+        return (
+            fine.reshape(batch, time, *fine.shape[1:]),
+            maps.reshape(batch, time, *maps.shape[1:]),
+        )
 
 
 @dataclass(frozen=True)
@@ -108,15 +116,12 @@ class SpatialKeypointEncoder(nn.Module):
             nn.SiLU(),
         )
 
-    def forward(
-        self, maps: Tensor, origin: Tensor | None = None, extent: float = 1.0
-    ) -> SpatialFeatures:
-        """maps [B, T, C, h, w]. Keypoint coordinates are ``origin + extent * u`` with u in the
-        map's own [-1, 1] coordinates; origin [B, T, 2] places a crop's map in the full image."""
+    def forward(self, maps: Tensor) -> SpatialFeatures:
         with torch.autocast(device_type=maps.device.type, enabled=False):
-            return self._read_out(maps.float(), origin, extent)
+            return self._read_out(maps.float())
 
-    def _read_out(self, maps: Tensor, origin: Tensor | None, extent: float) -> SpatialFeatures:
+
+    def _read_out(self, maps: Tensor) -> SpatialFeatures:
         batch, time, channels, height, width = maps.shape
         flat = maps.flatten(0, 1)
         logits = self.attention(flat).flatten(-2)
@@ -128,8 +133,6 @@ class SpatialKeypointEncoder(nn.Module):
         grid = torch.stack((xx, yy), dim=-1).reshape(-1, 2)
 
         coordinates = torch.einsum("bkn,nc->bkc", weights, grid)
-        if origin is not None:
-            coordinates = origin.float().reshape(-1, 1, 2) + extent * coordinates
         descriptor_map = self.descriptor_map(flat).flatten(-2)
         descriptors = torch.einsum("bkn,bdn->bkd", weights, descriptor_map)
         confidence = weights.amax(dim=-1)

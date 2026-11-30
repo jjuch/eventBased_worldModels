@@ -1,8 +1,8 @@
 """Where the object read-out looks, and how much the background moves the estimates.
 
 attention_plots       one figure per window: the soft keypoints behind the object pose on the
-                      last context frame ("image" read-out), or the locator heatmap, the crop and
-                      the crop's keypoints ("glimpse" read-out).
+                      last context frame ("image" read-out), or the locator heatmap, the region
+                      read by the pose head and its layout channels ("glimpse" read-out).
 compare_backgrounds   the same windows (same trajectory, start frame and camera path) rendered in
                       two datasets that differ only in their background: the difference between
                       the two predictions is the background sensitivity of the observer. With
@@ -26,6 +26,7 @@ from ball_world_model.config import DataConfig
 from ball_world_model.data.dataset import RenderedTrajectoryDataset
 from ball_world_model.data.transforms import denormalise_rgb
 from ball_world_model.geometry.se3 import rotation_angle
+from ball_world_model.models.glimpse import ObjectGlimpse
 from ball_world_model.models.observer import SE3Observer
 from ball_world_model.training.module import SE3ObserverModule
 from ball_world_model.training.targets import anchor_window_targets
@@ -81,33 +82,33 @@ def attention_figure(
         glimpse = model.object_glimpse(window)
         locator = glimpse.locator_weights[0, -1].cpu().numpy()
         centre = glimpse.centres[0, -1].cpu().numpy()
-        crop = _image(glimpse.crops[0, -1].cpu(), normalisation)
-        keypoints = glimpse.keypoints
-        maps = keypoints.attention_maps[0, -1].cpu().numpy()
-        confidence = keypoints.confidence[0, -1].cpu().numpy()
-        # Keypoints in image coordinates -> pixels of the crop.
-        size = crop.shape[0]
-        offsets = (keypoints.coordinates[0, -1].cpu().numpy() - centre) * (width - 1) / 2.0
-        crop_pixels = offsets + (size - 1) / 2.0
-        columns = max(len(maps), 2)
-        figure, axes = plt.subplots(2, columns, figsize=(2.0 * columns, 4.4))
+        crop_centre = glimpse.crop_centres[0, -1]
+        size = model.glimpse.glimpse_px
+        crop = _image(
+            ObjectGlimpse.image_crops(window[0, -1:], crop_centre[None], size)[0].cpu(),
+            normalisation,
+        )
+        layout = glimpse.layout[0, -1].abs().cpu().numpy()
+        shown = min(len(layout), 8)
+        figure, axes = plt.subplots(2, shown, figsize=(2.0 * shown, 4.4))
         for axis in axes.ravel():
             axis.axis("off")
         _overlay(axes[0, 0], frame, locator, f"{title}\nlocator heatmap")
-        box_x, box_y = _pixels(centre[0], width), _pixels(centre[1], height)
+        box_x = _pixels(crop_centre[0].item(), width)
+        box_y = _pixels(crop_centre[1].item(), height)
         half = (size - 1) / 2.0
         axes[0, 0].add_patch(plt.Rectangle(
             (box_x - half, box_y - half), size, size, fill=False, edgecolor="cyan", linewidth=1.0
         ))
+        axes[0, 0].scatter(_pixels(centre[0], width), _pixels(centre[1], height), c="red", s=8)
         if true_centre is not None:
             true = true_centre.cpu().numpy()
             axes[0, 0].scatter(_pixels(true[0], width), _pixels(true[1], height), marker="+",
                                c="lime", s=40)
         axes[0, 1].imshow(crop)
-        axes[0, 1].scatter(crop_pixels[:, 0], crop_pixels[:, 1], c="red", s=10)
-        axes[0, 1].set_title("crop and its keypoints", fontsize=7)
-        for index in range(len(maps)):
-            _overlay(axes[1, index], crop, maps[index], f"kp{index} conf {confidence[index]:.3f}")
+        axes[0, 1].set_title("region read by the pose head", fontsize=7)
+        for index in range(shown):
+            _overlay(axes[1, index], crop, layout[index], f"layout channel {index} (|value|)")
     for axis in np.ravel(axes):
         axis.set_xticks([])
         axis.set_yticks([])
