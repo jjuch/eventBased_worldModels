@@ -49,20 +49,25 @@ must not move it. Two settings in `model:` control this (defaults reproduce earl
 | setting | `image` / `group` (earlier) | `glimpse` / `channel` |
 |---|---|---|
 | `normalisation` (frame encoder) | GroupNorm: whole-image statistics, distant background shifts the features at the object | LayerNorm over the channels of each pixel: a feature depends only on its receptive field (91 px) |
-| `object_readout` | soft keypoints over the whole image; uniform keypoints act as background pools | `glimpse.py`: locator heatmap -> 96 px crop -> keypoints inside the crop, in image coordinates; object motion pooled in a window around the object |
+| `object_readout` | soft keypoints over the whole image; uniform keypoints act as background pools | `glimpse.py`: locator heatmap -> 12 x 12 cells of the shared stride-8 features around the located centre -> layout descriptor; object motion pooled in a window around the object |
 
 ```text
-maps F[k] ── locator (1x1 conv, softmax over h x w) ── centre c[k] ──┐   loss.locator: KL to a
-frames I[k] ── crop G x G px around c[k] (detached) ── glimpse encoder ── keypoints + c[k] ── pose_head
-F[k], F[k+1] ── object IntervalMotionEncoder, pooled in a Gaussian window around c[k], c[k+1]
+maps F[k] (stride 16) ── locator (1x1 conv, softmax) ── centre c[k]      loss.locator: KL to a
+                                                                          heatmap at the projected origin
+maps E[k] (stride 8) ── 12 x 12 cells around sg(c[k]) ── layout descriptor (+ sg(c[k])) ── pose_head
+F[k], F[k+1] ── object IntervalMotionEncoder, pooled in a Gaussian window around sg(c[k]), sg(c[k+1])
 ```
 
 - The locator needs its own target (`loss.locator`, a heatmap around the projected object origin;
   `focal_length_px` comes from the dataset's rendering.yaml). Without it the crop rarely contains
-  the ball, no pose gradient reaches the crop, and the locator does not learn.
-- Keypoints in image coordinates (`c[k]` + offset in the crop) make the crop placement cancel.
+  the ball, no pose gradient reaches the crop, and the locator does not learn. A regressed
+  soft-argmax centre does not learn either; the heatmap does.
 - `c[k]` is detached everywhere except in the locator loss. Attached, the pose loss uses it as
   a free bias and drags the crop off the object (seen in a 75-epoch run: 1.5 px after epoch 0,
   40-80 px from epoch 4 on).
+- The crop is taken from the shared encoder, not encoded by a separate crop CNN: a separate
+  glimpse CNN trained only by the pose loss never learned the absolute orientation (chance level
+  after 22 epochs, with keypoints or a layout read-out inside the crop). With per-pixel
+  normalisation, only pixels within the crop plus the 43 px receptive field reach the pose.
 - Diagnostics: `evaluate-kinematic` writes `attention/`; `compare-backgrounds` measures how far
   the predictions move between two renders of the same windows with different backgrounds.
