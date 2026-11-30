@@ -37,6 +37,7 @@ RUNS = (
     ("step1_channel_norm", "A2 channel normalisation", "anchor"),
     ("step1_glimpse", "A3 glimpse read-out", "anchor"),
     ("step1_glimpse_random", "A3 glimpse, randomised rooms", "anchor"),
+    ("step1_channel_norm_random", "A2 channel normalisation, randomised rooms", "anchor"),
 )
 CURVE_TAGS = (
     "validation/loss",
@@ -65,6 +66,19 @@ def _mean_r2(entry: dict) -> float | str:
     return sum(values) / len(values) if values else ""
 
 
+def _viewing_ray_columns(ray: dict | None) -> dict:
+    """Position error over all frames, split along and across the true viewing ray (mm)."""
+    if ray is None:
+        return {}
+    return {
+        "all_frames_position_p50_mm": 1000 * ray["position_error_m"]["median"],
+        "along_ray_p50_mm": 1000 * ray["along_ray_m"]["median"],
+        "across_ray_p50_mm": 1000 * ray["across_ray_m"]["median"],
+        "depth_scale": ray["depth_scale"],
+        "scale_aligned_position_p50_mm": 1000 * ray["scale_aligned_position_error_m"]["median"],
+    }
+
+
 def _evaluation_row(run: str, label: str, frame: str, path: Path, workspace: Path) -> dict:
     metrics = json.loads(path.read_text(encoding="utf-8"))
     evaluation = path.parent if path.parent.name != "evaluation" else path.parent.parent
@@ -84,6 +98,7 @@ def _evaluation_row(run: str, label: str, frame: str, path: Path, workspace: Pat
         "position_rmse_mm": 1000 * metrics["position"]["norm_rmse"],
         "along_ray_bias_mm": 1000 * metrics["viewing_ray"]["along_ray_bias_m"]
         if "viewing_ray" in metrics else "",
+        **_viewing_ray_columns(metrics.get("viewing_ray")),
         "orientation_median_deg": metrics["orientation_error_deg"]["median"],
         "orientation_p95_deg": metrics["orientation_error_deg"]["p95"],
         "linear_velocity_r2": _mean_r2(metrics["linear_velocity"]),

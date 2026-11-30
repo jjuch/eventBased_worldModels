@@ -23,7 +23,7 @@
   pdfauthor={Jasper Juchem}}
 \setlength{\parindent}{0pt}\setlength{\parskip}{.55em}
 \setlength{\headheight}{14pt}
-\pagestyle{fancy}\fancyhf{}\lhead{Anchor-frame SE(3) observer}\rhead{29 November 2026}\cfoot{\thepage}
+\pagestyle{fancy}\fancyhf{}\lhead{Anchor-frame SE(3) observer}\rhead{30 November 2026}\cfoot{\thepage}
 \newcommand{\R}{\mathbb R}\newcommand{\SO}{\mathrm{SO}}\newcommand{\SE}{\mathrm{SE}}
 \newcommand{\sg}{\operatorname{sg}}\newcommand{\Log}{\operatorname{Log}}\newcommand{\Exp}{\operatorname{Exp}}
 \newcommand{\code}[1]{\texttt{#1}}
@@ -39,8 +39,7 @@
 and experiments of an SE(3) visual observer for a camera and a free-flying spinning ball}}
 \vfill{\Large Dr.\ Jasper Juchem\par}\vspace{5mm}
 {\large Stand-alone technical report\par}\vspace{12mm}
-{\large 29 November 2026\par}{\large Version 0.9 --- runs A2, A3 and A3 with randomised rooms are
-still training; their results are marked as pending\par}
+{\large 30 November 2026\par}{\large Version 1.0 --- all runs complete\par}
 \end{titlepage}
 
 \begin{abstract}
@@ -69,15 +68,22 @@ three changes, one at a time: per-pixel channel normalisation (A2); an object-ce
 that locates the object with a heatmap trained by a projected-centre target and reads the shared
 encoder's features only in a 96\,px window around it, with object motion pooled in a window around
 the object; and per-trajectory background randomisation of the training data. On randomised rooms
-A1 fails completely (624\,mm and $100^\circ$). Training studies fixed four design decisions of A3:
-the locator needs its own target (without it, it stays at its initial 24\,px error), a heatmap
-rather than a regressed centre, and a stopped gradient from the pose loss (with an attached centre it
-drifted from 1.5 to 40--80\,px in a full run); and the crop must be read from the shared encoder,
-since a separate crop encoder never learned the absolute orientation (chance level after 22
-epochs), while the shared read-out reached $9^\circ$ after 12 epochs, with the angular velocity starting to
-improve from epoch 10. The full-length results of A2, A3 and A3 with randomised rooms are in the tables of
-Section~\ref{sec:results}; their discussion will follow a fourth run, A2 trained on randomised
-rooms, which is still training.
+A1 fails completely (624\,mm and $100^\circ$).
+
+Training studies fixed four design decisions of A3: the locator needs its own target, a heatmap
+rather than a regressed centre, a stopped gradient from the pose loss, and a crop read from the
+shared encoder rather than encoded separately. Five runs at equal settings then separated the
+contributions. Per-pixel normalisation alone (A2) does not reduce the background shift. The
+object-centred read-out alone (A3 trained on fixed room colours) finds the ball in familiar rooms
+but fails on new ones ($127$--$135^\circ$). Randomised rooms alone (A2 trained on them) do not
+learn the object position within 75 epochs (181\,mm, $45^\circ$). Only the combination, A3 trained
+on randomised rooms, is robust: 10.2\,mm and $2.1^\circ$ on the original open scene, 11.2\,mm and
+$2.3^\circ$ on unseen randomised rooms, with predictions that move by 5\,mm and $1.1^\circ$ when only
+the background changes. It narrowly misses the position limit of 10\,mm fixed before the results,
+meets the orientation limit of $2.5^\circ$, and pays for its robustness with about twice the error
+of the fixed-room models on familiar rooms. It does not transfer to a different object: on a cube
+with the same marker directions it places the object 270\,mm too far away and has a $33^\circ$
+orientation error. Robustness was obtained for the variation that was trained and not beyond it.
 \end{abstract}
 \tableofcontents\clearpage
 
@@ -136,8 +142,13 @@ of \code{ball\_magnus\_moving} \\
 tracking and co-moving, 25\,\% each; the closed room with fixed colours. Five trajectories have no
 camera path that keeps the ball in view \\
 \code{ball\_magnus\_moving\_random} & 2995 & the same trajectories and camera paths; the room's
-appearance is randomised per trajectory (Section~\ref{sec:randomisation}); rendering in progress \\
-\code{cube\_tetr4} & 500 & a cube with the ball's marker directions (MuJoCo), evaluation only \\
+appearance is randomised per trajectory (Section~\ref{sec:randomisation}); 55\,\% of the rooms
+have one open wall \\
+\code{cube\_tetr4} & 500 & a cube (10\,cm edges, the ball has a 20\,cm diameter) with the ball's
+marker directions, MuJoCo, fixed camera and open scene; evaluation only \\
+\code{cube\_tetr4\_rerender} & 500 & the same cube trajectories rendered again with per-frame
+camera states, which the anchor-frame observers need; object states identical, mean pixel
+difference 0.19 of 255 \\
 \bottomrule
 \end{tabularx}
 \caption{Datasets. Splits are 80/10/10\,\% by trajectory and identical across the \code{ball\_magnus}
@@ -603,11 +614,19 @@ reported alongside.
 All runs train for 75 epochs with AdamW \cite{loshchilov2019decoupled} (learning rate $3\cdot10^{-4}$, weight decay 0.05, cosine
 schedule), batch size 4, two windows per trajectory with random start frames, gradient clipping at
 1, 32-bit precision and deterministic algorithms; the checkpoint with the lowest validation loss is
-evaluated. A0 and A1 were trained without a fixed seed; A2 and A3 use seed 0, so they compare with
-each other at equal seeds but with A1 only up to seed variance. Evaluations use the test split
+evaluated. A0 and A1 were trained without a fixed seed; A2, B, C and D use seed 0, so they
+compare with each other at equal seeds but with A1 only up to seed variance. Each configuration was
+trained once. Evaluations use the test split
 (620 windows for the \code{ball\_magnus} family, 618 for the moving sets; the A0 evaluations used
 2000 windows of the same test trajectories). Errors are medians unless noted; $R^2$ values are means
 over the three components.
+
+\textbf{Pass limit for robustness.} Before any result of B, C or D existed, a configuration was
+defined to pass if the median position and orientation errors of the object relative to the camera
+at the last context frame are at most 10\,mm and $2.5^\circ$, on both the randomised-room test set
+and the original open scene. The limits are about twice the errors of the fixed-room models on
+familiar rooms. The decision rule fixed at the same time: if D passes, use the simpler A2 with
+randomised training; if only C passes, keep A3; if neither passes, stop changing the read-out.
 
 \begin{table}[h]\centering\small
 \begin{tabularx}{\textwidth}{lllX}
@@ -619,8 +638,9 @@ run & architecture & training data & status \\
 \code{step1\_moving\_ball} & A1 & \code{ball\_magnus\_moving} & done \\
 \code{step1\_channel\_norm} & A2 & \code{ball\_magnus\_moving} & done \\
 \code{step1\_glimpse} & A3 (B) & \code{ball\_magnus\_moving} & done (two earlier read-out designs stopped, Sec.~\ref{sec:changes}) \\
-\code{step1\_glimpse\_random} & A3 (C) & \code{ball\_magnus\_moving\_random} & done \\
-\code{step1\_channel\_norm\_random} & A2 (D) & \code{ball\_magnus\_moving\_random} & training \\
+\code{step1\_glimpse\_random} & A3 (C) & \code{ball\_magnus\_moving\_random} & done; also evaluated
+on the cube \\
+\code{step1\_channel\_norm\_random} & A2 (D) & \code{ball\_magnus\_moving\_random} & done \\
 \bottomrule
 \end{tabularx}
 \caption{Runs. B, C and D are the letters used in the text for these runs. B against A2 changes the
@@ -636,7 +656,9 @@ raises to 0.90--0.92 (Table~\ref{tab:fixed}). On the cube it fails (Table~\ref{t
 
 \begin{table}[h]\centering\scriptsize
 \input{tables/cube.tex}
-\caption{World-frame observer on the held-out cube.}
+\caption{Held-out cube. A0 is scored in its world frame on \code{cube\_tetr4}; C relative to the
+camera on \code{cube\_tetr4\_rerender} (same trajectories). ray: mean signed error along the
+viewing ray (positive: too far away).}
 \label{tab:cube}
 \end{table}
 
@@ -707,7 +729,10 @@ bm: \code{ball\_magnus}. A background-invariant observer has $\Delta p$ and $\De
 
 \begin{figure}[h]\centering
 \includegraphics[width=\textwidth]{figures/background_sensitivity.pdf}
-\caption{Background sensitivity per run (logarithmic axes).}
+\caption{Background sensitivity: median shift of the predicted object pose between two renders of
+the same windows that differ only in the room (logarithmic axes). Small shifts mean insensitivity,
+not accuracy: D's position barely moves because it hardly depends on the image at all
+(Section~\ref{sec:why-d}).}
 \label{fig:sensitivity}
 \end{figure}
 
@@ -744,33 +769,182 @@ stride-8 features of this region. Above each pair: orientation error of the obje
 \end{figure}
 
 \subsection{Training behaviour}
-Figure~\ref{fig:curves} compares the validation errors per epoch. Curves of runs still in progress
-are partial and are replaced when the report data are collected again.
+Figure~\ref{fig:curves} compares the validation errors per epoch. On fixed room colours A1, A2 and
+B leave the orientation plateau after 3--8 epochs. C, on randomised rooms, needs about 15 epochs
+and converges to about twice their position and orientation errors; its locator settles at 0.5\,px
+against B's 0.2\,px. D's position error stays at the spread of the data (0.17\,m) for all 75
+epochs; its orientation error starts to fall only after epoch 25 and ends at $50^\circ$.
 
 \begin{figure}[h]\centering
 \includegraphics[width=\textwidth]{figures/training_curves.pdf}
 \caption{Validation object position RMSE, orientation error and (A3) locator error per epoch. Red:
 the first A3 run with the locator centre attached in the keypoint coordinates, stopped at epoch 30.
-Purple: the A3 run with a separate crop encoder and a detached centre, stopped at epoch 22.}
+Grey: the A3 run with a separate crop encoder and a detached centre, stopped at epoch 22.}
 \label{fig:curves}
 \end{figure}
 
-\subsection{Results of A2, A3 and A3 with randomised rooms}
-\begin{pending}
-The results of A2, A3 (B) and A3 on randomised rooms (C) are in Tables~\ref{tab:fixed},
-\ref{tab:moving} and \ref{tab:background} and in Figure~\ref{fig:curves}. Their discussion is
-pending until run D, A2 on randomised rooms (Table~\ref{tab:runs}), has finished; D is not yet in
-the tables. The questions:
+\subsection{Robustness: A2, B, C and D against the pass limit}
+\label{sec:robustness}
+Figure~\ref{fig:pass} and Tables~\ref{tab:fixed}, \ref{tab:moving} and \ref{tab:background} give the
+results of the four runs that separate the read-out from the training data.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figures/pass_limit.pdf}
+\caption{Median object errors at the last context frame on the two robustness test sets and on the
+fixed room colours (the training data of A1, A2 and B), with the pass limit (logarithmic axes).}
+\label{fig:pass}
+\end{figure}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{open scene} & \multicolumn{2}{c}{randomised rooms} \\
+run & position (mm) & orientation ($^\circ$) & position (mm) & orientation ($^\circ$) \\
+\midrule
+A2 (fixed rooms) & 641.4 & 22.64 & 668.5 & 132.48 \\
+B: A3 (fixed rooms) & 418.1 & 135.35 & 257.0 & 126.95 \\
+C: A3 (randomised rooms) & \textbf{10.2} & \textbf{2.08} & \textbf{11.2} & \textbf{2.26} \\
+D: A2 (randomised rooms) & 233.7 & 50.61 & 181.3 & 44.95 \\
+\midrule
+pass limit & 10.0 & 2.50 & 10.0 & 2.50 \\
+\bottomrule
+\end{tabular}
+\caption{The pass criterion: median errors of the object relative to the camera at the last context
+frame on the test sets.}
+\label{tab:pass}
+\end{table}
+
+\textbf{Outcome against the limit.} No run passes as defined (Table~\ref{tab:pass}). C meets the
+orientation limit on both test sets and misses the position limit by 0.2\,mm on the open scene and
+1.2\,mm on the randomised rooms. Over all ten context frames instead of the last one, its median
+position error is 9.0 and 9.9\,mm; the limit was defined on the last frame, the initial condition of
+a rollout, and we keep that definition. D misses by more than an order of magnitude. By the rule
+fixed beforehand the read-out is therefore not changed further. We nevertheless adopt C as the
+robust configuration: its miss is within what a single training run can decide, and it is the only
+configuration whose accuracy holds on every test set, including the open scene, whose layout no
+training room reproduces exactly.
+
+\textbf{What each change contributed.} The three questions of the study have clear answers.
 \begin{enumerate}
-\item Does per-pixel normalisation alone (A2) reduce the background shift, and does it keep the
-moving-camera accuracy of A1?
-\item Does the object-centred read-out (A3) bring the open-scene error of the moving-camera model
-from 374\,mm towards the 5\,mm of matched backgrounds, and the paired shift towards zero?
-\item Does background randomisation add robustness to unseen rooms beyond the read-out, measured on
-\code{ball\_magnus\_moving} against \code{ball\_magnus\_moving\_random} and on the original open scene,
-whose palette and geometry the randomised training never contains exactly?
+\item \emph{Per-pixel normalisation alone (A2) does not help.} Its background shifts are as large as
+A1's or larger (640\,mm and $22^\circ$ between open scene and room, against 382\,mm and $20^\circ$),
+while its accuracy on the fixed room colours stays close to A1's (5.8\,mm, $1.36^\circ$). It removes
+one path, whole-image statistics, but the whole-image keypoints still read the background.
+\item \emph{The object-centred read-out alone (B) does not help either.} On familiar rooms it is the
+most accurate model (5.6\,mm, $1.15^\circ$, angular-velocity $R^2$ 0.98), but on the open scene and on
+randomised rooms its orientation is at chance level ($127$--$135^\circ$). Figure~\ref{fig:attention-glimpse}
+shows the two mechanisms: background moves the crop off the ball, and with the crop on the ball an
+unfamiliar room still corrupts the reading.
+\item \emph{Randomised rooms help only together with the object-centred read-out.} C reduces the
+paired shifts to 5.2\,mm and $1.1^\circ$ (open scene against room) and 9.9\,mm and $2.0^\circ$ (fixed
+against randomised colours), two orders of magnitude below B. D, trained on exactly the same data,
+does not learn the object position at all.
 \end{enumerate}
-\end{pending}
+
+\begin{keyresult}
+Neither the architectural change nor the data change makes the observer robust by itself; together
+they do. Structure tells the network where to look, data variation tells it what to ignore.
+\end{keyresult}
+
+\subsection{Why the whole-image read-out fails on randomised rooms}
+\label{sec:why-d}
+D's keypoints concentrate on the ball more than those of any fixed-room model
+(Figure~\ref{fig:keypoints}), yet its position error stays at the spread of the data. A diagnostic
+measures, at the last context frame of 160 test windows, the fraction of keypoint attention within
+24\,px of the projected object origin, and how the object's predicted image position relates to the
+true one: the least-squares slope of predicted against true image coordinates is 1 for an unbiased
+estimate and 0 for a constant (Table~\ref{tab:keypoints}).
+
+\begin{table}[h]\centering\small
+\begin{tabular}{llrrr}
+\toprule
+run & test set & attention near object & slope & bearing error (px) \\
+\midrule
+A1 & fixed room colours & 0.097 & 0.996 & 0.5 \\
+A2 & fixed room colours & 0.102 & 0.996 & 0.6 \\
+A1 & randomised rooms & 0.028 & 0.720 & 78.1 \\
+A2 & randomised rooms & 0.016 & 0.022 & 91.0 \\
+D & randomised rooms & 0.188 & 0.011 & 29.3 \\
+D & fixed room colours & 0.181 & 0.009 & 28.8 \\
+\bottomrule
+\end{tabular}
+\caption{Whole-image keypoint read-out (\code{diagnostics/keypoint\_attention.py}). Attention near
+object: mean fraction of each keypoint's attention within 1.5 cells (24\,px) of the projected
+object origin. Slope: predicted against true image coordinates of the object. Bearing error: median
+image distance between predicted and true object position.}
+\label{tab:keypoints}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=.85\textwidth]{figures/attention_keypoints_random.png}
+\caption{Whole-image keypoints on the same randomised-room window. Left: frame with the keypoint
+coordinates (red); then the first four attention maps, each scaled to its own maximum. A2, trained
+on fixed room colours, attends to the walls and image borders. D attends to the ball, but its
+coordinates are pulled towards the image centre and its pose is wrong.}
+\label{fig:keypoints}
+\end{figure}
+
+Three observations follow. First, the fixed-room models locate the object perfectly
+(slope 0.996) although only 10\,\% of their keypoint attention lies on it, so their position does not
+come from the keypoint coordinates of the ball alone; their collapse on randomised rooms (slope 0.02
+for A2) suggests that they read the position partly relative to the familiar room. Second, D puts
+almost twice as much attention on the ball, but its predicted image position is practically
+constant (slope 0.01) on both kinds of room: it predicts the mean position. Each attention map has a peak of 3--20\,\% of its weight on the ball and spreads the rest thinly over the image, so the soft-argmax
+coordinates are pulled towards the image centre. Third, once the room cannot serve as a reference,
+the whole-image read-out has no mechanism that turns a small peak into a precise coordinate within
+75 epochs; the glimpse has one, a locator trained by its own heatmap target. We did not test whether
+D would learn with much longer training.
+
+\subsection{The price of robustness: precision}
+C is about twice as inaccurate as the fixed-room models on familiar rooms: 9.4\,mm and $1.97^\circ$
+on the fixed room colours against 5.6\,mm and $1.15^\circ$ for B. Table~\ref{tab:depth} shows that
+this is not a systematic depth error. Along and across the viewing ray C's errors are both about 1.8
+times B's, the mean signed error along the ray is at most 1.4\,mm, and a global depth scale changes
+nothing. The loss is in precision, not in calibration. Acceleration $R^2$ drops from 0.71--0.83 to
+0.65--0.75, rollout errors after five frames rise from 6.0\,mm and $1.9^\circ$ to 10--12\,mm and $3.1$--$3.3^\circ$, and the gravity direction error rises from $0.07^\circ$ to $0.4^\circ$, because
+the scene descriptor must now read gravity from rooms of changing appearance. With the same number
+of trajectories and epochs, the network has to cover a much wider distribution; whether more data or
+longer training would close the gap was not tested.
+
+\begin{table}[h]\centering\small
+\input{tables/depth.tex}
+\caption{Position errors over all context frames (medians), split along and across the true viewing
+ray. bias: mean signed error along the ray (positive: too far). depth scale: the single factor that
+best rescales the predicted positions along their rays; scale-aligned: error after that rescaling.}
+\label{tab:depth}
+\end{table}
+
+\subsection{Transfer to an unseen object: the cube}
+C was evaluated on all 500 trajectories of the cube (\code{cube\_tetr4\_rerender}): the same camera
+and open scene as \code{ball\_magnus}, a 10\,cm cube instead of the 20\,cm ball, and markers in the
+same directions from the centre. The cube is unlike anything in C's training data in four ways:
+its size, its outline and flat shading, the markers' distances from the centre (and so their
+spacing), and the markers' appearance as beads protruding from the faces.
+
+\begin{figure}[h]\centering
+\includegraphics[width=.95\textwidth]{figures/attention_cube.png}
+\caption{C on the cube: locator heatmap and crop for four windows, chosen to span the orientation
+errors of the first ten windows with attention images ($2.5$--$40.8^\circ$; test median $33^\circ$).}
+\label{fig:cube}
+\end{figure}
+
+The locator finds the cube in every inspected window (Figure~\ref{fig:cube}), but the pose does not
+transfer (Tables~\ref{tab:cube} and \ref{tab:depth}). The position error, 267\,mm, lies almost
+entirely along the viewing ray: the cube is placed 270\,mm too far away on average, while the
+error across the ray is 28\,mm. This is the size--depth ambiguity of a single camera; a smaller
+object is read as a more distant one. Removing one global depth scale reduces the error to 70\,mm,
+still almost eight times C's error on the ball (9.0\,mm). The orientation error is $33^\circ$ (interquartile range
+22--$50^\circ$): far better than chance, so the markers carry information, but far from usable. Two
+components of the linear velocity transfer ($R^2$ 0.91 and 0.90), the third and the angular velocity
+do not ($R^2$ 0.08 and $-0.27$ on average). A0 had 603\,mm and $16.5^\circ$ on the original cube
+renders; the two models differ in frame, read-out and training data, so the comparison does not
+attribute the difference.
+
+\begin{keyresult}
+Robustness extends to the variation that was trained: C, trained on randomised rooms, handles an
+unseen room layout, but not an unseen object. Metric depth from one camera is tied to the object's
+size, and orientation to the object's appearance as a whole.
+\end{keyresult}
 
 %==================================================================================================
 \section{Discussion}
@@ -791,13 +965,48 @@ serves; and an object pathway that is isolated from the shared encoder did not l
 orientation at all, whereas the same crop read from the shared encoder did. Short sanity runs on the
 full model with the real schedule were decisive each time; isolated component tests were not.
 
-\textbf{Why structure as well as more data.} Background randomisation widens the distribution, but
-leaves the shortcut available. Physically the object pose does not depend on the background, so
-per-pixel normalisation and the glimpse aim to narrow the paths by which it can enter. They do not
-close them (Section~\ref{sec:remaining}), so the structure alone guarantees no invariance, and what
-each ingredient contributes has to be measured. The changes also prepare the next steps: the glimpse provides a bearing (its centre) and a
-crop at the object's apparent size, the ingredients of a scale-free translation, and its
-layout of object features is the natural place to attach body-frame features.
+\textbf{Why structure as well as more data.} Physically the object pose does not depend on the
+background, so per-pixel normalisation and the glimpse narrow the paths by which it can enter. They
+do not close them (Section~\ref{sec:remaining}), and the experiments show that they are not
+sufficient by themselves (B) and that data variation is not sufficient without them (D). The
+structure also prepares the next steps: the glimpse provides a bearing (its centre) and a crop at
+the object's apparent size, the ingredients of a scale-free translation, and its layout of object
+features is the natural place to attach body-frame features.
+
+\textbf{Lessons learned.}
+\begin{enumerate}
+\item \emph{Accuracy on the training distribution says nothing about what the network uses.} Every
+model reached 5--6\,mm and about $1^\circ$ on familiar rooms; their errors on a new room ranged from
+10\,mm to 670\,mm. Paired renders that change one factor at a time are cheap and decisive, and belong
+in every evaluation.
+\item \emph{A network uses every cue that correlates with the target.} The fixed-room models located
+the ball relative to the room. Where a cue must not be used, the training data has to break the
+correlation.
+\item \emph{Structure and data are complements.} The object-centred read-out made the right cue easy
+to learn; randomisation made the wrong cues useless. Either alone failed.
+\item \emph{Structure narrows, it does not guarantee.} The read-out still has a global locator, a
+crop with background in it and global normalisation in the motion encoder. Robustness is a measured
+property of a trained model on a stated range of variation, not a property of an architecture.
+\item \emph{Robustness costs precision at a fixed budget.} C has about twice the error of the
+fixed-room models on familiar rooms.
+\item \emph{Generalisation reaches as far as the variation that was trained.} Randomised rooms gave
+robustness to rooms, not to objects. A new object changed apparent size, outline and marker
+spacing, and the pose failed.
+\item \emph{Short full-model runs on the real schedule decide design questions; isolated component
+tests did not.} Four read-out versions were rejected or fixed by 2--12-epoch runs of the full model.
+\item \emph{Fix the success criterion before the results.} The limit decided this study more cleanly
+than any interpretation afterwards would have, including for a narrow miss.
+\end{enumerate}
+
+\textbf{Conclusion.} The anchor-frame formulation works for a moving camera: ego-motion and object
+motion are separated, gravity is estimated in the observer's frame, and composition is exact by
+construction. Its object read-out, however, learned the room along with the ball. An object-centred
+read-out trained on randomised rooms removes this dependence for rooms, at about twice the error on
+familiar ones, and narrowly misses the limit set for robustness. The observer does not yet
+generalise to new objects: depth is tied to the object's size and orientation to its overall
+appearance. Both are what the roadmap addresses next with scale as an explicit quantity and
+body-frame features. The central claim of the project, that an explicit SE(3) state gives better
+long-horizon rollouts, concerns the dynamics and is not tested by these experiments.
 
 \textbf{Open points.}
 \begin{itemize}
@@ -806,7 +1015,12 @@ this needs an equal-seed comparison on the same evaluation windows.
 \item The rollout comparison against a gravity-only baseline in the anchor frame is not yet part of the
 evaluation.
 \item Monocular depth remains tied to apparent size, a known limit of learned object pose estimation
-\cite{xiang2018posecnn}; the glimpse removes background dependence, not the size--depth ambiguity.
+\cite{xiang2018posecnn}; the cube confirms it (270\,mm along the ray against 28\,mm across). The
+glimpse reduces background dependence, not the size--depth ambiguity.
+\item Each configuration was trained once; the differences between B, C and D are far larger than
+seed variance is likely to be, but the 0.2--1.2\,mm by which C misses the limit is not.
+\item Whether D would learn the position with much longer training, and whether more trajectories
+would close C's precision gap, was not tested.
 \item The locator target and all pose targets are privileged simulation signals; on real video they
 must be replaced by structural identities and future-observation prediction.
 \end{itemize}
@@ -823,7 +1037,11 @@ ball_project prepare --dataset ball_magnus_enclosed
 ball_project prepare --dataset ball_magnus_moving_random
 ball_project train --run step1_channel_norm      # A2
 ball_project train --run step1_glimpse           # A3
-ball_project train --run step1_glimpse_random    # A3, randomised rooms
+ball_project train --run step1_glimpse_random    # A3, randomised rooms (C)
+ball_project train --run step1_channel_norm_random  # A2, randomised rooms (D)
+ball_project prepare --dataset cube_tetr4_rerender
+ball_project evaluate --run step1_glimpse_random \
+    --dataset cube_tetr4_rerender --split all
 ball_project evaluate --run RUN --dataset ball_magnus_moving
 ball_project evaluate --run RUN --dataset ball_magnus_enclosed --split test
 ball_project evaluate --run RUN --dataset ball_magnus --split test
@@ -840,8 +1058,14 @@ python reports/261129_anchor-frame-observer/generate_report_figures.py \
     --workspace local_experiments/accel_magnus
 make -C reports/261129_anchor-frame-observer
 \end{verbatim}
+Keypoint diagnostic of Table~\ref{tab:keypoints}, from the report folder:
+\begin{verbatim}
+python diagnostics/keypoint_attention.py ../../local_experiments/accel_magnus \
+    step1_channel_norm_random ball_magnus_moving_random
+\end{verbatim}
 Run configurations (model section of \code{training.yaml}): A2 sets \code{normalisation: channel};
 A3 additionally sets \code{object\_readout: glimpse}, \code{glimpse\_px: 96} and \code{loss.locator: 1.0}.
+C and D train on \code{ball\_magnus\_moving\_random} with the configurations of A3 and A2.
 The evaluations on other datasets use \code{--split test}, because the \code{ball\_magnus} family shares
 its trajectories and splits; evaluating on all trajectories would include training trajectories.
 
