@@ -585,7 +585,9 @@ backgrounds. For A1 trained with a moving camera, the open scene against the roo
 predicted object position by 382\,mm and its orientation by $20.5^\circ$ (median over 620 windows),
 its velocity by 0.54\,m/s and its angular velocity by 5.1\,rad/s; the camera position and gravity
 barely move. The same comparison against the static-camera windows of \code{ball\_magnus\_moving}
-(138 windows) gives 385\,mm and $19.6^\circ$.
+(138 windows) gives 385\,mm and $19.6^\circ$. The fixed-camera A1, trained on the open scene, is
+sensitive in the opposite direction but less: 66.5\,mm and $3.05^\circ$ (its error grows from 4.3\,mm
+on the open scene to 65\,mm in the room). Neither formulation is background-invariant by itself.
 
 \begin{table}[h]\centering\scriptsize
 \resizebox{\textwidth}{!}{\input{tables/background.tex}}
