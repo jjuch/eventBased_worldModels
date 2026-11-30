@@ -172,6 +172,7 @@ linear acceleration at the last context frame given the true velocities (gravity
 | pilot, plan settings (100 epochs) | 212 mm | 14.9 deg | 2.32 |
 | 400 epochs | 157 mm | 14.1 deg | 2.14 |
 | 100 epochs, position error divided by 0.1 m (weight 12.9) | 152 mm | 14.9 deg | 1.72 |
+| plan settings, every rollout started from the TRUE pose and twist | 168 mm (from the true state) | | 2.12 |
 | gravity only | 252 mm | 111 deg | 2.04 |
 | noisy-context oracle | 27 mm | 1.8 deg | |
 
@@ -184,7 +185,15 @@ linear acceleration at the last context frame given the true velocities (gravity
   context frame (oracle fit 0.16). Untested hypothesis: the 50-step rollout loss trains the state
   estimate and the dynamics poorly.
 - Diagnostic scripts and runs: `local_experiments/rollout_a/diagnostics/`, `runs/diag_*`.
+- Starting from the true pose and twist does not help the force (2.12): the noisy starting state is
+  not why it is missed. The cause lies in learning the force through the rollout loss. The angular
+  acceleration stays poor as well (7.1 rad/s^2; direct fit 2.3 over all frames).
 - **No training setting of the plan has been changed.**
+
+**Open, raised on 30 Nov 2026: the forecaster inputs (section 3).** The plan gives poses only. The
+image observer estimates pose, twist and acceleration, and the roadmap intends a rollout to start
+from that state. Proposal under discussion: give all forecasters pose, twist and acceleration, with
+a noise model measured from the observer's errors. Not decided; section 3 is unchanged.
 
 ## 8. Compute
 
