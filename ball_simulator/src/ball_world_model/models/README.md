@@ -41,3 +41,25 @@ Every term is dimensionless, so the weights in `training.yaml` are directly comp
 - Use `precision: 32-true`. Frame differences are smaller than bfloat16 resolution.
 - If the trajectories have no gravity, drag or Magnus effect, acceleration is identically zero. Training prints this, and the evaluator reports R² as undefined for those components.
 - Carrier points (`geometry/se3.py: carrier_state/velocity/acceleration`) are kept as tested geometry utilities for the contact stage; they are no longer trained, since they are exact functions of pose and twist.
+## Object read-out and background invariance
+
+The object pose relative to the camera depends only on the object's pixels, so the background
+must not move it. Two settings in `model:` control this (defaults reproduce earlier checkpoints):
+
+| setting | `image` / `group` (earlier) | `glimpse` / `channel` |
+|---|---|---|
+| `normalisation` (frame encoder) | GroupNorm: whole-image statistics, distant background shifts the features at the object | LayerNorm over the channels of each pixel: a feature depends only on its receptive field (91 px) |
+| `object_readout` | soft keypoints over the whole image; uniform keypoints act as background pools | `glimpse.py`: locator heatmap -> 96 px crop -> keypoints inside the crop, in image coordinates; object motion pooled in a window around the object |
+
+```text
+maps F[k] ── locator (1x1 conv, softmax over h x w) ── centre c[k] ──┐   loss.locator: KL to a
+frames I[k] ── crop G x G px around c[k] (detached) ── glimpse encoder ── keypoints + c[k] ── pose_head
+F[k], F[k+1] ── object IntervalMotionEncoder, pooled in a Gaussian window around c[k], c[k+1]
+```
+
+- The locator needs its own target (`loss.locator`, a heatmap around the projected object origin;
+  `focal_length_px` comes from the dataset's rendering.yaml). Without it the crop rarely contains
+  the ball, no pose gradient reaches the crop, and the locator does not learn.
+- Keypoints in image coordinates (`c[k]` + offset in the crop) make the crop placement cancel.
+- Diagnostics: `evaluate-kinematic` writes `attention/`; `compare-backgrounds` measures how far
+  the predictions move between two renders of the same windows with different backgrounds.
