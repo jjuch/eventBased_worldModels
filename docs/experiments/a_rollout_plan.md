@@ -82,6 +82,31 @@ predicting the change of velocity and spin directly, without impulse and inertia
 - **Consequence:** the strongest competitor is now RigidFormer, and the comparable benchmark is MOVi,
   which has object-object contact (roadmap step 6), not only object-surface contact.
 
+## 3b. Simulator choice: Drake hydroelastic contact (decided 30 Nov 2026)
+
+Goal set by the author: contact must be intricate and nonlinear, since a learned model is only
+worth it where simple models fail; physical accuracy is secondary. PyBullet was tried and removed
+(never committed): impulse-based rigid contact with one restitution for every impact speed,
+inaccurate for flat multi-point impacts, and energy gains of up to 23 % at restitution >= 0.8.
+
+Drake 1.58, hydroelastic contact (soft contact patch with a pressure field), Hunt-Crossley
+dissipation, Coulomb friction; discrete plant with the "similar" approximation, time step 0.1 ms;
+compliant objects (modulus 5 MPa), rigid walls. Strict hydroelastic mode is required: with the
+fallback option, compliant walls silently reduced every contact to a single point.
+Checks (`local_experiments/rollout_a/diagnostics/drake_contact_tests.py`, output saved there):
+
+| check | result |
+|---|---|
+| restitution against impact speed (gravity off) | falls with speed, e.g. sphere at dissipation 0.5 s/m: 0.81, 0.70, 0.56, 0.39 at 0.5, 1, 2, 4 m/s |
+| shape and orientation | cube face-first 0.62-0.36, corner-first 0.84-0.40 (same settings) |
+| spinning sphere into a wall at 2 m/s | spin turns into sideways velocity: 20 rad/s -> 0.29 m/s, 120 rad/s -> 1.17 m/s; energy lost 25 % without spin, 45 % at 120 rad/s |
+| cube tilted 20 deg, dropped at 2 m/s | 0.74 m/s horizontal velocity and 12 rad/s spin from a vertical impact |
+| energy over random spinning throws (sphere, cube, tetrahedron) | never increases |
+| speed | 1 s of a bouncing cube: about 0.2 s of computing |
+
+Per-trajectory material parameters for the dataset: hydroelastic modulus, Hunt-Crossley
+dissipation and friction. Open: the time-step study, and calibration against the real cube tosses.
+
 ## 4. Inputs and targets
 
 - **Phase 1:** the true pose and twist of the context frames, the shape (body-frame mesh vertices)
