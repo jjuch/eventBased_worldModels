@@ -6,12 +6,15 @@ Modes, drawn per trajectory with ``camera_motion.fractions``:
     drift      base camera plus smooth translation and rotation (sums of sinusoids)
     tracking   drifting position; the camera looks at a lagged copy of the object position
     co_moving  base orientation; the position follows a lagged copy of the object displacement
+    following  the position follows a lagged copy of the object displacement and the camera looks
+               at the lagged object: it translates and rotates to keep the object close and in view
 
 All motion is C2-continuous: sinusoids are smooth, and the lag is a critically damped
 second-order filter, whose output has a continuous second derivative for a continuous input.
 A path is rejected and redrawn when the object leaves the image or comes closer than
-``minimum_distance``, or when the camera moves further than ``maximum_offset`` from the base
-position. After ``maximum_attempts`` rejected paths the trajectory is skipped.
+``minimum_distance``, when the camera moves further than ``maximum_offset`` from the base
+position, or when it leaves the region bounded by the scene's surfaces (a camera outside a wall
+sees only the wall). After ``maximum_attempts`` rejected paths the trajectory is skipped.
 
 Camera states are evaluated on a dense grid (``DENSE_SUBSTEPS`` per observation interval) for the
 filter and the velocities, then sampled at the object observation times.
@@ -28,7 +31,10 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from .camera_axes import CameraIntrinsics, look_at_opencv, world_to_camera
+from .camera_optimiser import CAMERA_SURFACE_CLEARANCE, load_surface_planes
 from .config import CameraMotionConfig, RenderConfig
+
+Plane = tuple[np.ndarray, np.ndarray]  # point, unit normal pointing into the scene (m)
 
 DENSE_SUBSTEPS = 20
 SINUSOIDS_PER_AXIS = 3
@@ -144,10 +150,18 @@ def _dense_path(
         )
         return positions, rotations
 
-    if mode == "co_moving":
-        gain = rng.uniform(*motion.co_moving_gain)
+    if mode in ("co_moving", "following"):
+        gain = rng.uniform(*motion.co_moving_gain) * np.asarray(motion.follow_axis_gain)
         positions = base_position + gain * (lagged_object - lagged_object[0])
-        return positions, np.repeat(base_rotation[None], count, axis=0)
+        if mode == "co_moving":
+            return positions, np.repeat(base_rotation[None], count, axis=0)
+        rotations = np.stack(
+            [
+                look_at_opencv(position, target)
+                for position, target in zip(positions, lagged_object, strict=True)
+            ]
+        )
+        return positions, rotations
 
     raise ValueError(f"Unknown camera motion mode: {mode!r}.")
 
@@ -160,10 +174,15 @@ def path_is_valid(
     base_position: np.ndarray,
     intrinsics: CameraIntrinsics,
     motion: CameraMotionConfig,
+    planes: tuple[Plane, ...] = (),
 ) -> bool:
-    """Bounded offset, object far enough away, object disc fully inside the image with margin."""
+    """Bounded offset, camera inside every surface plane, object far enough away, object disc
+    fully inside the image with margin."""
     if np.linalg.norm(positions - base_position, axis=1).max() > motion.maximum_offset:
         return False
+    for point, normal in planes:
+        if ((positions - point) @ normal).min() < CAMERA_SURFACE_CLEARANCE:
+            return False
     in_camera = world_to_camera(object_position, positions, rotations)
     depth = in_camera[:, 2]
     if np.any(depth < motion.minimum_distance):
@@ -185,10 +204,12 @@ def generate_camera_path(
     object_radius: float,
     config: RenderConfig,
     trajectory_index: int,
+    planes: tuple[Plane, ...] = (),
 ) -> CameraPath | None:
     """Camera path for one object trajectory, or None when no valid path was found.
 
-    object_time [N] s, object_position [N, 3] m (world frame), object_radius m (bounding radius).
+    object_time [N] s, object_position [N, 3] m (world frame), object_radius m (bounding radius),
+    planes: the scene's surfaces, which every camera position must stay inside.
     Reproducible: the random stream depends only on ``camera_motion.seed`` and the index.
     """
     motion = config.camera_motion
@@ -196,8 +217,17 @@ def generate_camera_path(
     modes = sorted(motion.fractions)
     mode = str(rng.choice(modes, p=[motion.fractions[name] for name in modes]))
 
-    base_position = np.asarray(config.camera.location, dtype=float)
-    base_rotation = look_at_opencv(base_position, np.asarray(config.camera.target, dtype=float))
+    if motion.base == "per_trajectory":
+        azimuth = np.deg2rad(motion.follow_azimuth_deg)
+        elevation = np.deg2rad(motion.follow_elevation_deg)
+        direction = np.array([np.cos(elevation) * np.cos(azimuth),
+                              np.cos(elevation) * np.sin(azimuth), np.sin(elevation)])
+        base_target = np.asarray(object_position[0], dtype=float)
+        base_position = base_target + motion.follow_distance * direction
+    else:
+        base_position = np.asarray(config.camera.location, dtype=float)
+        base_target = np.asarray(config.camera.target, dtype=float)
+    base_rotation = look_at_opencv(base_position, base_target)
     intrinsics = CameraIntrinsics.from_render_config(config.model_dump(mode="json"))
 
     observation_count = len(object_time)
@@ -222,6 +252,7 @@ def generate_camera_path(
             base_position,
             intrinsics,
             motion,
+            planes,
         ):
             continue
         dt = float(dense_time[1] - dense_time[0])
@@ -250,6 +281,7 @@ def write_camera_paths(
     output.parent.mkdir(parents=True, exist_ok=True)
     skipped: list[str] = []
     written = 0
+    planes = tuple(load_surface_planes(dataset))
     temporary = output.with_suffix(".partial.h5")
     with h5py.File(dataset, "r") as source, h5py.File(temporary, "w") as target:
         target.attrs["camera_axes"] = "opencv: x right, y down, z forward"
@@ -271,6 +303,7 @@ def write_camera_paths(
                 float(group["parameters"].attrs["radius"]),
                 config,
                 int(trajectory_id),
+                planes,
             )
             if path is None:
                 skipped.append(trajectory_id)

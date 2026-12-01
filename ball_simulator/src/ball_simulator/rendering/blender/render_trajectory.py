@@ -1189,10 +1189,12 @@ def setup_scene(job: dict):
     world.node_tree.nodes["Background"].inputs["Strength"].default_value = float(cfg["lighting"]["world_strength"])
 
     add_camera(cfg["camera"])
-    target = cfg["camera"]["target"]
     lighting = cfg["lighting"]
-    add_area_light("Key", KEY_LIGHT_LOCATION, float(lighting["key_energy"]), float(lighting["key_size"]), target)
-    add_area_light("Fill", FILL_LIGHT_LOCATION, float(lighting["fill_energy"]), float(lighting["fill_size"]), target)
+    target = lighting.get("light_target") or cfg["camera"]["target"]
+    key_location = lighting.get("key_location") or KEY_LIGHT_LOCATION
+    fill_location = lighting.get("fill_location") or FILL_LIGHT_LOCATION
+    add_area_light("Key", key_location, float(lighting["key_energy"]), float(lighting["key_size"]), target)
+    add_area_light("Fill", fill_location, float(lighting["fill_energy"]), float(lighting["fill_size"]), target)
 
 
 def remove_object_and_mesh(obj) -> None:

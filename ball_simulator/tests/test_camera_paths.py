@@ -14,7 +14,7 @@ from ball_simulator.rendering.camera_paths import (
 )
 from ball_simulator.rendering.config import RenderConfig
 
-MODES = ("static", "drift", "tracking", "co_moving")
+MODES = ("static", "drift", "tracking", "co_moving", "following")
 
 
 def _config(mode: str) -> RenderConfig:
@@ -110,13 +110,14 @@ def test_mode_fractions_are_honoured():
                 "focal_length_mm": 42.0,
                 "sensor_width_mm": 36.0,
             },
-            "camera_motion": {"fractions": {mode: 0.25 for mode in MODES}, "seed": 5},
+            "camera_motion": {"fractions": {mode: 1.0 / len(MODES) for mode in MODES}, "seed": 5},
         }
     )
     time, position = _ballistic_object()
     modes = [generate_camera_path(time, position, 0.1, config, index).mode for index in range(200)]
     counts = {mode: modes.count(mode) for mode in MODES}
-    assert all(30 <= count <= 70 for count in counts.values()), counts
+    expected = 200 / len(MODES)  # binomial spread about 6 for five modes
+    assert all(abs(count - expected) <= 16 for count in counts.values()), counts
 
 
 def test_object_leaving_the_image_is_rejected():
@@ -138,3 +139,40 @@ def test_lag_filter_follows_a_ramp_with_constant_delay_from_the_start():
     signal = np.column_stack((speed * time, np.zeros_like(time), np.zeros_like(time)))
     output = critically_damped_lag(signal, dt, lag)
     np.testing.assert_allclose(output[:, 0], signal[:, 0] - lag * speed, atol=1e-9)
+
+
+def _close_following_config(**motion) -> RenderConfig:
+    return RenderConfig.model_validate({
+        "width": 384, "height": 384,
+        "camera": {"location": [0.0, -3.0, 1.0], "target": [0.0, 0.0, 0.5],
+                   "focal_length_mm": 32.0, "sensor_width_mm": 36.0},
+        "camera_motion": {"fractions": {"following": 1.0}, "seed": 3, "base": "per_trajectory",
+                          "follow_distance": 0.8, "maximum_offset": 3.0,
+                          "minimum_distance": 0.3, **motion},
+    })
+
+
+def test_following_camera_starts_close_and_keeps_the_object_close():
+    """A per-trajectory base camera 0.8 m from the object's start, following it over 1.5 m."""
+    config = _close_following_config()
+    time = np.arange(101) * 0.01
+    position = np.column_stack((0.3 + 1.5 * time, 0.2 * time, 0.4 + 0.0 * time))
+    path = generate_camera_path(time, position, 0.05, config, trajectory_index=1)
+    assert path is not None and path.mode == "following"
+    distance = np.linalg.norm(path.position - position, axis=1)
+    assert distance[0] == pytest.approx(0.8, abs=1e-6)
+    assert distance.max() < 1.2  # follows instead of staying behind
+    rotations = Rotation.from_quat(path.quaternion_xyzw).as_matrix()
+    pixels = CameraIntrinsics.from_render_config(config.model_dump(mode="json")).project(
+        world_to_camera(position, path.position, rotations))
+    assert np.all((pixels > 0) & (pixels < 384))
+
+
+def test_cameras_outside_a_wall_are_rejected():
+    """A wall between the base camera and the object: no valid path."""
+    config = _close_following_config()
+    time = np.arange(21) * 0.01
+    position = np.column_stack((0.5 + 0.0 * time, 0.0 * time, 0.4 + 0.0 * time))
+    wall = (np.array([0.0, -0.5, 0.0]), np.array([0.0, 1.0, 0.0]))  # camera side is y < -0.5
+    assert generate_camera_path(time, position, 0.05, config, 1) is not None
+    assert generate_camera_path(time, position, 0.05, config, 1, planes=(wall,)) is None

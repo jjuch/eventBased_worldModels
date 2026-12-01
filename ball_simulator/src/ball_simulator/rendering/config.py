@@ -14,11 +14,22 @@ class CameraConfig(BaseModel):
 
 
 class LightingConfig(BaseModel):
+    """World light and two area lights (energies in W, sizes in m).
+
+    key_location, fill_location  world positions (m) of the area lights; None: positions for the
+        open free-flight scene. A scene with walls needs lights inside them, or walls cast the
+        interior into shadow.
+    light_target  world point (m) the lights face; None: the camera target
+    """
+
     world_strength: float = Field(default=0.18, ge=0.0)
     key_energy: float = Field(default=850.0, ge=0.0)
     key_size: float = Field(default=4.0, gt=0.0)
     fill_energy: float = Field(default=300.0, ge=0.0)
     fill_size: float = Field(default=3.0, gt=0.0)
+    key_location: tuple[float, float, float] | None = None
+    fill_location: tuple[float, float, float] | None = None
+    light_target: tuple[float, float, float] | None = None
 
 
 class OutputConfig(BaseModel):
@@ -107,7 +118,7 @@ class EnvironmentRenderConfig(BaseModel):
             raise ValueError("environment.randomisation acts on the room: set enclosure: true.")
         return self
 
-CameraMotionMode = Literal["static", "drift", "tracking", "co_moving"]
+CameraMotionMode = Literal["static", "drift", "tracking", "co_moving", "following"]
 
 
 class CameraMotionConfig(BaseModel):
@@ -123,6 +134,11 @@ class CameraMotionConfig(BaseModel):
     minimum_distance m, closest camera-to-object distance
     margin_px        smallest gap between the object's image disc and the image border
     maximum_attempts camera paths drawn per trajectory before the trajectory is skipped
+    base             "dataset": every path starts from ``camera``; "per_trajectory": from a
+                     camera follow_distance m from the object's first position, in the direction
+                     (follow_azimuth_deg, follow_elevation_deg), looking at that position
+    follow_axis_gain per-axis share of the object's displacement that co-moving and following
+                     cameras copy (on top of co_moving_gain), e.g. less across a narrow channel
     """
 
     fractions: dict[CameraMotionMode, float] = {"static": 1.0}
@@ -136,6 +152,11 @@ class CameraMotionConfig(BaseModel):
     minimum_distance: float = Field(default=1.0, gt=0.0)
     margin_px: float = Field(default=8.0, ge=0.0)
     maximum_attempts: int = Field(default=50, ge=1)
+    base: Literal["dataset", "per_trajectory"] = "dataset"
+    follow_distance: float = Field(default=0.8, gt=0.0)
+    follow_azimuth_deg: float = 270.0
+    follow_elevation_deg: float = 25.0
+    follow_axis_gain: tuple[float, float, float] = (1.0, 1.0, 1.0)
 
     @model_validator(mode="after")
     def valid_fractions(self) -> "CameraMotionConfig":
