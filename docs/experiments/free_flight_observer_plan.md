@@ -1,6 +1,7 @@
 # Free-flight observer for the contact datasets
 
-Status: **decided 1 December 2026; full training started.** Branch `free-flight-observer`.
+Status: **trained and evaluated 1 December 2026; kept as the baseline.** Branch
+`free-flight-observer`. Outcome at the end.
 
 ## Purpose
 
@@ -70,3 +71,36 @@ floor (1e-6).
 `evaluation_box.yaml` (held-out box, `--split all`). `metrics.json` holds `scene` and `by_shape`
 sections: position, orientation, surface normal and offset, gap (all and within 0.1 m), extent,
 inertia, and free-flight forecast errors after 5 frames.
+
+## Outcome
+
+Median errors at the last context frame (`evaluations/training_shapes_test`, 325 windows;
+`evaluations/held_out_box`, 568 windows):
+
+| quantity | limit | training shapes | held-out box |
+|---|---|---|---|
+| object position | 10 mm | 17.9 mm (miss) | 61.2 mm |
+| object orientation | 3 deg | 3.89 deg (miss) | 15.5 deg |
+| surface normal | 2 deg | 0.09 deg | |
+| surface offset | 10 mm | 4.0 mm | |
+| gap | 10 mm | 8.6 mm | 20.5 mm |
+| extent | 5 mm | below 1 mm | 10.3 mm |
+
+By shape (position, orientation): sphere 13.6 mm, 3.8 deg; tetrahedron 17.3 mm, 3.4 deg; cube
+19.1 mm, 3.5 deg; pyramid 23.6 mm, 7.2 deg.
+
+Diagnosis:
+- **Depth.** Position errors are mostly along the viewing ray. The following cameras kept the
+  object at 0.72-1.0 m, so the predicted depth follows the truth with slope 0.82 (box: 0.40, with
+  a bias of -43 mm). Sideways, the locator is accurate to 1.1 px, but converting pixels to metres
+  through a network costs 3-6 px.
+- **Gravity and roll.** Cameras never rolled, so gravity's x component and the linear
+  acceleration's x component are always zero in the anchor frame and were never learned.
+- **Spin acceleration.** Zero for sphere, cube and tetrahedron; for the pyramid a median of
+  45 rad/s^2. Over the 10 context frames precession changes spin by about 4 rad/s, below the
+  spin error of about 8 rad/s, so it cannot be measured from the frames (R^2 0.29-0.53).
+- **Labels.** Extent, inertia and the projected centre of mass were supervised with their true
+  values, which an unseen shape does not have; this does not meet roadmap principle 10.
+
+Next: the body-latent discussion and a dedicated free-flight dataset (roadmap, section 6 and
+step 3). This observer is the baseline to beat.

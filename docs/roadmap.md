@@ -38,10 +38,29 @@ Since then (report v1.0, `reports/261129_anchor-frame-observer`, tag `step1-obse
 - The open checks for Step 1 are still open: fixed-camera A1 against A0 at equal seed and test
   windows, and A1's rollouts against gravity only.
 
+Free-flight observer on the contact datasets (1 December 2026, plan and outcome:
+`docs/experiments/free_flight_observer_plan.md`): one observer for sphere, cube, pyramid and
+tetrahedron with walls as planes, a shape latent and a derived gap.
+- Walls, gap and extent pass (normal 0.09°, offset 4.0 mm, gap 8.6 mm, extent below 1 mm);
+  position 17.9 mm and orientation 3.9° miss. The held-out box: 61 mm, 15.5°, gap 20 mm.
+- Three causes are specific and fixable, not reasons to drop the approach:
+  - the following camera kept the object at 0.72–1.0 m, so depth barely varied (predicted depth
+    follows the truth with slope 0.82, on the box 0.40) and cameras never rolled (gravity's x
+    component was always zero);
+  - turning a pixel position into metres is left to a network, which loses 3–6 px of the
+    locator's 1.1 px accuracy;
+  - spin acceleration is below the observation noise over 10 frames (precession changes spin
+    by about 0.45 rad/s per frame; the spin error is about 8 rad/s).
+- The shape latent was trained on true extent and inertia labels and the locator on the true
+  projected centre of mass: object-specific facts given as labels, which an unseen shape does not
+  have (principle 10).
+
 ## 2. Design principles
 
 1. **Kinematics is hard-coded or enforced, dynamics is learned.** How a pose evolves under a twist,
-   and how frames compose, holds for every rigid body and through contacts. Forces (gravity, air,
+   and how frames compose, holds for every rigid body and through contacts. So do the rigid-body
+   (Newton–Euler) equations: how a force and torque change velocity and spin through mass and
+   inertia, including the torque-free precession of a non-symmetric body. Forces (gravity, air,
    contact) and object properties are learned. No force law in the network or the losses.
 2. **Relative to what, expressed in which coordinates.** Motion is measured relative to the static
    scene (inertial, where physics is simple) and expressed in observer-centred coordinates
@@ -57,20 +76,32 @@ Since then (report v1.0, `reports/261129_anchor-frame-observer`, tag `step1-obse
    explain how a body's features (corners, edges, prints, or markers on a symmetric body) move in
    the image: a feature's image position is its body-frame position projected through
    camera ∘ ego ∘ object poses. The static scene's features drive ego-motion. The same body-frame
-   features later describe contact geometry for the GNN. Markers are only a special case.
+   features later describe contact geometry for the GNN. Markers are only a special case, and
+   coloured markers are not used on new data: they are too specific to one rendering.
 6. **Observable now, or a latent revealed by motion.** Appearance gives a prior; dynamics update
    it. Object size (hence depth scale), mass ratios, restitution, friction and the spin of a
    featureless sphere are latents with uncertainty, sharpened over time. Gravity fixes an object's
    metric scale through its free-fall curvature; contact links an object's scale to the scene's.
    Scale is per body: the static scene and ego-motion share one, each moving object has its own.
 7. **Symmetry is not a problem.** For a symmetric body only orientation modulo its symmetry group
-   is observable, and its dynamics have the same symmetry. Evaluate with symmetry-aware errors.
+   is observable, and its dynamics have the same symmetry: absolute orientation is not needed.
+   Evaluate with symmetry-aware errors. Spin stays observable while the rotation per frame is
+   below half the symmetry angle (a cube at 100 fps: below about 78 rad/s). Only a continuous
+   symmetry (a plain sphere) hides spin; there a generic surface texture makes it visible, as a
+   seam does on a real ball.
 8. **Own motion is the action.** In an action-conditioned world model, the observer's future motion
    is given (planned), not predicted by the physics. Object dynamics never need the camera motion.
 9. **Structured part, free part.** Each body slot = SE(3) state (integrated by the dynamics) +
    free embedding (appearance, shape, features, uncertainty, physical latent `c`). The SE(3) state
    changes only through the dynamics network, which may read `c`, so the free part cannot quietly
    do the dynamics.
+10. **Universal laws in, object-specific facts inferred.** Laws that hold for every rigid body and
+    every calibrated camera (SE(3) kinematics, pinhole projection, Newton–Euler) may be built in:
+    the network then does not have to approximate them separately for each shape. Facts that
+    differ between objects (shape, size, centre of mass, inertia, material) are never inputs.
+    They are latents inferred from images and motion. Their true values are privileged labels: a
+    scaffold that must be replaceable by structural identities and future prediction, and the
+    model is judged on shapes for which no such label was used.
 
 ## 3. Three teaching signals
 
@@ -115,6 +146,11 @@ Objects with intrinsic asymmetry (printed faces, seams, unequal boxes) and plain
 Lift the image-space soft keypoints to body-frame features; add the feature-projection identity.
 Accept: markerless objects reach marker-level accuracy where observable; symmetric objects are
 scored modulo symmetry.
+
+Proposed data (1 December 2026, details not yet decided): a dedicated free-flight dataset of all
+shapes without coloured markers, with many orientations, spins and spin axes (including the
+unstable intermediate axis of a box), longer free flight so gravity can act as a ruler, and
+cameras that move independently of the object at 0.5–1.5 m with roll.
 
 ### Step 4: belief state
 Recurrent observer with uncertainty (mean and covariance in the SE(3) tangent space, plus `c`),
@@ -171,8 +207,32 @@ Depends on: the Step 1 checks above, and the robustness question of C.
 - **A constant-acceleration fit as the motion estimator:** wrong across contacts; evaluation
   diagnostic only.
 
+- **A camera that follows the object at a fixed distance:** removes depth variation from the data,
+  so depth is learned as a constant (free-flight observer, 1 December 2026). Cameras move
+  independently of the object, at varying distance and with roll.
+- **Coloured markers on every shape:** too specific; corners, edges and generic textures carry the
+  orientation, and symmetric ambiguity is acceptable (principle 7).
+
 ## 6. Open questions
 
+- **The body latent** (under discussion, 1 December 2026). Agreed: the latent is an SE(3) element
+  plus a part that does not change under the group (body-frame quantities), and dynamics act only
+  through the group. Open: how to represent the body-frame part. Candidates:
+  - a shape code with decoders (support function, inertia), as in the free-flight observer;
+  - a learned set of body-frame points with a common margin radius (its support function is
+    `max_k u·p_k + r`; projected points tie it to the image; points near a wall are contact
+    candidates);
+  - equivariant features (vectors that rotate with the body, scalars that do not), pose implicit;
+  - an implicit body-frame distance function (also non-convex shapes, needs 3D or rendering
+    supervision).
+  Also open: which signals replace the shape labels (consistency of body-frame quantities across
+  frames, projection, prediction), how the body frame is fixed for an unseen shape (centre of mass
+  as the point that moves on a parabola in free flight, principal axes from precession), and how
+  evidence is pooled over frames.
+- **Training shapes for perception:** few shapes, as for the dynamics, or many procedurally
+  generated convex shapes, since images of new shapes are cheap in simulation?
+- **Glimpse resolution:** at 1.5 m a 10 cm object spans about 23 px, three cells of the stride-8
+  maps the glimpse reads. Enough for shape, or does the read-out need finer maps?
 - How smooth must camera motion be for ego-motion to stay easy at 100 fps?
 - Does the camera head need its own pathway (global scene features) separate from the object read-out?
 - Uncertainty representation: Gaussian in the tangent space, or samples?
