@@ -9,8 +9,11 @@ import torch
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 
+from scipy.spatial.transform import Rotation
+
 from ball_world_model.config import DataConfig
 from .manifest import load_manifest
+from .scene_geometry import SUPPORT_DIRECTIONS, contact_free_starts, load_scene_geometry
 from .transforms import FrameTransform
 from .discovery import REQUIRED_STATE_FIELDS, animation_frame_paths
 
@@ -41,7 +44,33 @@ class RenderedTrajectoryDataset(Dataset[dict[str, object]]):
         self.config = config
         self.split = split
         self.frame_transform = FrameTransform(config.image)
+        # First frames allowed per trajectory row; None: every start (no contact filter).
+        self.valid_starts: dict[int, np.ndarray] | None = None
+        if config.sampling.contact_free:
+            self._keep_contact_free_trajectories()
         self.windows = self._build_window_index()
+
+    def _keep_contact_free_trajectories(self) -> None:
+        """Find the contact-free window starts of every trajectory and drop trajectories with
+        none (see SamplingConfig.contact_free)."""
+        required = self.config.temporal.required_source_frames
+        if self.config.temporal.frame_stride != 1:
+            raise ValueError("contact_free sampling needs frame_stride 1.")
+        gravity = np.asarray(self.config.gravity_world, dtype=float)
+        starts, keep = {}, []
+        for row_index, row in self.frame.iterrows():
+            with np.load(Path(row["states_path"])) as states:
+                found = contact_free_starts(
+                    np.asarray(states["time"], float), np.asarray(states["linear_velocity"], float),
+                    gravity, required, self.config.sampling.contact_tolerance_mps)
+            if len(found):
+                starts[len(keep)] = found
+                keep.append(row_index)
+        if not keep:
+            raise ValueError(
+                f"No contact-free window of {required} frames in split {self.split!r}.")
+        self.frame = self.frame.loc[keep].reset_index(drop=True)
+        self.valid_starts = starts
 
 
     def _build_window_index(self) -> list[WindowIndex]:
@@ -49,7 +78,8 @@ class RenderedTrajectoryDataset(Dataset[dict[str, object]]):
         windows: list[WindowIndex] = []
 
         for row_index, row in self.frame.iterrows():
-            available = int(row["frame_count"]) - required + 1
+            available = (int(row["frame_count"]) - required + 1 if self.valid_starts is None
+                         else len(self.valid_starts[row_index]))
             if available <= 0:
                 raise ValueError(
                     f"Trajectory {row['trajectory_id']} has {row['frame_count']} frames, "
@@ -74,6 +104,16 @@ class RenderedTrajectoryDataset(Dataset[dict[str, object]]):
     def _start_frame(self, item: WindowIndex, frame_count: int) -> int:
         required = self.config.temporal.required_source_frames
         maximum_start = frame_count - required
+
+        if self.valid_starts is not None:
+            starts = self.valid_starts[item.row_index]
+            if not self.config.sampling.random_start:
+                # Spread the windows over the contact-free starts.
+                count = min(self.config.sampling.windows_per_trajectory, len(starts))
+                return int(starts[(item.window_index * len(starts)) // count])
+            seed = np.random.SeedSequence(
+                [self.config.sampling.seed, item.row_index, item.window_index])
+            return int(np.random.default_rng(seed).choice(starts))
 
         if not self.config.sampling.random_start:
             if self.config.sampling.windows_per_trajectory == 1:
@@ -160,7 +200,26 @@ class RenderedTrajectoryDataset(Dataset[dict[str, object]]):
             sample[f"context_{name}"] = self._tensor(array[context_indices])
             sample[f"future_{name}"] = self._tensor(array[future_indices])
 
+        if "trajectories_path" in row.index:
+            sample.update(self._scene_targets(str(row["trajectories_path"]), data, context_indices))
         return sample
+
+    def _scene_targets(
+        self, trajectories_path: str, data: dict[str, np.ndarray], context_indices: np.ndarray
+    ) -> dict[str, object]:
+        """True shape and surfaces of the trajectory's dataset (world frame), and the gap to each
+        surface at every context frame."""
+        scene = load_scene_geometry(trajectories_path)
+        rotation = Rotation.from_quat(data["quaternion_xyzw"][context_indices]).as_matrix()
+        return {
+            "shape_kind": scene.shape_kind,
+            "shape_support": self._tensor(scene.support(SUPPORT_DIRECTIONS)),
+            "shape_inertia": self._tensor(scene.inertia_per_mass),
+            "surface_point": self._tensor(scene.surface_points),
+            "surface_normal": self._tensor(scene.surface_normals),
+            "context_gap": self._tensor(
+                scene.gaps(data["position"][context_indices].astype(float), rotation)),
+        }
 
 
 def build_dataloader(

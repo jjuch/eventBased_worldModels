@@ -37,9 +37,14 @@ class TemporalConfig(BaseModel):
 
 
 class SamplingConfig(BaseModel):
+    """contact_free: only windows whose frames (context and future) contain no contact impulse,
+    i.e. the velocity changes by gravity alone within contact_tolerance_mps per interval.
+    Trajectories without such a window are left out."""
     windows_per_trajectory: int = Field(default=1, ge=1)
     random_start: bool = False
     seed: int = 20260801
+    contact_free: bool = False
+    contact_tolerance_mps: float = Field(default=5.0e-3, gt=0.0)
 
 
 class SplitConfig(BaseModel):
@@ -113,6 +118,8 @@ class ObserverModelConfig(StrictModel):
     normalisation: Literal["group", "channel"] = "group"
     object_readout: Literal["image", "glimpse"] = "image"
     glimpse_px: int = Field(default=96, ge=16)
+    surface_slots: int = Field(default=0, ge=0)
+    shape_latent_dim: int = Field(default=0, ge=0)
 
 
 class ObserverLossConfig(StrictModel):
@@ -128,6 +135,9 @@ class ObserverLossConfig(StrictModel):
     gravity_scale_deg: float = Field(default=5.0, gt=0.0)
     pose_twist: float = Field(default=0.0, ge=0.0)
     locator: float = Field(default=1.0, ge=0.0)
+    surfaces: float = Field(default=1.0, ge=0.0)
+    surface_normal_scale_deg: float = Field(default=2.0, gt=0.0)
+    shape: float = Field(default=1.0, ge=0.0)
 
 
 class OptimiserConfig(StrictModel):

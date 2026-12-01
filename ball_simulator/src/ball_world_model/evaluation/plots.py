@@ -43,6 +43,12 @@ STYLE_ROLLOUT_FIRST = dict(linestyle=":", linewidth=1.6)
 # Rollout error versus horizon
 # --------------------------------------------------------------------------------------
 
+
+def file_safe(trajectory_id: str) -> str:
+    """Trajectory id usable in a file name ("dataset/00000012" of a combined manifest becomes
+    "dataset__00000012")."""
+    return str(trajectory_id).replace("/", "__")
+
 def horizon_statistics(records: dict[str, np.ndarray]) -> dict[str, dict[str, list[float]]]:
     """Median, quartiles and p95 of rollout errors per horizon step, for both rollouts."""
 
@@ -248,7 +254,7 @@ def trajectory_window_plots(output: Path, records: dict[str, np.ndarray], count:
         return
     output.mkdir(parents=True, exist_ok=True)
     for index in range(min(count, len(records["frame_time"]))):
-        name = f"window_{records['trajectory_id'][index]}_t{records['frame_time'][index, -1]:.3f}.png"
+        name = f"window_{file_safe(records['trajectory_id'][index])}_t{records['frame_time'][index, -1]:.3f}.png"
         _window_figure(output / name, index, records)
 
 
@@ -535,7 +541,7 @@ def rollout_overlay_plots(
             fontsize=10,
         )
         figure.savefig(
-            output / f"overlay_{records['trajectory_id'][index]}.png",
+            output / f"overlay_{file_safe(records['trajectory_id'][index])}.png",
             dpi=150,
             bbox_inches="tight",
         )

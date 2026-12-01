@@ -11,7 +11,12 @@ from ball_world_model.config import DataConfig
 from ball_world_model.data.dataset import RenderedTrajectoryDataset, build_dataloader
 from ball_world_model.data.discovery import validate_trajectory
 from ball_world_model.data.inspection import describe_batch, save_batch_inspection
-from ball_world_model.data.manifest import build_manifest, load_manifest, save_manifest
+from ball_world_model.data.manifest import (
+    build_manifest,
+    combine_manifests,
+    load_manifest,
+    save_manifest,
+)
 from ball_world_model.training import train_kinematic
 from .evaluation_cli import register_evaluation_command
 from .rollout_cli import register_rollout_commands
@@ -21,6 +26,29 @@ app = typer.Typer(
     no_args_is_help=True,
     help="Temporal JEPA tooling for rendered ball trajectories.",
 )
+
+
+@app.command("combine-manifests")
+def combine_manifests_command(
+    dataset: Annotated[
+        list[str],
+        typer.Option("--dataset", help="NAME=path/to/manifest.parquet; repeat for each dataset."),
+    ],
+    output: Annotated[Path, typer.Option("--output", "-o")],
+) -> None:
+    """One manifest for training on several datasets; adds each dataset's true scene geometry
+    (its trajectories.h5) for the surface and shape targets."""
+    sources = {}
+    for entry in dataset:
+        name, separator, path = entry.partition("=")
+        if not separator or name in sources:
+            raise typer.BadParameter("Give --dataset as unique NAME=path.")
+        sources[name] = Path(path)
+    frame = combine_manifests(sources)
+    save_manifest(frame, output)
+    counts = frame.groupby(["dataset", "split"]).size().unstack(fill_value=0)
+    print(counts.to_string())
+    print(f"[green]Saved combined manifest:[/green] {output}")
 
 
 @app.command("build-manifest")

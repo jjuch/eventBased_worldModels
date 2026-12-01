@@ -89,6 +89,15 @@ class ObserverPrediction:
     object_image_centre   located object centre per frame, image coordinates, [B, T, 2]
     object_locator_weights  the locator's softmax over the feature map, [B, T, h, w]
                           (both "glimpse" read-out only, trained by the locator loss; else None)
+    surface_normal, surface_offset
+                          scene surfaces as planes n . x = offset in the anchor frame, [B, S, 3]
+                          and [B, S] m (surface_slots > 0, else None)
+    object_gap            signed gap from each surface to the body's closest point at every
+                          context frame, [B, T, S] m, derived from the planes, the object's anchor
+                          pose and the shape's extent (both surface_slots and shape_latent_dim)
+    shape_latent          [B, Z] (shape_latent_dim > 0, else None), decoded into
+    shape_support         the body's extent along SUPPORT_DIRECTIONS (body frame), [B, K] m
+    shape_inertia         inertia per unit mass, body frame, [B, 3, 3] m^2
     """
 
     object_in_camera: Pose
@@ -99,3 +108,9 @@ class ObserverPrediction:
     keypoint_coordinates: Tensor
     object_image_centre: Tensor | None = None
     object_locator_weights: Tensor | None = None
+    surface_normal: Tensor | None = None
+    surface_offset: Tensor | None = None
+    object_gap: Tensor | None = None
+    shape_latent: Tensor | None = None
+    shape_support: Tensor | None = None
+    shape_inertia: Tensor | None = None

@@ -24,7 +24,12 @@ from ball_simulator.rendering.camera_axes import CameraIntrinsics
 from ball_world_model.config import DataConfig
 from ball_world_model.data.dataset import RenderedTrajectoryDataset, build_dataloader
 from ball_world_model.data.transforms import denormalise_rgb
-from ball_world_model.geometry.se3 import propagate_world, rollout_world, rotation_angle
+from ball_world_model.geometry.se3 import (
+    propagate_world,
+    rollout_torque_free,
+    rollout_world,
+    rotation_angle,
+)
 from ball_world_model.geometry.symmetry import symmetric_rotation_angle
 from ball_world_model.models.state import BodyPrediction, ObserverPrediction
 from ball_world_model.training.module import SE3ObserverModule
@@ -274,12 +279,18 @@ def _window_tensors(
             horizons,
         )
 
-    current_position, current_rotation = rollout(
-        current.twist.linear,
-        current.twist.angular,
-        current.acceleration.linear,
-        current.acceleration.angular,
-    )
+    if prediction.shape_inertia is None:
+        current_position, current_rotation = rollout(
+            current.twist.linear,
+            current.twist.angular,
+            current.acceleration.linear,
+            current.acceleration.angular,
+        )
+    else:  # free flight of a rigid body: torque-free rotation with the decoded inertia
+        current_position, current_rotation = rollout_torque_free(
+            current.pose.position, current.pose.rotation, current.twist.linear,
+            current.twist.angular, current.acceleration.linear, prediction.shape_inertia,
+            horizons)
     still_position, still_rotation = rollout(
         current.twist.linear, current.twist.angular, zero, zero
     )
@@ -442,6 +453,31 @@ def _window_tensors(
         records[f"pred_inner_{kind}_acceleration_from_twist"] = _twist_difference_acceleration(
             getattr(obj.interval_twists, kind), dt
         )
+    records.update(_scene_records(prediction, targets))
+    return records
+
+
+def _scene_records(
+    prediction: ObserverPrediction, targets: AnchorWindowTargets
+) -> dict[str, torch.Tensor]:
+    """Surface-plane, gap and shape errors per window (only for outputs the model has)."""
+    records: dict[str, torch.Tensor] = {}
+    if prediction.surface_normal is not None and targets.surfaces is not None:
+        true = targets.surfaces
+        cross = torch.linalg.cross(prediction.surface_normal, true.normal, dim=-1)
+        records["surface_normal_error_deg"] = torch.rad2deg(torch.atan2(
+            torch.linalg.vector_norm(cross, dim=-1), (prediction.surface_normal * true.normal)
+            .sum(-1)))
+        records["surface_offset_error"] = (prediction.surface_offset - true.offset).abs()
+        records["true_gap"] = true.gap[:, -1]
+        if prediction.object_gap is not None:
+            records["gap_error"] = (prediction.object_gap[:, -1] - true.gap[:, -1]).abs()
+    if prediction.shape_support is not None and targets.shape is not None:
+        records["shape_support_error"] = (
+            prediction.shape_support - targets.shape.support).abs().mean(-1)
+        records["shape_inertia_relative_error"] = torch.linalg.matrix_norm(
+            prediction.shape_inertia - targets.shape.inertia) / torch.linalg.matrix_norm(
+            targets.shape.inertia)
     return records
 
 
@@ -480,6 +516,10 @@ def _collect(
         values.setdefault("camera_mode", []).append(
             np.asarray(batch["camera_mode"][:keep], dtype=str)
         )
+        if "shape_kind" in batch:
+            values.setdefault("shape_kind", []).append(
+                np.asarray(batch["shape_kind"][:keep], dtype=str)
+            )
 
         stored = sum(len(part) for part in images)
         if stored < image_windows:
@@ -631,6 +671,49 @@ def _summary(records: dict[str, np.ndarray]) -> dict[str, Any]:
     )
     summary["viewing_ray"] = _viewing_ray_summary(records)
     summary["by_camera_mode"] = _camera_mode_summary(records)
+    summary.update(_scene_summary(records))
+    return summary
+
+
+# Gaps up to this size (m) at the last context frame count as "near": where contact is imminent.
+NEAR_GAP = 0.1
+
+
+def _scene_summary(records: dict[str, np.ndarray]) -> dict[str, Any]:
+    """Surfaces, gaps and shape, overall and per shape (when the data names the shape)."""
+
+    def section(mask: np.ndarray) -> dict[str, Any]:
+        part: dict[str, Any] = {
+            "windows": int(mask.sum()),
+            "position_error_m": _describe(np.linalg.norm(
+                records["pred_position"][mask] - records["true_position"][mask], axis=-1)),
+            "orientation_error_deg": _describe(records["orientation_error_deg"][mask]),
+            "rollout_final_position_error_m": _describe(
+                records["rollout_current_position_error"][mask][:, -1]),
+            "rollout_final_orientation_error_deg": _describe(
+                records["rollout_current_orientation_error_deg"][mask][:, -1]),
+        }
+        if "surface_normal_error_deg" in records:
+            part["surface_normal_error_deg"] = _describe(records["surface_normal_error_deg"][mask])
+            part["surface_offset_error_m"] = _describe(records["surface_offset_error"][mask])
+        if "gap_error" in records:
+            near = records["true_gap"][mask] <= NEAR_GAP
+            part["gap_error_m"] = _describe(records["gap_error"][mask])
+            part["gap_error_near_m"] = (_describe(records["gap_error"][mask][near])
+                                        if near.any() else None)
+        if "shape_support_error" in records:
+            part["shape_support_error_m"] = _describe(records["shape_support_error"][mask])
+            part["shape_inertia_relative_error"] = _describe(
+                records["shape_inertia_relative_error"][mask])
+        return part
+
+    if "shape_kind" not in records and "surface_normal_error_deg" not in records:
+        return {}
+    everything = np.ones(len(records["true_position"]), dtype=bool)
+    summary: dict[str, Any] = {"scene": section(everything)}
+    if "shape_kind" in records:
+        summary["by_shape"] = {kind: section(records["shape_kind"] == kind)
+                               for kind in sorted(set(records["shape_kind"].tolist()))}
     return summary
 
 

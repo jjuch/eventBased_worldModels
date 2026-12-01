@@ -12,7 +12,9 @@ Every term is dimensionless and O(1) when errors are of typical size:
         construction
     rollout:
         each body's current state is propagated with constant acceleration to the future frames
-        (valid in the anchor frame, which is inertial); errors are scaled like the pose terms
+        (valid in the anchor frame, which is inertial); errors are scaled like the pose terms.
+        With a shape latent, the object's rotation follows the torque-free Euler equations with
+        the decoded inertia instead (free flight: no force but gravity, no torque)
     kinematic (twist-acceleration consistency):
         the velocity change between neighbouring intervals must match the accelerations
     gravity:
@@ -26,6 +28,13 @@ Every term is dimensionless and O(1) when errors are of typical size:
         v_hat[k], per body; the object uses its derived anchor-frame poses, so gradients reach the
         camera pose, the object pose relative to the camera and the twists
 
+    surfaces (surface_slots > 0):
+        plane normal 2 (1 - cos angle) / surface_normal_scale^2, plus the offset error divided by
+        its training-set std. The gap to each surface is derived, not supervised.
+    shape (shape_latent_dim > 0):
+        extent along the support directions and inertia per unit mass, each divided by its
+        training-set std
+
 Composition consistency needs no loss: the object's anchor-frame pose is *derived* as
 T_anchor_camera ∘ T_camera_object, so it holds by construction.
 
@@ -36,6 +45,7 @@ The total is
     + acceleration * (object + camera acceleration) + rollout * (object + camera rollout)
     + kinematic * (object + camera kinematic) + gravity * (direction + magnitude)
     + pose_twist * (object + camera pose-twist) + locator * locator
+    + surfaces * (normal + offset) + shape * (extent + inertia)
 """
 
 from __future__ import annotations
@@ -48,6 +58,7 @@ from torch import Tensor
 
 from ball_world_model.geometry.se3 import (
     chordal_angle_squared,
+    rollout_torque_free,
     rollout_world,
     rotation_angle,
     so3_exp,
@@ -77,10 +88,17 @@ class LossSettings:
     gravity_scale_deg: float = 5.0
     pose_twist: float = 0.0
     locator: float = 1.0
+    surfaces: float = 1.0
+    surface_normal_scale_deg: float = 2.0
+    shape: float = 1.0
 
     @property
     def orientation_scale_rad(self) -> float:
         return math.radians(self.orientation_scale_deg)
+
+    @property
+    def surface_normal_scale_rad(self) -> float:
+        return math.radians(self.surface_normal_scale_deg)
 
     @property
     def gravity_scale_rad(self) -> float:
@@ -135,18 +153,23 @@ def pose_twist_consistency(
 
 
 def _rollout(
-    body: BodyPrediction, future: FuturePoses, position_scale: Tensor, orientation_scale_rad: float
+    body: BodyPrediction,
+    future: FuturePoses,
+    position_scale: Tensor,
+    orientation_scale_rad: float,
+    inertia: Tensor | None = None,
 ) -> tuple[Tensor, Tensor]:
+    """inertia [B, 3, 3] (body frame): rotate torque-free instead of with constant angular
+    acceleration."""
     state = body.current
-    position, rotation = rollout_world(
-        state.pose.position,
-        state.pose.rotation,
-        state.twist.linear,
-        state.twist.angular,
-        state.acceleration.linear,
-        state.acceleration.angular,
-        future.horizons,
-    )
+    if inertia is None:
+        position, rotation = rollout_world(
+            state.pose.position, state.pose.rotation, state.twist.linear, state.twist.angular,
+            state.acceleration.linear, state.acceleration.angular, future.horizons)
+    else:
+        position, rotation = rollout_torque_free(
+            state.pose.position, state.pose.rotation, state.twist.linear, state.twist.angular,
+            state.acceleration.linear, inertia, future.horizons)
     return (
         scaled_mse(position, future.position, position_scale),
         orientation_loss(rotation, future.rotation, orientation_scale_rad),
@@ -251,7 +274,8 @@ def observer_losses(
         body = getattr(prediction, name)
         velocity_scale = (scales[f"{name}_linear_velocity"], scales[f"{name}_angular_velocity"])
         components[f"{name}_rollout_position"], components[f"{name}_rollout_orientation"] = (
-            _rollout(body, futures[name], position_scales[name], orientation_scale)
+            _rollout(body, futures[name], position_scales[name], orientation_scale,
+                     prediction.shape_inertia if name == "object" else None)
             if settings.rollout > 0
             else (zero, zero)
         )
@@ -281,6 +305,8 @@ def observer_losses(
             else (zero, zero)
         )
 
+    components.update(_scene_terms(prediction, targets, scales, settings, zero))
+
     def both(*suffixes: str) -> Tensor:
         return sum(components[f"{name}_{suffix}"] for name in BODIES for suffix in suffixes)
 
@@ -293,8 +319,40 @@ def observer_losses(
         + settings.gravity * (components["gravity_direction"] + components["gravity_magnitude"])
         + settings.pose_twist * both("pose_twist_rotation", "pose_twist_translation")
         + settings.locator * components["object_locator"]
+        + settings.surfaces * (components["surface_normal"] + components["surface_offset"])
+        + settings.shape * (components["shape_support"] + components["shape_inertia"])
     )
     return total, components
+
+
+def _scene_terms(
+    prediction: ObserverPrediction,
+    targets: AnchorWindowTargets,
+    scales: dict[str, Tensor],
+    settings: LossSettings,
+    zero: Tensor,
+) -> dict[str, Tensor]:
+    """Surface-plane and shape losses; zero for outputs the model does not have."""
+    terms = dict.fromkeys(
+        ("surface_normal", "surface_offset", "shape_support", "shape_inertia"), zero)
+    if prediction.surface_normal is not None:
+        if targets.surfaces is None:
+            raise ValueError("The model estimates surfaces, but the data holds no scene geometry "
+                             "(use a manifest with trajectories_path, see combine-manifests).")
+        cosine = torch.nn.functional.cosine_similarity(
+            prediction.surface_normal, targets.surfaces.normal, dim=-1)
+        terms["surface_normal"] = (
+            (2.0 * (1.0 - cosine)).mean() / settings.surface_normal_scale_rad**2)
+        terms["surface_offset"] = scaled_mse(
+            prediction.surface_offset, targets.surfaces.offset, scales["surface_offset"])
+    if prediction.shape_support is not None:
+        if targets.shape is None:
+            raise ValueError("The model has a shape latent, but the data holds no true shape.")
+        terms["shape_support"] = scaled_mse(
+            prediction.shape_support, targets.shape.support, scales["shape_support"])
+        terms["shape_inertia"] = scaled_mse(
+            prediction.shape_inertia, targets.shape.inertia, scales["shape_inertia"])
+    return terms
 
 
 @torch.no_grad()
@@ -340,4 +398,21 @@ def physical_metrics(
         metrics[f"{name}_linear_acceleration_rmse_mps2"] = rmse(
             body.interval_accelerations.linear - target.interval_linear_acceleration
         )
+    if prediction.surface_normal is not None and targets.surfaces is not None:
+        metrics["surface_normal_error_deg"] = unit_vector_angle_deg(
+            prediction.surface_normal, targets.surfaces.normal).mean()
+        metrics["surface_offset_error_m"] = (
+            prediction.surface_offset - targets.surfaces.offset).abs().mean()
+    if prediction.object_gap is not None and targets.surfaces is not None:
+        metrics["object_gap_error_m"] = (
+            prediction.object_gap[:, -1] - targets.surfaces.gap[:, -1]).abs().mean()
+    if prediction.shape_support is not None and targets.shape is not None:
+        metrics["shape_support_error_m"] = (
+            prediction.shape_support - targets.shape.support).abs().mean()
     return metrics
+
+
+def unit_vector_angle_deg(first: Tensor, second: Tensor) -> Tensor:
+    """Angle (deg) between unit vectors [..., 3], via atan2 (accurate near zero)."""
+    cross = torch.linalg.vector_norm(torch.linalg.cross(first, second, dim=-1), dim=-1)
+    return torch.rad2deg(torch.atan2(cross, (first * second).sum(-1)))

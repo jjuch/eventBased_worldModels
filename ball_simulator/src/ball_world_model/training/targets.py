@@ -112,6 +112,29 @@ class FuturePoses:
 
 
 @dataclass(frozen=True)
+class SurfaceTargets:
+    """Scene surfaces as planes n . x = offset in the anchor frame (n points into free space),
+    and the gap from each to the body's closest point.
+
+    normal [B, S, 3], offset [B, S] m, gap [B, T, S] m at every context frame (negative while the
+    compliant contact overlaps the rigid shape).
+    """
+
+    normal: Tensor
+    offset: Tensor
+    gap: Tensor
+
+
+@dataclass(frozen=True)
+class ShapeTargets:
+    """The body's true shape: support [B, K] m, its extent along the K body-frame directions of
+    data/scene_geometry.SUPPORT_DIRECTIONS; inertia [B, 3, 3] m^2, per unit mass, body frame."""
+
+    support: Tensor
+    inertia: Tensor
+
+
+@dataclass(frozen=True)
 class AnchorWindowTargets:
     """All targets of one window, expressed in its anchor frame.
 
@@ -123,6 +146,8 @@ class AnchorWindowTargets:
     object_future, camera_future
                        future poses for rollouts and for drawing future frames
     anchor_in_world    T_W_A [B] (evaluation only)
+    surfaces, shape    scene surfaces and the body's true shape; None when the data holds no
+                       scene geometry (see data/scene_geometry.py)
     """
 
     object: BodyTargets
@@ -133,6 +158,8 @@ class AnchorWindowTargets:
     object_future: FuturePoses
     camera_future: FuturePoses
     anchor_in_world: Pose
+    surfaces: SurfaceTargets | None = None
+    shape: ShapeTargets | None = None
 
 
 def image_coordinates(
@@ -276,4 +303,23 @@ def anchor_window_targets(
         object_future=future(""),
         camera_future=future("camera_"),
         anchor_in_world=Pose(anchor_in_world[0].float(), anchor_in_world[1].float()),
+        surfaces=_surface_targets(batch, anchor_from_world),
+        shape=(ShapeTargets(batch["shape_support"].float(), batch["shape_inertia"].float())
+               if "shape_support" in batch else None),
+    )
+
+
+def _surface_targets(
+    batch: dict[str, Tensor], anchor_from_world: tuple[Tensor, Tensor]
+) -> SurfaceTargets | None:
+    """World-frame planes of the batch -> anchor frame. The gap is frame-independent."""
+    if "surface_normal" not in batch:
+        return None
+    translation, rotation = anchor_from_world
+    normal = _rotate(rotation, batch["surface_normal"].double())
+    point = _rotate(rotation, batch["surface_point"].double()) + translation[:, None]
+    return SurfaceTargets(
+        normal=normal.float(),
+        offset=(normal * point).sum(-1).float(),
+        gap=batch["context_gap"].float(),
     )

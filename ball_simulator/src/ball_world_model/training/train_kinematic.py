@@ -10,22 +10,29 @@ import torch
 
 from ball_world_model.config import DataConfig, KinematicTrainingConfig
 from ball_world_model.data.dataset import RenderedTrajectoryDataset, build_dataloader
-from ball_world_model.models.observer import STANDARDISED_QUANTITIES
+from ball_world_model.models.observer import SCENE_QUANTITIES, STANDARDISED_QUANTITIES
 from .module import SE3ObserverModule
 from .statistics import StateStatistics, compute_statistics
+
+
+def _standardised_names(statistics: StateStatistics) -> list[str]:
+    """The standardised quantities the data provides (scene and shape ones only with scene
+    geometry in the data)."""
+    return [name for name in STANDARDISED_QUANTITIES + SCENE_QUANTITIES
+            if name in statistics.means]
 
 
 def _model_config_with_statistics(model_config: dict[str, object], statistics: StateStatistics) -> dict[str, object]:
     result = dict(model_config)
     result["standardisation"] = {
         name: {"mean": statistics.means[name].tolist(), "std": statistics.stds[name].tolist()}
-        for name in STANDARDISED_QUANTITIES
+        for name in _standardised_names(statistics)
     }
     return result
 
 
 def _report_statistics(statistics: StateStatistics) -> None:
-    for name in STANDARDISED_QUANTITIES:
+    for name in _standardised_names(statistics):
         std = ", ".join(f"{value:.4g}" for value in statistics.stds[name].tolist())
         note = "" if statistics.informative[name] else " <- constant in the data; its R^2 is undefined."
         print(f"[train_kinematic] {name:<29} std = ({std}){note}")

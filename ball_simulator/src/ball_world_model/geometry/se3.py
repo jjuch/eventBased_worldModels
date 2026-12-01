@@ -163,6 +163,55 @@ def rollout_world(
     return torch.stack(positions, dim=1), torch.stack(rotations, dim=1)
 
 
+def torque_free_angular_acceleration(
+    rotation: Tensor, angular: Tensor, inertia_body: Tensor
+) -> Tensor:
+    """Euler's equations without torque, world frame: I_w omega_dot = -omega x (I_w omega), with
+    I_w = R I_body R^T. rotation [B, 3, 3], angular [B, 3] rad/s, inertia_body [B, 3, 3] (any
+    scale: the mass cancels) -> [B, 3] rad/s^2. Zero for isotropic inertia."""
+    world = rotation @ inertia_body @ rotation.transpose(-1, -2)
+    momentum = torch.einsum("bij,bj->bi", world, angular)
+    return torch.linalg.solve(world, -torch.linalg.cross(angular, momentum, dim=-1))
+
+
+def rollout_torque_free(
+    position: Tensor,
+    rotation: Tensor,
+    linear: Tensor,
+    angular: Tensor,
+    linear_acceleration: Tensor,
+    inertia_body: Tensor,
+    horizons: Tensor,
+    substeps: int = 10,
+) -> tuple[Tensor, Tensor]:
+    """Free flight of a rigid body to every horizon [B, F] (s after the state's time).
+
+    Translation: constant linear acceleration (gravity, in closed form). Rotation: torque-free
+    Euler equations with the body's inertia, integrated with the explicit midpoint rule in
+    ``substeps`` steps per horizon interval, so a body that is not inertially symmetric
+    precesses. Returns positions [B, F, 3] and rotations [B, F, 3, 3].
+    """
+    rotations = []
+    elapsed = torch.zeros_like(horizons[:, 0])
+    for step in range(horizons.shape[1]):
+        dt = ((horizons[:, step] - elapsed) / substeps)[:, None]
+        for _ in range(substeps):
+            half = 0.5 * dt * angular
+            middle_rotation = so3_exp(half) @ rotation
+            middle_angular = angular + 0.5 * dt * torque_free_angular_acceleration(
+                rotation, angular, inertia_body)
+            rotation_vector_step = dt * middle_angular
+            rotation = so3_exp(rotation_vector_step) @ rotation
+            angular = angular + dt * torque_free_angular_acceleration(
+                middle_rotation, middle_angular, inertia_body)
+        rotations.append(rotation)
+        elapsed = horizons[:, step]
+    time = horizons[..., None]
+    positions = (position[:, None] + time * linear[:, None]
+                 + 0.5 * time.square() * linear_acceleration[:, None])
+    return positions, torch.stack(rotations, dim=1)
+
+
 def rotation_angle(first: Tensor, second: Tensor) -> Tensor:
     """Geodesic angle in rad between two rotation matrices (for metrics)."""
     return torch.linalg.vector_norm(so3_log(first.transpose(-1, -2) @ second), dim=-1)

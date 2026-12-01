@@ -31,6 +31,8 @@ from ball_world_model.models.observer import SE3Observer
 from ball_world_model.training.module import SE3ObserverModule
 from ball_world_model.training.targets import anchor_window_targets
 
+from .plots import file_safe
+
 
 def _pixels(coordinates: np.ndarray, size: int) -> np.ndarray:
     """Image coordinates in [-1, 1] (pixel centres) -> pixel positions for imshow."""
@@ -133,7 +135,8 @@ def attention_plots(
             break
         centres = _true_centres(batch)
         for index in range(min(len(batch["context_rgb"]), count - drawn)):
-            name = f"window_{batch['trajectory_id'][index]}_start{int(batch['start_frame'][index])}"
+            window = file_safe(batch["trajectory_id"][index])
+            name = f"window_{window}_start{int(batch['start_frame'][index])}"
             attention_figure(
                 output / f"{name}.png",
                 model,
@@ -334,7 +337,8 @@ def compare_backgrounds(
         for side, dataset in enumerate(datasets):
             sample = default_collate([dataset[pair[side]]])
             centres = _true_centres(sample)
-            name = f"window_{sample['trajectory_id'][0]}_start{int(sample['start_frame'][0])}"
+            window = file_safe(sample["trajectory_id"][0])
+            name = f"window_{window}_start{int(sample['start_frame'][0])}"
             attention_figure(
                 output / "attention" / f"{name}_{'ab'[side]}.png",
                 model,

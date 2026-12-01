@@ -64,6 +64,27 @@ def build_manifest(config: DataConfig, *, skip_invalid: bool = False) -> pd.Data
     return frame
 
 
+def combine_manifests(sources: dict[str, str | Path]) -> pd.DataFrame:
+    """One manifest from several datasets' manifests {dataset name: manifest path}.
+
+    Each dataset keeps its own split. Added columns: ``dataset``, ``source_trajectory_id`` and
+    ``trajectories_path`` (the dataset's trajectories.h5, next to its manifest, which holds the
+    true shape and surfaces). ``trajectory_id`` becomes "<dataset>/<id>" so that it stays unique.
+    """
+    parts = []
+    for name, path in sources.items():
+        frame = load_manifest(path)
+        trajectories = Path(path).resolve().parent / "trajectories.h5"
+        if not trajectories.is_file():
+            raise FileNotFoundError(f"{trajectories} (next to the manifest of {name!r}).")
+        frame.insert(0, "dataset", name)
+        frame["source_trajectory_id"] = frame["trajectory_id"]
+        frame["trajectory_id"] = name + "/" + frame["trajectory_id"]
+        frame["trajectories_path"] = str(trajectories)
+        parts.append(frame)
+    return pd.concat(parts, ignore_index=True)
+
+
 def save_manifest(frame: pd.DataFrame, path: str | Path) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)

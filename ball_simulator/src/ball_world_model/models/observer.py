@@ -48,6 +48,7 @@ from typing import Literal
 import torch
 from torch import Tensor, nn
 
+from ball_world_model.data.scene_geometry import SUPPORT_DIRECTIONS
 from ball_world_model.geometry.se3 import compose, rotation_6d_to_matrix
 
 from .frame_encoder import (
@@ -72,6 +73,12 @@ STANDARDISED_QUANTITIES = (
     "camera_linear_acceleration",
     "camera_angular_acceleration",
     "gravity",  # per window, anchor frame
+)
+# Scalar quantities of the scene and shape outputs, standardised in the same way.
+SCENE_QUANTITIES = (
+    "surface_offset",  # m, anchor frame
+    "shape_support",  # m
+    "shape_inertia",  # m^2 per unit mass, diagonal entries
 )
 
 class GridAveragePool(nn.Module):
@@ -111,6 +118,10 @@ class SE3ObserverConfig:
                      models/glimpse.py; use with normalisation "channel".
     glimpse_px       crop size in px for "glimpse", a multiple of 8; must hold the object's
                      largest image disc
+    surface_slots    number of scene surfaces estimated as planes from the scene descriptor
+                     (0: none); slot s is the dataset's surface s
+    shape_latent_dim size of the shape latent read from the object descriptors of all frames
+                     (0: none), decoded into the body's extent and inertia
     """
 
     feature_channels: int = 128
@@ -125,6 +136,8 @@ class SE3ObserverConfig:
     normalisation: Normalisation = "group"
     object_readout: Literal["image", "glimpse"] = "image"
     glimpse_px: int = 96
+    surface_slots: int = 0
+    shape_latent_dim: int = 0
     standardisation: dict[str, dict[str, list[float]]] = field(default_factory=dict)
 
 
@@ -209,6 +222,36 @@ class SE3Observer(nn.Module):
         self.scene_descriptor = SceneDescriptor(config.feature_channels, config.scene_dim)
         self.gravity_head = nn.Linear(config.scene_dim, 3)
 
+        if config.surface_slots:
+            # Per surface: an unnormalised normal (3) and a standardised offset (1).
+            self.surface_head = nn.Linear(config.scene_dim, 4 * config.surface_slots)
+        if config.shape_latent_dim:
+            latent = config.shape_latent_dim
+            self.shape_encoder = nn.Sequential(
+                nn.Linear(config.descriptor_dim, config.descriptor_dim),
+                nn.SiLU(),
+                nn.Linear(config.descriptor_dim, latent),
+            )
+            # Extent along a body-frame direction: h(latent, u), the support function.
+            self.support_decoder = nn.Sequential(
+                nn.Linear(latent + 3, config.descriptor_dim),
+                nn.SiLU(),
+                nn.Linear(config.descriptor_dim, config.descriptor_dim),
+                nn.SiLU(),
+                nn.Linear(config.descriptor_dim, 1),
+            )
+            # Cholesky factor of the inertia: 3 diagonal, 3 lower off-diagonal entries.
+            self.inertia_decoder = nn.Linear(latent, 6)
+            self.register_buffer(
+                "support_directions", torch.tensor(SUPPORT_DIRECTIONS, dtype=torch.float32)
+            )
+
+        for name in SCENE_QUANTITIES:
+            entry = config.standardisation.get(name, {"mean": [0.0], "std": [1.0]})
+            self.register_buffer(f"{name}_mean", torch.tensor(entry["mean"], dtype=torch.float32))
+            self.register_buffer(
+                f"{name}_std", torch.tensor(entry["std"], dtype=torch.float32).clamp_min(1.0e-6)
+            )
         for name in STANDARDISED_QUANTITIES:
             entry = config.standardisation.get(name, {"mean": [0.0] * 3, "std": [1.0] * 3})
             self.register_buffer(f"{name}_mean", torch.tensor(entry["mean"], dtype=torch.float32))
@@ -218,7 +261,8 @@ class SE3Observer(nn.Module):
 
     def scales(self) -> dict[str, Tensor]:
         """Standard deviations used both to decode the heads and to normalise the losses."""
-        return {name: getattr(self, f"{name}_std") for name in STANDARDISED_QUANTITIES}
+        return {name: getattr(self, f"{name}_std")
+                for name in STANDARDISED_QUANTITIES + SCENE_QUANTITIES}
 
     def _decode(self, raw: Tensor, name: str) -> Tensor:
         return raw * getattr(self, f"{name}_std") + getattr(self, f"{name}_mean")
@@ -239,6 +283,39 @@ class SE3Observer(nn.Module):
             self._decode(raw[..., :3], f"{body}_linear_{kind}"),
             self._decode(raw[..., 3:], f"{body}_angular_{kind}"),
         )
+
+    def shape_support(self, latent: Tensor, directions: Tensor) -> Tensor:
+        """The body's extent (m) along unit body-frame directions [B, N, 3] -> [B, N]."""
+        inputs = torch.cat(
+            (latent[:, None].expand(-1, directions.shape[1], -1), directions.float()), dim=-1
+        )
+        raw = self.support_decoder(inputs.float()).squeeze(-1)
+        return (raw * self.shape_support_std + self.shape_support_mean).clamp_min(1.0e-3)
+
+    def _shape_inertia(self, latent: Tensor) -> Tensor:
+        """Symmetric positive-definite inertia per unit mass [B, 3, 3] m^2 (body frame)."""
+        raw = self.inertia_decoder(latent.float())
+        factor = torch.diag_embed(torch.nn.functional.softplus(raw[:, :3]))
+        rows, columns = torch.tril_indices(3, 3, offset=-1)
+        factor = factor.index_put((torch.arange(len(raw))[:, None], rows, columns), raw[:, 3:])
+        return factor @ factor.transpose(-1, -2) * self.shape_inertia_mean
+
+    def _surfaces(self, scene: Tensor) -> tuple[Tensor, Tensor]:
+        """Scene descriptor [B, D] -> plane normals [B, S, 3] and offsets [B, S] m."""
+        raw = self.surface_head(scene.float()).reshape(len(scene), -1, 4)
+        normal = torch.nn.functional.normalize(raw[..., :3], dim=-1)
+        return normal, raw[..., 3] * self.surface_offset_std + self.surface_offset_mean
+
+    def object_gap(
+        self, latent: Tensor, normal: Tensor, offset: Tensor, object_poses: Pose
+    ) -> Tensor:
+        """Signed gap [B, T, S] m from each plane to the body's closest point: the centre's
+        distance n . p - offset minus the extent along R^T (-n)."""
+        centre = torch.einsum("bti,bsi->bts", object_poses.position, normal) - offset[:, None]
+        towards = -torch.einsum("btji,bsj->btsi", object_poses.rotation, normal)
+        batch, frames, surfaces = towards.shape[:3]
+        extent = self.shape_support(latent, towards.reshape(batch, -1, 3))
+        return centre - extent.reshape(batch, frames, surfaces)
 
     def object_glimpse(self, context_rgb: Tensor) -> Glimpse:
         """The read-out behind the object pose (diagnostics; "glimpse" only)."""
@@ -303,9 +380,22 @@ class SE3Observer(nn.Module):
                 object_in_camera.rotation,
             )
         )
-        gravity = self._decode(
-            self.gravity_head(self.scene_descriptor(maps[:, -1])).float(), "gravity"
-        )
+        scene = self.scene_descriptor(maps[:, -1])
+        gravity = self._decode(self.gravity_head(scene).float(), "gravity")
+        scene_outputs = {}
+        if self.config.surface_slots:
+            normal, offset = self._surfaces(scene)
+            scene_outputs.update(surface_normal=normal, surface_offset=offset)
+        if self.config.shape_latent_dim:
+            latent = self.shape_encoder(descriptor.float().mean(dim=1))
+            directions = self.support_directions.expand(len(latent), -1, -1)
+            scene_outputs.update(
+                shape_latent=latent,
+                shape_support=self.shape_support(latent, directions),
+                shape_inertia=self._shape_inertia(latent),
+            )
+            if self.config.surface_slots:
+                scene_outputs["object_gap"] = self.object_gap(latent, normal, offset, object_poses)
 
         return ObserverPrediction(
             object_in_camera=object_in_camera,
@@ -334,6 +424,7 @@ class SE3Observer(nn.Module):
             keypoint_coordinates=keypoints,
             object_image_centre=None if glimpse is None else glimpse.centres,
             object_locator_weights=None if glimpse is None else glimpse.locator_weights,
+            **scene_outputs,
         )
 
 
