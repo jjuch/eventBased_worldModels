@@ -156,6 +156,14 @@ cameras that move independently of the object at 0.5–1.5 m with roll.
 Recurrent observer with uncertainty (mean and covariance in the SE(3) tangent space, plus `c`),
 updated every frame. Accept: uncertainty is calibrated and shrinks as motion is observed.
 
+Proposed form (1 December 2026, under discussion): initialise the body state from the first few
+frames; then for each new frame predict the state with the SE(3) dynamics, place the read-out
+where the prediction projects, and correct the state from the difference between the observed and
+the predicted features. Each update reports a confidence, so the update can stop once the state
+is certain enough. Run the same filter backwards in time; where forward and backward estimates
+disagree, the dynamics failed (a contact) or the state is not observable. The observer and the
+forecaster then share one dynamics model.
+
 ### Step 5: contact
 Wall planes from the static scene; contact GNN in the anchor frame over body-frame features;
 restitution, friction and unseen spin as latents inferred from the bounce. Train the GNN on
@@ -206,31 +214,36 @@ Depends on: the Step 1 checks above, and the robustness question of C.
   teach nothing general. At most an interpretability probe.
 - **A constant-acceleration fit as the motion estimator:** wrong across contacts; evaluation
   diagnostic only.
-
 - **A camera that follows the object at a fixed distance:** removes depth variation from the data,
   so depth is learned as a constant (free-flight observer, 1 December 2026). Cameras move
   independently of the object, at varying distance and with roll.
 - **Coloured markers on every shape:** too specific; corners, edges and generic textures carry the
   orientation, and symmetric ambiguity is acceptable (principle 7).
+- **Free equivariant features as the body-frame part:** vectors that rotate with the body but are
+  not tied to points on it; nothing controls what they encode (a highlight would do).
 
 ## 6. Open questions
 
-- **The body latent** (under discussion, 1 December 2026). Agreed: the latent is an SE(3) element
-  plus a part that does not change under the group (body-frame quantities), and dynamics act only
-  through the group. Open: how to represent the body-frame part. Candidates:
-  - a shape code with decoders (support function, inertia), as in the free-flight observer;
-  - a learned set of body-frame points with a common margin radius (its support function is
-    `max_k u·p_k + r`; projected points tie it to the image; points near a wall are contact
-    candidates);
-  - equivariant features (vectors that rotate with the body, scalars that do not), pose implicit;
-  - an implicit body-frame distance function (also non-convex shapes, needs 3D or rendering
-    supervision).
-  Also open: which signals replace the shape labels (consistency of body-frame quantities across
-  frames, projection, prediction), how the body frame is fixed for an unseen shape (centre of mass
-  as the point that moves on a parabola in free flight, principal axes from precession), and how
-  evidence is pooled over frames.
-- **Training shapes for perception:** few shapes, as for the dynamics, or many procedurally
-  generated convex shapes, since images of new shapes are cheap in simulation?
+- **The body latent** (1 December 2026). Agreed: the latent is an SE(3) element plus a part that
+  does not change under the group (body-frame quantities), and dynamics act only through the
+  group. Decided: the body-frame part is a **learned set of body-frame points with a common margin
+  radius**, compared against the shape code with decoders of the free-flight observer (baseline).
+  The points' support function is `max_k u·p_k + r`; projected points tie them to the image;
+  points near a wall are contact candidates; with uniform density (true in the simulator) their
+  hull gives the inertia per unit mass. The parts are coupled, not separate zones: a point at
+  distance `r` from the centre of mass moves at `|ω × r|`, so spin, size and the points' image
+  motion must agree, and a point must stay fixed in the body frame across frames, which rejects
+  features that do not move with the body (a highlight, a shadow). Rejected: features that
+  merely rotate with the body without being points (no control over what they encode).
+  Open: which signals replace the shape labels (consistency across frames, projection,
+  prediction, the zero gap at an impact), how the body frame is fixed for an unseen shape (centre
+  of mass as the point that moves on a parabola in free flight, principal axes from precession),
+  whether points also carry an appearance descriptor, and how evidence is pooled over frames.
+- **Training shapes for perception:** decided to keep the current five shapes.
+- **Surface appearance:** polyhedra without markers, their texture randomised per render (as the
+  rooms were) so that corners and edges, not a texture, carry the orientation. The sphere is the
+  degenerate case (continuous symmetry, constant extent) but common, so it stays; it needs a
+  pattern that breaks its symmetry. Open: one fixed pattern, or a random asymmetric one per render.
 - **Glimpse resolution:** at 1.5 m a 10 cm object spans about 23 px, three cells of the stride-8
   maps the glimpse reads. Enough for shape, or does the read-out need finer maps?
 - How smooth must camera motion be for ego-motion to stay easy at 100 fps?
