@@ -132,13 +132,15 @@ Object slots, object–object contact, future-observation losses, first real vid
 These run next to the steps above. They test whether the explicit state helps the prediction, and
 they separate that question from perception.
 
-**Experiment A: rollout testing on simulator states** (plan: `docs/experiments/a_rollout_plan.md`).
-Four models with the same inputs, data and budget: M1 SE(3) structured (ours), M2 a DreamerV3-style
-generic latent model, M3 an unstructured object-centric predictor, M4 a neural ODE in Euclidean
-coordinates; references are constant twist, gravity only and the simulator oracle. Extrapolation
-tests change spin, Magnus force, rotational drag and the prediction horizon. Accept: the pass limits
-in section 7 of the plan, fixed before training.
-Depends on: nothing in the image pipeline. It needs a new state-only dataset without a floor.
+**Experiment A: SE(3) dynamics with learned contact, across shapes** (plan:
+`docs/experiments/a_rollout_plan.md`). On simulator states (no images): spinning sphere, cube, box,
+pyramid and tetrahedron hitting walls and the floor, elastic to strongly inelastic. Ours: exact SE(3)
+free flight plus a contact graph network whose impulses act through the rigid-body equations.
+Against a FIGNet-style mesh graph network, a DreamerV3-style latent model and an ablation without
+the impulse structure. Trained on sphere and cube; tested on unseen shapes, unseen restitution and
+friction, fewer training trajectories and fewer context frames. It brings roadmap steps 3 and 5
+forward in state space. Accept: the pass limits in section 7 of the plan, fixed before training.
+Depends on: per-trajectory restitution in the MuJoCo backend.
 
 **Experiment B: rollouts from images** (after A). The anchor-frame observer, followed by the SE(3)
 rollout, against a pretrained video joint-embedding model (V-JEPA 2) with a pose probe, and against
@@ -147,6 +149,9 @@ Depends on: the Step 1 checks above, and the robustness question of C.
 
 ## 5. Considered and rejected
 
+- **Comparing forecasters on free flight only:** free flight between impacts is nearly analytic
+  (SE(3) step, gravity, a small spin force), so it does not test the claim; contact does (pilot of
+  30 Nov 2026, summarised in the experiment plan).
 - **LeWorldModel as the image-level reference:** it predicts a single summary vector per frame
   without any pose output, expects an action at every step, and uses 224 px ViT-tiny frames. It
   cannot give pose or velocity errors, so it does not answer the question. Replaced by the state-level
