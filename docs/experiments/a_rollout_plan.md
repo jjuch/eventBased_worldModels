@@ -119,8 +119,13 @@ using the configured environment (`434953f`).
 at 100 fps, spin up to 60 rad/s, modulus 1-20 MPa, dissipation 0.1-3 s/m, friction 0.2-0.8 drawn
 per trajectory; fixed camera from the optimiser. Training shapes: `contact_sphere`,
 `contact_cube` (500 each); held-out: `contact_box`, `contact_pyramid`, `contact_tetrahedron`
-(300 each). Objects slide far along the open side after floor impacts (up to 1.9 m), so a camera
-that keeps every position in view shows the object at only 15-27 px (median 21 px at 384 px).
+(300 each). Objects slide far along the open side after floor impacts (up to 1.9 m): a fixed camera
+that keeps every position in view showed the object at only 15-27 px, and the walls left the
+interior dark. Those renders were stopped and replaced (commit `e6158c3`, started 19:39):
+following cameras (70 % translate and rotate, 30 % co-moving) from a close camera per trajectory,
+0.8 m in front of the object's start, kept inside the walls; lights inside the box footprint.
+Cube: 481 of 500 trajectories get a camera path; object size 35-46 px (5th-95th percentile),
+median 41 px.
 
 ## 4. Inputs and targets
 
