@@ -105,7 +105,22 @@ Checks (`local_experiments/rollout_a/diagnostics/drake_contact_tests.py`, output
 | speed | 1 s of a bouncing cube: about 0.2 s of computing |
 
 Per-trajectory material parameters for the dataset: hydroelastic modulus, Hunt-Crossley
-dissipation and friction. Open: the time-step study, and calibration against the real cube tosses.
+dissipation and friction. Open: calibration against the real cube tosses.
+
+**Time step** (`drake_time_step_check.txt`): results converge as the step shrinks; 0.05 ms is within
+1-3 % of 0.025 ms, 0.1 ms gives 3-6 % lower restitution. Datasets use 0.05 ms.
+
+**Implementation:** `simulation.backend: drake` in `ball_simulator` (commit `0191d0e`), with the
+camera optimiser restricted to the inner side of the scene's surfaces and the trajectories stage
+using the configured environment (`434953f`).
+
+**First datasets** (`local_experiments/rollout_a/datasets/`, rendered unattended, started
+30 Nov 2026 18:42): a 1 m wide U-box (two walls and a floor, open at the front and back), 1.0 s
+at 100 fps, spin up to 60 rad/s, modulus 1-20 MPa, dissipation 0.1-3 s/m, friction 0.2-0.8 drawn
+per trajectory; fixed camera from the optimiser. Training shapes: `contact_sphere`,
+`contact_cube` (500 each); held-out: `contact_box`, `contact_pyramid`, `contact_tetrahedron`
+(300 each). Objects slide far along the open side after floor impacts (up to 1.9 m), so a camera
+that keeps every position in view shows the object at only 15-27 px (median 21 px at 384 px).
 
 ## 4. Inputs and targets
 
