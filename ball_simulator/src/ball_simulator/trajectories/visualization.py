@@ -1079,29 +1079,47 @@ def plot_trajectory_3d(
     return figure
 
 
+def inertia_per_mass_of_dataset(dataset: str | Path, radius: float) -> FloatArray:
+    """Body-frame inertia per unit mass [3, 3] (m^2) of the shape the dataset was made with."""
+    from .shapes import build_shape, shape_config_from_dataset
+
+    return build_shape(shape_config_from_dataset(dataset), radius).inertia_per_mass
+
+
 def compute_mechanical_energy(
     trajectory: TrajectoryData,
     gravity_vector: float,
+    inertia_per_mass: FloatArray | None = None,
 ) -> dict[str, FloatArray]:
+    """Energy terms (J) per sample. inertia_per_mass: body-frame inertia per unit mass [3, 3]
+    (m^2); None means a solid sphere of the trajectory's radius.
+
+    The elastic terms are those of the native compliant contact. Drake's hydroelastic contact
+    (hydroelastic_modulus > 0) stores no comparable elastic energy, so they are zero there and
+    the total dips during contact."""
+    from scipy.spatial.transform import Rotation
+
     mass = trajectory.parameters["mass"]
     radius = trajectory.parameters["radius"]
-    inertia = 0.4 * mass * radius**2
+    if inertia_per_mass is None:
+        inertia_per_mass = 0.4 * radius**2 * np.eye(3)
+    rotations = Rotation.from_quat(trajectory.quaternion_xyzw).as_matrix()
+    world_inertia = mass * rotations @ inertia_per_mass @ rotations.transpose(0, 2, 1)
 
     translational = (
         0.5
         * mass
         * np.sum(trajectory.linear_velocity**2, axis=1)
     )
-    rotational = (
-        0.5
-        * inertia
-        * np.sum(trajectory.angular_velocity**2, axis=1)
+    rotational = 0.5 * np.einsum(
+        "ti,tij,tj->t", trajectory.angular_velocity, world_inertia, trajectory.angular_velocity
     )
     gravitational = -mass * trajectory.position @ np.asarray(
         gravity_vector, dtype=float,
     )
 
-    normal_stiffness = trajectory.parameters["normal_stiffness"]
+    hydroelastic = trajectory.parameters.get("hydroelastic_modulus", 0.0) > 0.0
+    normal_stiffness = 0.0 if hydroelastic else trajectory.parameters["normal_stiffness"]
     normal_elastic_by_surface = (
         0.4 * normal_stiffness * np.maximum(
             trajectory.penetration, 0.0,
@@ -1109,7 +1127,7 @@ def compute_mechanical_energy(
     )
     normal_elastic = np.sum(normal_elastic_by_surface, axis=1)
 
-    tangential_stiffness = trajectory.parameters["tangential_stiffness"]
+    tangential_stiffness = 0.0 if hydroelastic else trajectory.parameters["tangential_stiffness"]
     tangential_elastic_by_surface = (
         0.5 * tangential_stiffness * np.sum(
             trajectory.tangential_memory**2,
@@ -1172,9 +1190,11 @@ def plot_trajectory_diagnostics(
     gravity_vector: FloatArray,
     output: str | Path | None = None,
     show: bool = True,
+    inertia_per_mass: FloatArray | None = None,
 ) -> Figure:
+    """inertia_per_mass: see compute_mechanical_energy (None: solid sphere)."""
     time = trajectory.time
-    energy = compute_mechanical_energy(trajectory, gravity_vector)
+    energy = compute_mechanical_energy(trajectory, gravity_vector, inertia_per_mass)
 
     figure, axes = plt.subplots(4, 2,
         figsize=(16, 15),

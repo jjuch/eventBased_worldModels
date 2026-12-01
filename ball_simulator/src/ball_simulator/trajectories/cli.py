@@ -11,6 +11,7 @@ from .config import ExperimentConfig
 from .generator import DatasetGenerator
 from .environments import EnvironmentKind
 from .visualization import (
+    inertia_per_mass_of_dataset,
     list_trajectory_ids,
     load_initial_conditions,
     load_trajectory,
@@ -344,6 +345,8 @@ def plot_trajectory_command(
             gravity_vector=gravity_vector,
             output=diagnostics_output,
             show=not no_show,
+            inertia_per_mass=inertia_per_mass_of_dataset(
+                dataset, trajectory.parameters["radius"]),
         )
 
     # contact_samples = int(

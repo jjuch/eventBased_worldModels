@@ -59,6 +59,19 @@ class MujocoConfig(BaseModel):
     rolling_friction: float = Field(default=0.0001, ge=0.0)
 
 
+class DrakeConfig(BaseModel):
+    """Drake hydroelastic contact settings (see the Drake documentation on hydroelastic contact).
+
+    The plant's time step is simulation.internal_dt; contact results converge to within 1-3 % at
+    5e-5 s (0.1 ms: 3-6 % lower restitution). Per trajectory, the body's hydroelastic modulus
+    comes from physics.hydroelastic_modulus, its Hunt-Crossley dissipation from
+    physics.normal_damping and its friction from physics.friction.
+    resolution_hint  m, edge length of the compliant mesh of curved shapes (spheres)
+    """
+
+    resolution_hint: float = Field(default=0.01, gt=0.0)
+
+
 
 class PhysicsRanges(BaseModel):
     mass: Range = Range(low=0.1, high=0.5)
@@ -72,6 +85,8 @@ class PhysicsRanges(BaseModel):
     air_density: float = Field(default=1.225, ge=0)
     magnus_coefficient: Range = Range(low=0.0, high=0.0)
     rotational_drag: Range = Range(low=0.0, high=0.0)
+    # Pa, stiffness of the body's compliant hydroelastic layer; used by the Drake backend only.
+    hydroelastic_modulus: Range = Range(low=0.0, high=0.0)
 
 
 class InitialStateRanges(BaseModel):
@@ -107,8 +122,9 @@ class SimulationConfig(BaseModel):
     high_rate_dt: float | None = Field(default=None, gt=0)
     gravity: tuple[float, float, float] = (0.0, 0.0, -9.81)
     penetration_tolerance: float = Field(default=1e-12, ge=0)
-    backend: Literal["native", "mujoco"] = "mujoco"
+    backend: Literal["native", "mujoco", "drake"] = "mujoco"
     mujoco: MujocoConfig = MujocoConfig()
+    drake: DrakeConfig = DrakeConfig()
 
     @model_validator(mode="after")
     def compatible_steps(self) -> "SimulationConfig":
@@ -308,12 +324,18 @@ class ExperimentConfig(BaseModel):
 
     @model_validator(mode="after")
     def shape_supported(self) -> "ExperimentConfig":
+        modulus = self.physics.hydroelastic_modulus
+        if self.simulation.backend == "drake" and modulus.low <= 0.0:
+            raise ValueError("simulation.backend: drake needs physics.hydroelastic_modulus > 0.")
+        if self.simulation.backend != "drake" and (modulus.low, modulus.high) != (0.0, 0.0):
+            raise ValueError("physics.hydroelastic_modulus is used only by the drake backend.")
+
         if self.shape.kind == "sphere":
             return self
 
-        if self.simulation.backend != "mujoco":
+        if self.simulation.backend == "native":
             raise ValueError(
-                "Non-spherical shapes need simulation.backend: mujoco. "
+                "Non-spherical shapes need simulation.backend: mujoco or drake. "
                 "The native simulator models spheres only."
             )
 

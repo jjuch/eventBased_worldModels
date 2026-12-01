@@ -28,6 +28,7 @@ class SphereParameters:
     air_density: float = 1.225
     magnus_coefficient: float = 0.0
     rotational_drag: float = 0.0
+    hydroelastic_modulus: float = 0.0  # Pa, Drake backend only
 
     @property
     def inertia_scalar(self) -> float:

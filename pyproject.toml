@@ -21,7 +21,8 @@ dependencies = [
   "rich>=13.7",
   "tqdm>=4.66",
   "matplotlib>=3.9",
-  "mujoco>=3.2"
+  "mujoco>=3.2",
+  "drake>=1.58"
 ]
 
 

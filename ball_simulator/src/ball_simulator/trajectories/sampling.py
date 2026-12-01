@@ -405,4 +405,6 @@ class ParameterSampler:
             air_density=p.air_density,
             magnus_coefficient=sample_range(p.magnus_coefficient, self.rng),
             rotational_drag=sample_range(p.rotational_drag, self.rng),
+            # Last, and a fixed range draws nothing: earlier datasets keep their random stream.
+            hydroelastic_modulus=sample_range(p.hydroelastic_modulus, self.rng),
         )

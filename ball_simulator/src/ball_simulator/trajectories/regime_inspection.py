@@ -12,6 +12,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from .visualization import (
+    inertia_per_mass_of_dataset,
     load_trajectory,
     natural_trajectory_sort_key,
     plot_trajectory_3d,
@@ -64,6 +65,13 @@ def _contact_episode_count(active: NDArray[np.bool_]) -> int:
         return 0
     padded = np.pad(active.astype(np.int8), (1, 0))
     return int(np.count_nonzero(np.diff(padded) == 1))
+
+
+def _contact_stiffness(attrs: h5py.AttributeManager) -> float:
+    """Stiffness that ranks soft and stiff contacts: the hydroelastic modulus (Pa) for Drake
+    datasets, the native normal stiffness otherwise. Only compared within one dataset."""
+    modulus = _attr(attrs, "hydroelastic_modulus", 0.0)
+    return modulus if modulus > 0.0 else _attr(attrs, "normal_stiffness")
 
 
 def _attr(attrs: h5py.AttributeManager, name: str, default: float = np.nan) -> float:
@@ -172,7 +180,7 @@ def summarize_dataset(
                     initial_angular_speed=float(np.linalg.norm(w0)),
                     incidence_cosine=incidence_cosine,
                     friction=_attr(attrs, "friction"),
-                    normal_stiffness=_attr(attrs, "normal_stiffness"),
+                    normal_stiffness=_contact_stiffness(attrs),
                     normal_damping=_attr(attrs, "normal_damping"),
                     mass=_attr(attrs, "mass"),
                     radius=radius,
@@ -508,6 +516,8 @@ def render_stratified_inspection(
                 gravity_vector=gravity_vector,
                 output=output / f"{item.regime}__{item.trajectory_id}__diagnostics.png",
                 show=False,
+                inertia_per_mass=inertia_per_mass_of_dataset(
+                    dataset, trajectory.parameters["radius"]),
             )
             plt.close("all")
     return selected

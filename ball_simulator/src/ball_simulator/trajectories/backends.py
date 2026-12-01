@@ -9,15 +9,20 @@ from .environments import SimulationEnvironment
 from .simulator import BallSimulator
 
 if TYPE_CHECKING:
+    from .drake_backend import DrakeSimulator
     from .mujoco_backend import MujocoSimulator
 
 
 def create_simulator(
     config: ExperimentConfig, environment: SimulationEnvironment
-) -> BallSimulator | MujocoSimulator:
-    """Native sphere simulator or MuJoCo; both return the same Trajectory format."""
+) -> BallSimulator | MujocoSimulator | DrakeSimulator:
+    """Native sphere simulator, MuJoCo or Drake; all return the same Trajectory format."""
     if config.simulation.backend == "mujoco":
         from .mujoco_backend import MujocoSimulator
 
         return MujocoSimulator(config, environment)
+    if config.simulation.backend == "drake":
+        from .drake_backend import DrakeSimulator
+
+        return DrakeSimulator(config, environment)
     return BallSimulator(config.simulation, environment)
