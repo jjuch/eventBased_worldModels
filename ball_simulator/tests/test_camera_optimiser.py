@@ -68,6 +68,27 @@ def test_camera_proposal_contains_all_spheres(tmp_path):
     assert np.all(v + radius < config.height)
 
 
+def test_camera_stays_on_the_inner_side_of_every_wall(tmp_path):
+    """Two walls (x = 0 and x = 1) and a floor: a camera outside them would see only a wall."""
+    import json
+
+    dataset = tmp_path / "walls.h5"
+    _dataset(dataset)
+    surfaces = {
+        "left_wall": {"point": [-0.5, 0.0, 0.0], "normal": [1.0, 0.0, 0.0]},
+        "right_wall": {"point": [0.5, 0.0, 0.0], "normal": [-1.0, 0.0, 0.0]},
+        "floor": {"point": [0.0, 0.0, 0.0], "normal": [0.0, 0.0, 1.0]},
+    }
+    with h5py.File(dataset, "a") as handle:
+        handle.attrs["metadata_json"] = json.dumps(
+            {"environment_geometry": {"kind": "u-box", "surfaces": surfaces}})
+    candidate = optimise_camera(dataset, RenderConfig(width=256, height=256),
+                                minimum_diameter_px=10.0, target_diameter_px=30.0)
+    for surface in surfaces.values():
+        clearance = (candidate.location - surface["point"]) @ np.asarray(surface["normal"])
+        assert clearance >= 0.05
+
+
 @pytest.mark.parametrize(
     ("mode", "minimum", "target"),
     [

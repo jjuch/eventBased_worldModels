@@ -18,13 +18,17 @@ from ball_project.render_config import (
 from ball_project.runs import record_training_dataset
 
 def generate_trajectories(context: ProjectContext, dataset: DatasetContext, *, dry_run: bool = False) -> None:
-    """Simulate the dataset's trajectories; a failed run leaves no partial file behind."""
+    """Simulate the dataset's trajectories in the environment its trajectories.yaml names
+    (default_environment); a failed run leaves no partial file behind."""
+    from ball_simulator.trajectories.config import ExperimentConfig
+
+    environment = ExperimentConfig.from_yaml(dataset.trajectories_config).default_environment
     command = [
         executable("ball_simulator"),
         "generate",
         str(dataset.trajectories_config),
         "--environment",
-        "free-flight",
+        environment,
         "--output",
         str(dataset.trajectories),
         "--workers",

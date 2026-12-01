@@ -8,8 +8,12 @@ import h5py
 import numpy as np
 import yaml
 
+from ..trajectories.dataset_geometry import load_environment_geometry
 from .camera_axes import CameraIntrinsics, look_at_opencv, world_to_camera
 from .config import RenderConfig
+
+# Minimum distance (m) of a camera from the inner side of every surface plane of the scene.
+CAMERA_SURFACE_CLEARANCE = 0.05
 
 @dataclass(frozen=True, slots=True)
 class CameraCandidate:
@@ -41,6 +45,15 @@ def load_position_cloud(dataset: str | Path, max_samples: int = 50_000):
         indices = np.linspace(0, len(position) - 1, max_samples, dtype=int)
         position, radius = position[indices], radius[indices]
     return position, radius
+
+
+def load_surface_planes(dataset: str | Path) -> list[tuple[np.ndarray, np.ndarray]]:
+    """(point, unit normal pointing into the scene) of every surface; empty without metadata."""
+    with h5py.File(dataset, "r") as handle:
+        if "metadata_json" not in handle.attrs:
+            return []
+    return [(surface.point, surface.normal)
+            for surface in load_environment_geometry(dataset).surfaces]
 
 
 def project_spheres(
@@ -111,7 +124,15 @@ def optimise_camera(
     target_diameter_px: float = 70.0,
     image_margin_fraction: float = 0.005,
 ) -> CameraCandidate:
+    """Fixed camera that keeps every recorded object position in view.
+
+    Candidates must lie on the inner side of every surface plane (by CAMERA_SURFACE_CLEARANCE).
+    The object always moves inside the region bounded by these planes, and that region is
+    convex, so the line of sight from such a camera to the object never crosses a surface: walls
+    cannot hide the object.
+    """
     positions, radii = load_position_cloud(dataset)
+    planes = load_surface_planes(dataset)
     lower = positions.min(axis=0)
     upper = positions.max(axis=0)
     center = 0.5 * (lower + upper)
@@ -140,6 +161,9 @@ def optimise_camera(
                 )
                 for distance_scale in (1.0, 1.25, 1.55, 1.90, 2.30):
                     location = center + direction * base_distance * distance_scale
+                    if any(float((location - point) @ normal) < CAMERA_SURFACE_CLEARANCE
+                           for point, normal in planes):
+                        continue
                     u, v, diameter, depth = project_spheres(
                         positions, radii,
                         location=location,
@@ -199,7 +223,8 @@ def optimise_camera(
     if not candidates:
         raise RuntimeError(
             "No valid camera candidate was found. Reduce minimum_diameter_px, "
-            "increase render resolution, or narrow the trajectory bounds."
+            "increase render resolution, or narrow the trajectory bounds. Cameras must stay "
+            "inside the region bounded by the scene's surfaces."
         )
     return max(candidates, key=lambda candidate: candidate.score)
 
