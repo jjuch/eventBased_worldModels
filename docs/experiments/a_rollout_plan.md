@@ -59,6 +59,29 @@ predicting the change of velocity and spin directly, without impulse and inertia
 - Risk: models learn MuJoCo's soft-contact behaviour, not real contact. Reported as a limitation;
   a second simulator is a possible later check.
 
+## 3a. Survey of existing tools and data (30 Nov 2026, web search; to be verified in detail)
+
+- **Codebase:** the native simulator already uses a Hertz / Hunt-Crossley normal force (energy
+  loss that grows with impact speed), but only for spheres. The MuJoCo backend handles convex
+  meshes and multi-point contact; its energy loss comes from `solref` (one global setting), so
+  restitution there is an emergent effect, not a parameter.
+- **Engines:** PyBullet (used by Kubric) takes a restitution coefficient per object; for Python
+  3.12 only a source package is available (must be compiled). Drake models Hunt-Crossley
+  dissipation, also for meshes (hydroelastic contact), and has a Python wheel. MuJoCo is installed.
+- **Engine validation on real impacts** (Acosta, Yang, Posa, RA-L 2022): fitted to 570 real tosses
+  of a 10 cm cube, Drake and Bullet tracked trajectories to roughly 13-15 % of the cube width,
+  MuJoCo to about 25 %; all handled inelastic impacts well and elastic ones poorly.
+- **Real data:** the ContactNets cube-toss dataset (Pfrommer, Halm, Posa; DAIR lab, Penn): 570
+  tosses of a 10 cm acrylic cube on wood, pose from AprilTags. Usable to calibrate and validate the
+  simulated energy loss, and as a real-world test set.
+- **Benchmark of the competitors:** FIGNet and FIGNet* are evaluated on Kubric MOVi-A, -B and -C
+  (several objects tossed together, generated with PyBullet and Blender). RigidFormer (NeurIPS 2026)
+  reports better results than FIGNet on the same splits; its code is announced for publication.
+  FIGNet has no official code that we found; an unofficial PyTorch re-implementation exists
+  (github.com/jongyaoY/fignet).
+- **Consequence:** the strongest competitor is now RigidFormer, and the comparable benchmark is MOVi,
+  which has object-object contact (roadmap step 6), not only object-surface contact.
+
 ## 4. Inputs and targets
 
 - **Phase 1:** the true pose and twist of the context frames, the shape (body-frame mesh vertices)
@@ -90,17 +113,17 @@ predicting the change of velocity and spin directly, without impulse and inertia
 - Three seeds per model. Validation split for all tuning, with equal effort for every model.
   Test and held-out sets untouched until settings are frozen.
 
-## 7. Pass limits (proposed; fixed before the first training run)
+## 7. Pass limits (first target: parity; fixed before the first training run)
 
-1. **H1:** on held-out shapes, our median position error 0.3 s after the first impact is at most
-   0.7 times the best of the FIGNet-style and DreamerV3-style models, and at most 1.5 times our own
-   error on the training shapes.
-2. **H2:** trained on 1000 trajectories, our error is at most that of the best baseline trained on
-   5000.
-3. **H3:** with 3 context frames, our error is at most 1.2 times our own with 10.
+Decided 30 Nov 2026: the first goal is to be on par with the strongest competitor; outperforming it
+is a later target.
+
+1. **H1, parity on unseen shapes:** on held-out shapes, our median position error 0.3 s after the
+   first impact is at most 1.0 times the best of the FIGNet-style and DreamerV3-style models.
+2. **H2:** reported as curves (error against 250, 1000, 5000 trajectories); no limit yet.
+3. **H3:** reported as curves (error against 2, 3, 5, 10 context frames); no limit yet.
 4. **H4:** fewer than 1 % of predicted impacts increase kinetic energy.
-5. **Ablation:** ours beats the ablation on held-out shapes; otherwise the structure is not what
-   helps.
+5. **Ablation:** reported; tells whether the impulse and inertia structure is what helps.
 
 ## 8. Order of work
 
