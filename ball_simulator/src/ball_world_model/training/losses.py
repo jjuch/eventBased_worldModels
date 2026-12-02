@@ -5,7 +5,9 @@ Every term is dimensionless and O(1) when errors are of typical size:
     position, linear/angular velocity, linear/angular acceleration:
         squared error divided by the training-set std of that quantity and body
     orientation:
-        squared angle (chordal surrogate) divided by orientation_scale^2
+        squared angle (chordal surrogate) divided by orientation_scale^2; with
+        orientation: symmetric the object's orientation (pose, rollout, measurements) is
+        scored against the closest of its indistinguishable poses
     pose terms:
         the object's pose relative to the camera (the observable pose) and the camera's pose
         relative to the anchor for every context frame but the last, which is identity by
@@ -107,6 +109,7 @@ class LossSettings:
     shape: float = 1.0
     measurement: float = 1.0
     belief: float = 1.0
+    orientation: str = "chordal"
 
     @property
     def orientation_scale_rad(self) -> float:
@@ -125,8 +128,24 @@ def scaled_mse(prediction: Tensor, target: Tensor, scale: Tensor) -> Tensor:
     return ((prediction - target) / scale).square().mean()
 
 
-def orientation_loss(prediction: Tensor, target: Tensor, scale_rad: float) -> Tensor:
-    return chordal_angle_squared(prediction, target).mean() / scale_rad**2
+def orientation_loss(
+    prediction: Tensor, target: Tensor, scale_rad: float, symmetries: Tensor | None = None
+) -> Tensor:
+    """Squared chordal angle over scale^2, rotations [B, ..., 3, 3] (body to frame).
+
+    With symmetries [B, G, 3, 3] (body-frame rotations S under which the body looks identical,
+    identity-padded) the target is every equivalent orientation R S and the loss takes the
+    closest: an unmarked cube asks for one of its 24 indistinguishable poses, not for the
+    average of them.
+    """
+    if symmetries is None:
+        return chordal_angle_squared(prediction, target).mean() / scale_rad**2
+    batch = prediction.shape[0]
+    prediction, target = prediction.reshape(batch, -1, 3, 3), target.reshape(batch, -1, 3, 3)
+    equivalent = target[:, :, None] @ symmetries[:, None]
+    return chordal_angle_squared(prediction[:, :, None], equivalent).amin(dim=-1).mean() / (
+        scale_rad**2
+    )
 
 
 def kinematic_consistency(
@@ -174,9 +193,10 @@ def _rollout(
     position_scale: Tensor,
     orientation_scale_rad: float,
     inertia: Tensor | None = None,
+    symmetries: Tensor | None = None,
 ) -> tuple[Tensor, Tensor]:
     """inertia [B, 3, 3] (body frame): rotate torque-free instead of with constant angular
-    acceleration."""
+    acceleration. symmetries: see orientation_loss."""
     state = body.current
     if inertia is None:
         position, rotation = rollout_world(
@@ -188,7 +208,7 @@ def _rollout(
             state.acceleration.linear, inertia, future.horizons)
     return (
         scaled_mse(position, future.position, position_scale),
-        orientation_loss(rotation, future.rotation, orientation_scale_rad),
+        orientation_loss(rotation, future.rotation, orientation_scale_rad, symmetries),
     )
 
 
@@ -249,6 +269,7 @@ def observer_losses(
     orientation_scale = settings.orientation_scale_rad
     camera_poses = prediction.camera.frame_poses
 
+    symmetries = _symmetries_for(targets, settings)
     components = {
         "object_position": scaled_mse(
             prediction.object_in_camera.position,
@@ -259,6 +280,7 @@ def observer_losses(
             prediction.object_in_camera.rotation,
             targets.object_in_camera.rotation,
             orientation_scale,
+            symmetries,
         ),
         "camera_position": scaled_mse(
             camera_poses.position[:, :-1],
@@ -291,7 +313,8 @@ def observer_losses(
         velocity_scale = (scales[f"{name}_linear_velocity"], scales[f"{name}_angular_velocity"])
         components[f"{name}_rollout_position"], components[f"{name}_rollout_orientation"] = (
             _rollout(body, futures[name], position_scales[name], orientation_scale,
-                     prediction.shape_inertia if name == "object" else None)
+                     prediction.shape_inertia if name == "object" else None,
+                     symmetries if name == "object" else None)
             if settings.rollout > 0
             else (zero, zero)
         )
@@ -380,6 +403,12 @@ def _belief_terms(
     belief = prediction.object_belief
     if belief is None:
         return terms
+    if settings.orientation != "chordal":
+        raise NotImplementedError(
+            "The recursive observer's measurement and belief terms assume one true orientation: "
+            "its filter needs the measured orientation snapped to the pose nearest the "
+            "prediction first. Use loss.orientation: chordal with it."
+        )
     position_scale = scales["object_in_camera_position"]
     orientation_scale = settings.orientation_scale_rad
 
@@ -452,6 +481,16 @@ def _belief_terms(
         forward_error, forward_covariance
     ).float()
     return terms
+
+
+def _symmetries_for(targets: AnchorWindowTargets, settings: LossSettings) -> Tensor | None:
+    """The object's symmetry rotations when the loss is symmetric, else None."""
+    if settings.orientation == "chordal":
+        return None
+    if targets.symmetries is None:
+        raise ValueError("loss.orientation: symmetric needs the body's symmetry rotations: use a "
+                         "manifest with trajectories_path and renders with an appearance.json.")
+    return targets.symmetries
 
 
 def _scene_terms(

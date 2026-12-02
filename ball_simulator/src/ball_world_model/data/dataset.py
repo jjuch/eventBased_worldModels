@@ -13,7 +13,12 @@ from scipy.spatial.transform import Rotation
 
 from ball_world_model.config import DataConfig
 from .manifest import load_manifest
-from .scene_geometry import SUPPORT_DIRECTIONS, contact_free_starts, load_scene_geometry
+from .scene_geometry import (
+    SUPPORT_DIRECTIONS,
+    contact_free_starts,
+    load_scene_geometry,
+    load_symmetry_rotations,
+)
 from .transforms import FrameTransform
 from .discovery import REQUIRED_STATE_FIELDS, animation_frame_paths
 
@@ -207,11 +212,14 @@ class RenderedTrajectoryDataset(Dataset[dict[str, object]]):
     def _scene_targets(
         self, trajectories_path: str, data: dict[str, np.ndarray], context_indices: np.ndarray
     ) -> dict[str, object]:
-        """True shape and surfaces of the trajectory's dataset (world frame), and the gap to each
-        surface at every context frame."""
+        """True shape and surfaces of the trajectory's dataset (world frame), the gap to each
+        surface at every context frame, and the body's symmetry rotations (body frame, when the
+        dataset's renders list them)."""
         scene = load_scene_geometry(trajectories_path)
         rotation = Rotation.from_quat(data["quaternion_xyzw"][context_indices]).as_matrix()
-        return {
+        symmetries = load_symmetry_rotations(trajectories_path)
+        targets = {} if symmetries is None else {"symmetry_rotations": self._tensor(symmetries)}
+        return targets | {
             "shape_kind": scene.shape_kind,
             "shape_support": self._tensor(scene.support(SUPPORT_DIRECTIONS)),
             "shape_inertia": self._tensor(scene.inertia_per_mass),

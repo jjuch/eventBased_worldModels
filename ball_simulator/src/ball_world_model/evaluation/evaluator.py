@@ -457,6 +457,11 @@ def _window_tensors(
         )
     records.update(_scene_records(prediction, targets))
     records.update(_belief_records(prediction, targets))
+    if targets.symmetries is not None:
+        # Per window the angle to the closest pose the images cannot tell apart from the true
+        # one, with the window's own symmetry rotations (the batch may mix shapes).
+        records["symmetric_orientation_error_deg"] = torch.rad2deg(symmetric_rotation_angle(
+            current.pose.rotation, current_target.rotation, targets.symmetries))
     return records
 
 
@@ -782,6 +787,9 @@ def _scene_summary(records: dict[str, np.ndarray]) -> dict[str, Any]:
             "rollout_final_orientation_error_deg": _describe(
                 records["rollout_current_orientation_error_deg"][mask][:, -1]),
         }
+        if "symmetric_orientation_error_deg" in records:
+            part["symmetric_orientation_error_deg"] = _describe(
+                records["symmetric_orientation_error_deg"][mask])
         if "surface_normal_error_deg" in records:
             part["surface_normal_error_deg"] = _describe(records["surface_normal_error_deg"][mask])
             part["surface_offset_error_m"] = _describe(records["surface_offset_error"][mask])

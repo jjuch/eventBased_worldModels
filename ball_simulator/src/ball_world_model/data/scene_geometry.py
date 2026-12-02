@@ -17,8 +17,10 @@ contact impulse.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
 
 import h5py
 import numpy as np
@@ -27,7 +29,11 @@ from ball_simulator.trajectories.dataset_geometry import (
     load_environment_geometry,
     load_root_metadata,
 )
-from ball_simulator.trajectories.shapes import build_shape, shape_config_from_dataset
+from ball_simulator.trajectories.shapes import (
+    APPEARANCE_FILE,
+    build_shape,
+    shape_config_from_dataset,
+)
 
 SUPPORT_DIRECTION_COUNT = 64
 
@@ -102,6 +108,31 @@ def load_scene_geometry(trajectories_path: str) -> SceneGeometry:
         surface_points=np.stack([surface.point for surface in environment.surfaces]),
         surface_normals=np.stack([surface.normal for surface in environment.surfaces]),
     )
+
+
+# Rotation slots of the symmetry group handed to the losses: the cube's 24 is the largest group of
+# the shapes here. Smaller groups are padded with the identity, which a minimum over the group
+# ignores.
+SYMMETRY_SLOTS = 24
+
+
+@lru_cache(maxsize=16)
+def load_symmetry_rotations(trajectories_path: str) -> np.ndarray | None:
+    """Body-frame rotations S [SYMMETRY_SLOTS, 3, 3] under which the dataset's rendered body looks
+    identical (R and R S cannot be told apart in the images), including the identity, padded with
+    the identity. Read from the ``appearance.json`` of the dataset's rendered folder, written by
+    the renderer; None if there is none. A body without discrete symmetries (the sphere, whose
+    fixed pattern makes its orientation observable) gets the identity only."""
+    path = Path(trajectories_path).parent / "rendered" / APPEARANCE_FILE
+    if not path.is_file():
+        return None
+    rotations = json.loads(path.read_text(encoding="utf-8"))["symmetry_rotations"]
+    group = np.eye(3)[None] if rotations is None else np.asarray(rotations, dtype=float)
+    if len(group) > SYMMETRY_SLOTS:
+        raise ValueError(f"{path}: {len(group)} symmetry rotations exceed {SYMMETRY_SLOTS}.")
+    padded = np.repeat(np.eye(3)[None], SYMMETRY_SLOTS, axis=0)
+    padded[: len(group)] = group
+    return padded
 
 
 def contact_free_starts(

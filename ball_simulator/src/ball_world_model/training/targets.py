@@ -143,6 +143,8 @@ class AnchorWindowTargets:
     object_in_camera   T_C_O for every context frame (the directly observable pose)
     object_image_centre  the object origin projected into every context frame, [B, T, 2] in
                        image coordinates (see image_coordinates); None without a focal length
+    symmetries         the object's body-frame symmetry rotations [B, G, 3, 3] (identity-padded;
+                       None when the data does not list them), see orientation_loss
     gravity            [B, 3] m/s^2
     object_future, camera_future
                        future poses for rollouts and for drawing future frames
@@ -161,6 +163,7 @@ class AnchorWindowTargets:
     anchor_in_world: Pose
     surfaces: SurfaceTargets | None = None
     shape: ShapeTargets | None = None
+    symmetries: Tensor | None = None
 
 
 def _interval_rate(values: Tensor, dt: Tensor) -> Tensor:
@@ -291,6 +294,7 @@ def anchor_window_targets(
         surfaces=_surface_targets(batch, anchor_from_world),
         shape=(ShapeTargets(batch["shape_support"].float(), batch["shape_inertia"].float())
                if "shape_support" in batch else None),
+        symmetries=batch["symmetry_rotations"].float() if "symmetry_rotations" in batch else None,
     )
 
 

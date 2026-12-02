@@ -143,6 +143,9 @@ class ObserverLossConfig(StrictModel):
     shape: float = Field(default=1.0, ge=0.0)
     measurement: float = Field(default=1.0, ge=0.0)
     belief: float = Field(default=1.0, ge=0.0)
+    # "symmetric": the object's orientation is scored against the closest of the poses its
+    # images cannot tell apart (needs the symmetry rotations of the data).
+    orientation: Literal["chordal", "symmetric"] = "chordal"
 
 
 class OptimiserConfig(StrictModel):
