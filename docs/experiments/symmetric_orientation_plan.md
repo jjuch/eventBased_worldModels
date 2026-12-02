@@ -52,3 +52,23 @@ Median orientation error modulo symmetry on the test split, below 70 % of the ch
 Position, the sphere and the held-out box are reported without limits. If the limits fail, the
 next candidates are visibility of the objects (checker cell size, black faces) and the training
 settings.
+
+## Outcome (2 December 2026)
+
+The run failed the limits: median orientation error modulo symmetry 44.9 deg (cube, limit 30),
+50.0 (tetrahedron, limit 38), 87.4 (pyramid, limit 65); all at chance level. Validation
+orientation error stayed at 125-127 deg over the 8 epochs. The predicted orientations vary (96 deg
+between pairs, 132 deg for the true ones) but carry no information: their symmetry-aware error
+(59.6 deg) equals that of one constant pose (59.7 deg).
+
+Checks since then:
+- The objects are readable in the renders: 13 % of frames differ from their surroundings by less
+  than 0.05 in luminance, 10 % have at least 20 % black pixels (tetrahedron 20 %).
+- Corner-to-corner extents exceed the 112 px that a 7.5 px locator error could clip in the
+  128 px glimpse in 1-5 % of windows; a corner is about one cell of the stride-8 features.
+- The locator is within 10 px of the true centre in 62 % of windows (earlier data: 1.1 px).
+- The sphere, whose orientation is observable and whose loss is unambiguous, is also at chance
+  (135 deg), so neither symmetry nor visibility explains the failure on its own.
+
+Next check: the batch observer on the sphere alone, plain loss, 8 epochs. Fixed before the run:
+it learns orientation if the validation error is below 92 deg (70 % of chance) at epoch 8.
