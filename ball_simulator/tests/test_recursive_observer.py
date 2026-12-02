@@ -74,3 +74,23 @@ def test_losses_and_gradients_are_finite():
     assert all(torch.isfinite(g).all() for g in gradients)
     assert model.process_noise_head.weight.grad.abs().sum() > 0
     assert model.recurrent.weight_hh.grad.abs().sum() > 0
+
+
+def test_evaluator_reports_calibration_by_frame_and_consistency():
+    from ball_world_model.evaluation.evaluator import _belief_summary, _window_tensors
+
+    model = _observer().eval()
+    batch = _batch()
+    batch["focal_length_px"] = torch.full((2,), 60.0, dtype=torch.float64)
+    batch["context_rgb"] = torch.randn(2, CONTEXT, 3, 64, 64)
+    with torch.no_grad():
+        output = model(batch["context_rgb"], batch["context_time"].float(),
+                       batch["focal_length_px"])
+        records = _window_tensors(output, anchor_window_targets(batch, FUTURE), batch)
+    summary = _belief_summary({key: value.float().numpy() for key, value in records.items()})
+    coverage = summary["coverage_last_frame"]
+    assert set(coverage) == {"all", "orientation", "position", "angular_velocity",
+                             "linear_velocity"}
+    assert 0.0 <= coverage["all"]["within_1_sigma"] <= coverage["all"]["within_2_sigma"] <= 1.0
+    assert len(summary["median_by_frame"]["position_error"]) == CONTEXT
+    assert summary["consistency_per_dof"]["median"] >= 0.0

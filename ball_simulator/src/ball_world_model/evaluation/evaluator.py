@@ -31,6 +31,7 @@ from ball_world_model.geometry.se3 import (
     rotation_angle,
 )
 from ball_world_model.geometry.symmetry import symmetric_rotation_angle
+from ball_world_model.models.belief import rotation_log
 from ball_world_model.models.state import BodyPrediction, ObserverPrediction
 from ball_world_model.training.module import SE3ObserverModule
 from ball_world_model.training.targets import AnchorWindowTargets, anchor_window_targets
@@ -454,7 +455,80 @@ def _window_tensors(
             getattr(obj.interval_twists, kind), dt
         )
     records.update(_scene_records(prediction, targets))
+    records.update(_belief_records(prediction, targets))
     return records
+
+
+# Groups of the 12 pose and twist components of the belief, in the order of models/belief.py.
+BELIEF_GROUPS = {"orientation": slice(0, 3), "position": slice(3, 6),
+                 "angular_velocity": slice(6, 9), "linear_velocity": slice(9, 12)}
+
+
+def _belief_records(
+    prediction: ObserverPrediction, targets: AnchorWindowTargets
+) -> dict[str, torch.Tensor]:
+    """The recursive observer's forward-filter errors and uncertainty at every frame, its
+    standardised errors at the last frame and the forward-backward consistency."""
+    belief = prediction.object_belief
+    if belief is None:
+        return {}
+    true = targets.object
+    error = torch.cat(
+        (
+            rotation_log(
+                true.frame_rotation.double()
+                @ belief.forward_rotation.double().transpose(-1, -2)
+            ),
+            true.frame_position.double() - belief.forward_position.double(),
+            true.frame_angular_velocity.double() - belief.forward_angular.double(),
+            true.frame_linear_velocity.double() - belief.forward_linear.double(),
+        ),
+        dim=-1,
+    )
+    sigma = belief.forward_covariance[..., :12, :12].diagonal(dim1=-2, dim2=-1).sqrt()
+
+    def norm(part: torch.Tensor, group: str) -> torch.Tensor:
+        return torch.linalg.vector_norm(part[..., BELIEF_GROUPS[group]], dim=-1)
+
+    return {
+        "belief_position_error": norm(error, "position"),
+        "belief_orientation_error_deg": torch.rad2deg(norm(error, "orientation")),
+        "belief_angular_velocity_error": norm(error, "angular_velocity"),
+        "belief_position_sigma": norm(sigma, "position"),
+        "belief_orientation_sigma_deg": torch.rad2deg(norm(sigma, "orientation")),
+        "belief_angular_velocity_sigma": norm(sigma, "angular_velocity"),
+        "belief_last_standardised_error": error[:, -1] / sigma[:, -1],
+        "belief_consistency": belief.consistency,
+    }
+
+
+def _belief_summary(records: dict[str, np.ndarray]) -> dict[str, Any]:
+    """Calibration of the forward filter at the last frame (share of standardised errors within
+    1 and 2 sigma; a Gaussian gives 68 % and 95 %), errors and sigmas by frame, and the
+    forward-backward consistency per degree of freedom (1 when consistent)."""
+    if "belief_last_standardised_error" not in records:
+        return {}
+    standardised = np.abs(records["belief_last_standardised_error"])
+
+    def coverage(columns: slice) -> dict[str, float]:
+        part = standardised[:, columns]
+        return {"within_1_sigma": float(np.mean(part <= 1.0)),
+                "within_2_sigma": float(np.mean(part <= 2.0))}
+
+    by_frame = {
+        name: np.median(records[f"belief_{name}"], axis=0).tolist()
+        for name in ("position_error", "orientation_error_deg", "angular_velocity_error",
+                     "position_sigma", "orientation_sigma_deg", "angular_velocity_sigma")
+    }
+    consistency = records["belief_consistency"] / 18.0
+    return {
+        "coverage_last_frame": {"all": coverage(slice(0, 12)),
+                                **{name: coverage(columns)
+                                   for name, columns in BELIEF_GROUPS.items()}},
+        "median_by_frame": by_frame,
+        "consistency_per_dof": {"median": float(np.median(consistency)),
+                                "mean": float(np.mean(consistency))},
+    }
 
 
 def _scene_records(
@@ -676,6 +750,9 @@ def _summary(records: dict[str, np.ndarray]) -> dict[str, Any]:
     summary["viewing_ray"] = _viewing_ray_summary(records)
     summary["by_camera_mode"] = _camera_mode_summary(records)
     summary.update(_scene_summary(records))
+    belief = _belief_summary(records)
+    if belief:
+        summary["belief"] = belief
     return summary
 
 
@@ -692,6 +769,9 @@ def _scene_summary(records: dict[str, np.ndarray]) -> dict[str, Any]:
             "position_error_m": _describe(np.linalg.norm(
                 records["pred_position"][mask] - records["true_position"][mask], axis=-1)),
             "orientation_error_deg": _describe(records["orientation_error_deg"][mask]),
+            "angular_velocity_error_radps": _describe(np.linalg.norm(
+                records["pred_angular_velocity"][mask] - records["true_angular_velocity"][mask],
+                axis=-1)),
             "rollout_final_position_error_m": _describe(
                 records["rollout_current_position_error"][mask][:, -1]),
             "rollout_final_orientation_error_deg": _describe(
