@@ -135,10 +135,18 @@ class CameraMotionConfig(BaseModel):
     margin_px        smallest gap between the object's image disc and the image border
     maximum_attempts camera paths drawn per trajectory before the trajectory is skipped
     base             "dataset": every path starts from ``camera``; "per_trajectory": from a
-                     camera follow_distance m from the object's first position, in the direction
-                     (follow_azimuth_deg, follow_elevation_deg), looking at that position
+                     camera follow_distance m from the base target, in the direction
+                     (follow_azimuth_deg, follow_elevation_deg), looking at the base target.
+                     Each of the three is a value or a (low, high) range drawn per trajectory.
+    follow_target    base target of "per_trajectory": the object's first position, or the
+                     centre of the box around its whole trajectory
+    roll_deg         (low, high) range of a constant roll about the optical axis, drawn per
+                     trajectory and applied in every mode
     follow_axis_gain per-axis share of the object's displacement that co-moving and following
                      cameras copy (on top of co_moving_gain), e.g. less across a narrow channel
+
+    With ``environment.enclosure`` the room is built around ``camera.location``, so every camera
+    position must stay within maximum_offset of ``camera.location``.
     """
 
     fractions: dict[CameraMotionMode, float] = {"static": 1.0}
@@ -153,9 +161,11 @@ class CameraMotionConfig(BaseModel):
     margin_px: float = Field(default=8.0, ge=0.0)
     maximum_attempts: int = Field(default=50, ge=1)
     base: Literal["dataset", "per_trajectory"] = "dataset"
-    follow_distance: float = Field(default=0.8, gt=0.0)
-    follow_azimuth_deg: float = 270.0
-    follow_elevation_deg: float = 25.0
+    follow_distance: float | tuple[float, float] = 0.8
+    follow_azimuth_deg: float | tuple[float, float] = 270.0
+    follow_elevation_deg: float | tuple[float, float] = 25.0
+    follow_target: Literal["first", "centre"] = "first"
+    roll_deg: tuple[float, float] = (0.0, 0.0)
     follow_axis_gain: tuple[float, float, float] = (1.0, 1.0, 1.0)
 
     @model_validator(mode="after")
@@ -164,6 +174,54 @@ class CameraMotionConfig(BaseModel):
             raise ValueError("camera_motion.fractions must be non-negative.")
         if abs(sum(self.fractions.values()) - 1.0) > 1.0e-9:
             raise ValueError("camera_motion.fractions must sum to 1.")
+        for name in ("follow_distance", "follow_azimuth_deg", "follow_elevation_deg", "roll_deg"):
+            value = getattr(self, name)
+            if isinstance(value, tuple):
+                _ordered(value, name)
+        distance = self.follow_distance
+        if min(distance if isinstance(distance, tuple) else (distance,)) <= 0.0:
+            raise ValueError("follow_distance must be positive.")
+        return self
+
+
+class ObjectAppearanceConfig(BaseModel):
+    """Per-trajectory surface of the object (see object_appearance.py); replaces markers.
+
+    A noise pattern in body coordinates, so it moves with the body, blended between a base colour
+    and a darker shade. Polyhedra draw colour, pattern and contrast per trajectory, and are plain
+    with ``plain_probability``: their corners and edges must carry the orientation, not one
+    texture. A sphere has no corners, so it always shows one fixed pattern, sharp and high in
+    contrast, which breaks its symmetry (as a seam does on a real ball); only its colour varies.
+
+    seed                 seed of the appearance stream, independent of trajectories and cameras
+    saturation, value    HSV ranges of the base colour; the hue is uniform
+    roughness            range of the surface roughness
+    pattern_scale        range of the noise frequency in 1/m (body coordinates)
+    contrast             range of the pattern contrast of polyhedra (0: plain)
+    plain_probability    chance that a polyhedron is plain
+    sphere_pattern_scale, sphere_contrast  the sphere's fixed pattern
+    """
+
+    seed: int = 0
+    saturation: tuple[float, float] = (0.0, 0.7)
+    value: tuple[float, float] = (0.35, 0.9)
+    roughness: tuple[float, float] = (0.3, 0.8)
+    pattern_scale: tuple[float, float] = (8.0, 40.0)
+    contrast: tuple[float, float] = (0.1, 0.6)
+    plain_probability: float = Field(default=0.3, ge=0.0, le=1.0)
+    sphere_pattern_scale: float = Field(default=12.0, gt=0.0)
+    sphere_contrast: float = Field(default=0.75, gt=0.0, le=1.0)
+
+    @model_validator(mode="after")
+    def valid_ranges(self) -> ObjectAppearanceConfig:
+        for name in ("saturation", "value", "roughness", "pattern_scale", "contrast"):
+            bounds = getattr(self, name)
+            _ordered(bounds, name)
+            if bounds[0] < 0.0:
+                raise ValueError(f"{name} must be non-negative.")
+        for name in ("saturation", "value", "roughness", "contrast"):
+            if getattr(self, name)[1] > 1.0:
+                raise ValueError(f"{name} lies in [0, 1].")
         return self
 
 
@@ -177,6 +235,14 @@ class BallRenderConfig(BaseModel):
     # vertices: every corner of a polyhedron. marker_count keeps the first N markers.
     marker_placement: Literal["tetrahedral", "vertices"] = "tetrahedral"
     marker_count: int | None = Field(default=None, ge=1)
+    # Per-trajectory surface pattern instead of the fixed base colour; needs markers off.
+    appearance: ObjectAppearanceConfig | None = None
+
+    @model_validator(mode="after")
+    def appearance_replaces_markers(self) -> BallRenderConfig:
+        if self.appearance is not None and self.markers_enabled:
+            raise ValueError("ball.appearance replaces markers: set markers_enabled: false.")
+        return self
 
 
 class RenderConfig(BaseModel):

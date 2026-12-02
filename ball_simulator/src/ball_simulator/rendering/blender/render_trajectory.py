@@ -440,6 +440,55 @@ def add_wall_frame_and_grid(
     return objects
 
 
+def patterned_object_material():
+    """Noise pattern in body coordinates (moves with the body) mapped by a two-colour ramp.
+    Colours, contrast, scale, offset and sharpness are set per job by apply_object_appearance."""
+    mat = bpy.data.materials.new("ObjectSurface")
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+    bsdf = nodes.get("Principled BSDF")
+    coordinates = nodes.new("ShaderNodeTexCoord")
+    mapping = nodes.new("ShaderNodeMapping")
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Detail"].default_value = 2.0
+    noise.inputs["Roughness"].default_value = 0.5
+    ramp = nodes.new("ShaderNodeValToRGB")
+    links.new(coordinates.outputs["Object"], mapping.inputs["Vector"])
+    links.new(mapping.outputs["Vector"], noise.inputs["Vector"])
+    links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+    links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    return mat
+
+
+def apply_object_appearance(context: "RendererContext", job: dict) -> None:
+    """Per-trajectory colour and pattern of the object, drawn outside Blender
+    (rendering/object_appearance.py)."""
+    appearance = job.get("object_appearance")
+    if appearance is None:
+        return
+    nodes = context.ball.data.materials[0].node_tree.nodes
+    mapping = next(node for node in nodes if node.type == "MAPPING")
+    noise = next(node for node in nodes if node.type == "TEX_NOISE")
+    ramp = next(node for node in nodes if node.type == "VALTORGB").color_ramp
+    bsdf = nodes.get("Principled BSDF")
+    mapping.inputs["Location"].default_value = [float(value) for value in appearance["pattern_offset"]]
+    noise.inputs["Scale"].default_value = float(appearance["pattern_scale"])
+    colour = tuple(float(value) for value in appearance["colour"])
+    shade = 1.0 - float(appearance["contrast"])
+    dark = (colour[0] * shade, colour[1] * shade, colour[2] * shade, 1.0)
+    # Noise values concentrate around 0.5: a hard threshold there splits the surface in two tones.
+    if appearance["sharp"]:
+        ramp.interpolation = "CONSTANT"
+        ramp.elements[0].position, ramp.elements[1].position = 0.0, 0.5
+    else:
+        ramp.interpolation = "LINEAR"
+        ramp.elements[0].position, ramp.elements[1].position = 0.35, 0.65
+    ramp.elements[0].color = dark
+    ramp.elements[1].color = colour
+    bsdf.inputs["Roughness"].default_value = float(appearance["roughness"])
+
+
 def striped_ball_material(scale: float):
     mat = bpy.data.materials.new("BallTextured")
     mat.use_nodes = True
@@ -795,6 +844,7 @@ def apply_room_appearance(context: RendererContext, job: dict) -> None:
 def render_one_job(context: RendererContext | None, job: dict) -> RendererContext:
     context = ensure_compatibility_context(context, job)
     apply_room_appearance(context, job)
+    apply_object_appearance(context, job)
     output_root = Path(job["output_directory"])
     output_root.mkdir(parents=True, exist_ok=True)
 
@@ -1230,13 +1280,16 @@ def setup_ball(job: dict):
 
     ball.name = "Ball"
     ball.rotation_mode = "QUATERNION"
-    ball.data.materials.append(
-        material(
-            "BallBase",
-            tuple(config["base_color"]),
-            float(config["roughness"])
+    if config.get("appearance") is not None:
+        ball.data.materials.append(patterned_object_material())
+    else:
+        ball.data.materials.append(
+            material(
+                "BallBase",
+                tuple(config["base_color"]),
+                float(config["roughness"])
+            )
         )
-    )
     ball.pass_index = 1
 
     markers = []

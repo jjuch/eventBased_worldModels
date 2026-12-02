@@ -11,10 +11,15 @@ Modes, drawn per trajectory with ``camera_motion.fractions``:
 
 All motion is C2-continuous: sinusoids are smooth, and the lag is a critically damped
 second-order filter, whose output has a continuous second derivative for a continuous input.
+A constant roll about the optical axis (``roll_deg``) is applied in every mode. With
+``base: per_trajectory`` the base camera's distance and direction may be ranges, drawn again for
+every attempt.
+
 A path is rejected and redrawn when the object leaves the image or comes closer than
 ``minimum_distance``, when the camera moves further than ``maximum_offset`` from the base
-position, or when it leaves the region bounded by the scene's surfaces (a camera outside a wall
-sees only the wall). After ``maximum_attempts`` rejected paths the trajectory is skipped.
+position (from ``camera.location`` when the scene is an enclosed room, which is built around it),
+or when it leaves the region bounded by the scene's surfaces (a camera outside a wall sees only
+the wall). After ``maximum_attempts`` rejected paths the trajectory is skipped.
 
 Camera states are evaluated on a dense grid (``DENSE_SUBSTEPS`` per observation interval) for the
 filter and the velocities, then sampled at the object observation times.
@@ -198,6 +203,37 @@ def path_is_valid(
     return bool(inside.all())
 
 
+def _drawn(rng: np.random.Generator, value: float | tuple[float, float]) -> float:
+    """A fixed value, or a uniform draw from a (low, high) range; a degenerate range draws
+    nothing, so configs without ranges keep their random stream."""
+    if not isinstance(value, tuple):
+        return float(value)
+    if value[0] == value[1]:
+        return float(value[0])
+    return float(rng.uniform(*value))
+
+
+def base_camera(
+    rng: np.random.Generator, object_position: np.ndarray, config: RenderConfig
+) -> tuple[np.ndarray, np.ndarray]:
+    """Base camera position [3] m and OpenCV rotation [3, 3] (world frame) of one attempt."""
+    motion = config.camera_motion
+    if motion.base == "dataset":
+        position = np.asarray(config.camera.location, dtype=float)
+        return position, look_at_opencv(position, np.asarray(config.camera.target, dtype=float))
+    if motion.follow_target == "centre":
+        target = 0.5 * (object_position.min(axis=0) + object_position.max(axis=0))
+    else:
+        target = np.asarray(object_position[0], dtype=float)
+    distance = _drawn(rng, motion.follow_distance)
+    azimuth = np.deg2rad(_drawn(rng, motion.follow_azimuth_deg))
+    elevation = np.deg2rad(_drawn(rng, motion.follow_elevation_deg))
+    direction = np.array([np.cos(elevation) * np.cos(azimuth),
+                          np.cos(elevation) * np.sin(azimuth), np.sin(elevation)])
+    position = target + distance * direction
+    return position, look_at_opencv(position, target)
+
+
 def generate_camera_path(
     object_time: np.ndarray,
     object_position: np.ndarray,
@@ -217,18 +253,10 @@ def generate_camera_path(
     modes = sorted(motion.fractions)
     mode = str(rng.choice(modes, p=[motion.fractions[name] for name in modes]))
 
-    if motion.base == "per_trajectory":
-        azimuth = np.deg2rad(motion.follow_azimuth_deg)
-        elevation = np.deg2rad(motion.follow_elevation_deg)
-        direction = np.array([np.cos(elevation) * np.cos(azimuth),
-                              np.cos(elevation) * np.sin(azimuth), np.sin(elevation)])
-        base_target = np.asarray(object_position[0], dtype=float)
-        base_position = base_target + motion.follow_distance * direction
-    else:
-        base_position = np.asarray(config.camera.location, dtype=float)
-        base_target = np.asarray(config.camera.target, dtype=float)
-    base_rotation = look_at_opencv(base_position, base_target)
     intrinsics = CameraIntrinsics.from_render_config(config.model_dump(mode="json"))
+    reach_centre = (
+        np.asarray(config.camera.location, dtype=float) if config.environment.enclosure else None
+    )
 
     observation_count = len(object_time)
     dense_time = np.linspace(
@@ -241,15 +269,19 @@ def generate_camera_path(
     attempts = 1 if mode == "static" else motion.maximum_attempts
 
     for attempt in range(1, attempts + 1):
+        base_position, base_rotation = base_camera(rng, object_position, config)
+        roll = _drawn(rng, motion.roll_deg)
         positions, rotations = _dense_path(
             mode, rng, dense_time, dense_object, base_position, base_rotation, motion
         )
+        if roll != 0.0:
+            rotations = rotations @ Rotation.from_euler("z", roll, degrees=True).as_matrix()
         if not path_is_valid(
             positions[observed],
             rotations[observed],
             object_position,
             object_radius,
-            base_position,
+            base_position if reach_centre is None else reach_centre,
             intrinsics,
             motion,
             planes,
