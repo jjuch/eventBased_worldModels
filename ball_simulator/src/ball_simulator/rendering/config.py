@@ -13,6 +13,56 @@ class CameraConfig(BaseModel):
     sensor_width_mm: float = Field(default=36.0, gt=1.0)
 
 
+class LightRandomisationConfig(BaseModel):
+    """Per-trajectory lights (see lights.py), replacing the two fixed ones; needs an enclosed room.
+
+    Directions are measured around the centre of the object's path, azimuth from the direction
+    towards the base camera (0: straight from the camera), elevation above the horizontal.
+    Energies follow from a target irradiance at the object (W per m^2 times distance^2).
+
+    seed                      seed of the light stream, independent of rooms and cameras
+    key_irradiance            range of the key light's irradiance at the object
+    key_to_fill               range of the key-to-fill irradiance ratio (faces keep different shades)
+    distance                  m, range of each light's distance from the object
+    size                      m, range of each light's diameter
+    key_azimuth_deg, key_elevation_deg      the key: in front of the object, high, beside the camera
+    fill_azimuth_deg, fill_elevation_deg    the fill: on the camera's side, low or lateral
+    extra_lights              (low, high) number of further lights (rim or back lights)
+    extra_azimuth_deg, extra_elevation_deg  their directions: behind or beside the object
+    extra_fraction            range of their irradiance as a fraction of the key's
+    wall_margin               m, smallest distance of a light from the room's walls
+
+    Each azimuth range is mirrored at random to the camera's left or right.
+    """
+
+    seed: int = 0
+    key_irradiance: tuple[float, float] = (10.0, 20.0)
+    key_to_fill: tuple[float, float] = (2.0, 6.0)
+    distance: tuple[float, float] = (1.0, 2.5)
+    size: tuple[float, float] = (1.0, 2.5)
+    key_azimuth_deg: tuple[float, float] = (30.0, 70.0)
+    key_elevation_deg: tuple[float, float] = (40.0, 70.0)
+    fill_azimuth_deg: tuple[float, float] = (50.0, 100.0)
+    fill_elevation_deg: tuple[float, float] = (-10.0, 20.0)
+    extra_lights: tuple[int, int] = (0, 2)
+    extra_azimuth_deg: tuple[float, float] = (100.0, 180.0)
+    extra_elevation_deg: tuple[float, float] = (20.0, 60.0)
+    extra_fraction: tuple[float, float] = (0.2, 0.6)
+    wall_margin: float = Field(default=0.3, ge=0.0)
+
+    @model_validator(mode="after")
+    def valid_ranges(self) -> LightRandomisationConfig:
+        for name in (
+            "key_irradiance", "key_to_fill", "distance", "size", "key_azimuth_deg",
+            "key_elevation_deg", "fill_azimuth_deg", "fill_elevation_deg", "extra_lights",
+            "extra_azimuth_deg", "extra_elevation_deg", "extra_fraction",
+        ):
+            _ordered(getattr(self, name), name)
+        if self.key_irradiance[0] <= 0.0 or self.key_to_fill[0] < 1.0 or self.distance[0] <= 0.0:
+            raise ValueError("lights need positive irradiance and distance, and key >= fill.")
+        return self
+
+
 class LightingConfig(BaseModel):
     """World light and two area lights (energies in W, sizes in m).
 
@@ -20,6 +70,7 @@ class LightingConfig(BaseModel):
         open free-flight scene. A scene with walls needs lights inside them, or walls cast the
         interior into shadow.
     light_target  world point (m) the lights face; None: the camera target
+    randomisation lights drawn per trajectory instead of the key and fill above (None: fixed)
     """
 
     world_strength: float = Field(default=0.18, ge=0.0)
@@ -30,6 +81,7 @@ class LightingConfig(BaseModel):
     key_location: tuple[float, float, float] | None = None
     fill_location: tuple[float, float, float] | None = None
     light_target: tuple[float, float, float] | None = None
+    randomisation: LightRandomisationConfig | None = None
 
 
 class OutputConfig(BaseModel):
@@ -56,6 +108,11 @@ class RoomRandomisationConfig(BaseModel):
                          world background
     key_energy_scale, fill_energy_scale  ranges of factors on the configured light energies
     world_strength       range of the world background strength
+    textures             {kind: probability} of each wall's texture (None: checkers only, as
+                         before): "checker" (checker_size, checker_contrast), "noise" (smooth
+                         blotches of blotch_size), "grain" (fine grain of grain_size), "fibre"
+                         (wood- or fabric-like bands, fibre_spacing apart); noise, grain and
+                         fibre take their contrast from texture_contrast
     """
 
     seed: int = 0
@@ -67,6 +124,11 @@ class RoomRandomisationConfig(BaseModel):
     key_energy_scale: tuple[float, float] = (0.6, 1.5)
     fill_energy_scale: tuple[float, float] = (0.5, 2.0)
     world_strength: tuple[float, float] = (0.0, 0.25)
+    textures: dict[Literal["checker", "noise", "grain", "fibre"], float] | None = None
+    texture_contrast: tuple[float, float] = (0.05, 0.25)
+    blotch_size: tuple[float, float] = (0.3, 1.0)
+    grain_size: tuple[float, float] = (0.01, 0.03)
+    fibre_spacing: tuple[float, float] = (0.01, 0.04)
 
     @model_validator(mode="after")
     def valid_ranges(self) -> "RoomRandomisationConfig":
@@ -82,6 +144,13 @@ class RoomRandomisationConfig(BaseModel):
             raise ValueError("saturation and value lie in [0, 1].")
         if self.checker_size[0] <= 0.0:
             raise ValueError("checker_size must be positive.")
+        for name in ("texture_contrast", "blotch_size", "grain_size", "fibre_spacing"):
+            _ordered(getattr(self, name), name)
+        if self.textures is not None:
+            if any(value < 0.0 for value in self.textures.values()):
+                raise ValueError("textures: probabilities must be non-negative.")
+            if abs(sum(self.textures.values()) - 1.0) > 1.0e-9:
+                raise ValueError("textures: probabilities must sum to 1.")
         return self
 
 

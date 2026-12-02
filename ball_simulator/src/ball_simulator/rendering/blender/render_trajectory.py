@@ -233,6 +233,47 @@ def checkerboard_material(
     )
     return material_data
 
+def textured_wall_material(
+    name: str, base_color: tuple[float, float, float, float], texture: dict, dimensions,
+    roughness: float = 0.75,
+):
+    """A wall's texture (rendering/room_appearance.py): "checker", or a pattern ("noise": smooth
+    blotches, "grain": fine grain, "fibre": wood- or fabric-like bands) mapped between a lighter
+    and a darker shade of the base colour. texture["size"] is the feature size in m."""
+    cell_counts = tuple(max(1.0, float(value) / float(texture["size"])) for value in dimensions)
+    contrast = float(texture["contrast"])
+    if texture["kind"] == "checker":
+        return checkerboard_material(name, base_color, contrast, cell_counts, roughness)
+    material_data = bpy.data.materials.new(name)
+    material_data.use_nodes = True
+    nodes, links = material_data.node_tree.nodes, material_data.node_tree.links
+    shader = nodes.get("Principled BSDF")
+    shader.inputs["Roughness"].default_value = roughness
+    coordinates = nodes.new("ShaderNodeTexCoord")
+    mapping = nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = cell_counts  # one unit of the pattern = size m
+    if texture["kind"] == "fibre":
+        pattern = nodes.new("ShaderNodeTexWave")
+        pattern.wave_type = "BANDS"
+        pattern.inputs["Scale"].default_value = 1.0
+        pattern.inputs["Distortion"].default_value = 4.0
+        pattern.inputs["Detail"].default_value = 2.0
+    else:
+        pattern = nodes.new("ShaderNodeTexNoise")
+        pattern.inputs["Scale"].default_value = 1.0
+        pattern.inputs["Detail"].default_value = 2.0 if texture["kind"] == "noise" else 6.0
+        pattern.inputs["Roughness"].default_value = 0.5
+    ramp = nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.3, 0.7
+    ramp.color_ramp.elements[0].color = darken_color(base_color, contrast / 2.0)
+    ramp.color_ramp.elements[1].color = lighten_color(base_color, contrast / 2.0)
+    links.new(coordinates.outputs["Generated"], mapping.inputs["Vector"])
+    links.new(mapping.outputs["Vector"], pattern.inputs["Vector"])
+    links.new(pattern.outputs["Fac"], ramp.inputs["Fac"])
+    links.new(ramp.outputs["Color"], shader.inputs["Base Color"])
+    return material_data
+
+
 def grid_line_material():
     return material(
         "BoundaryGrid",
@@ -823,6 +864,15 @@ def apply_room_appearance(context: RendererContext, job: dict) -> None:
     for name, wall in appearance["walls"].items():
         obj = walls[name]
         obj.hide_render = bool(wall["open"])
+        if "texture" in wall:
+            previous = obj.data.materials[0]
+            obj.data.materials[0] = textured_wall_material(
+                f"{name}_texture", tuple(float(value) for value in wall["colour"]),
+                wall["texture"], obj.dimensions,
+            )
+            if previous.users == 0:
+                bpy.data.materials.remove(previous)
+            continue
         nodes = obj.data.materials[0].node_tree.nodes
         mapping = next(node for node in nodes if node.type == "MAPPING")
         checker = next(node for node in nodes if node.type == "TEX_CHECKER")
@@ -841,10 +891,27 @@ def apply_room_appearance(context: RendererContext, job: dict) -> None:
     background.inputs["Strength"].default_value = float(appearance["world_strength"])
 
 
+def apply_lights(job: dict) -> None:
+    """Per-trajectory lights (rendering/lights.py) replace the fixed key and fill lights."""
+    lights = job.get("lights")
+    if lights is None:
+        return
+    for obj in [obj for obj in bpy.data.objects if obj.name.startswith("TrajectoryLight_")]:
+        light_data = obj.data
+        bpy.data.objects.remove(obj, do_unlink=True)
+        bpy.data.lights.remove(light_data)
+    for name in ("Key", "Fill"):
+        bpy.data.objects[name].hide_render = True
+    for light in lights:
+        add_area_light(light["name"], tuple(light["location"]), float(light["energy"]),
+                       float(light["size"]), tuple(light["target"]))
+
+
 def render_one_job(context: RendererContext | None, job: dict) -> RendererContext:
     context = ensure_compatibility_context(context, job)
     apply_room_appearance(context, job)
     apply_object_appearance(context, job)
+    apply_lights(job)
     output_root = Path(job["output_directory"])
     output_root.mkdir(parents=True, exist_ok=True)
 
@@ -939,8 +1006,11 @@ def room_bounds(job: dict) -> tuple[np.ndarray, np.ndarray]:
 
     Each free-flight reference plane becomes the room wall on its side; the other three walls
     are placed ROOM_CLEARANCE beyond the farthest camera position (base camera plus
-    camera_motion.maximum_offset) and the lights.
+    camera_motion.maximum_offset) and the lights. With per-trajectory lights the job carries the
+    bounds (without the fixed lights).
     """
+    if "room_bounds" in job:  # drawn lights: rendering/lights.room_bounds placed them inside
+        return tuple(np.asarray(bound, dtype=float) for bound in job["room_bounds"])
     render = job["render"]
     reach = float(render["camera_motion"]["maximum_offset"]) + ROOM_CLEARANCE
     camera = np.asarray(render["camera"]["location"], dtype=float)
@@ -1522,6 +1592,7 @@ def write_sidecar(job: dict, states: dict[str, np.ndarray], output_root: Path):
         "environment": job["environment"],
         "render": job["render"],
         "room_appearance": job.get("room_appearance"),
+        "lights": job.get("lights"),
         "frame_count": frame_count,
         "quaternion_input_order": "xyzw",
         "blender_quaternion_order": "wxyz",

@@ -22,6 +22,7 @@ from .camera_axes import flip_camera_axes
 from .camera_paths import camera_path_ids, load_camera_path
 from .config import RenderConfig
 from .resampling import resample_states
+from .lights import draw_lights, room_bounds
 from .object_appearance import draw_object_appearance
 from .room_appearance import draw_room_appearance
 
@@ -126,6 +127,23 @@ def prepare_render_job(
     randomisation = config.environment.randomisation
     if randomisation is not None:
         job["room_appearance"] = draw_room_appearance(randomisation, resolved_id)
+    lighting = config.lighting.randomisation
+    if lighting is not None:
+        if not config.environment.enclosure:
+            raise ValueError("lighting.randomisation places lights in the room: set enclosure.")
+        lower, upper = room_bounds(
+            config, [(surface.point, surface.normal) for surface in geometry.surfaces]
+        )
+        positions = states["position"]
+        job["room_bounds"] = [lower.tolist(), upper.tolist()]
+        job["lights"] = draw_lights(
+            lighting,
+            resolved_id,
+            0.5 * (positions.min(axis=0) + positions.max(axis=0)),
+            camera_states["position"][0],
+            lower,
+            upper,
+        )
     if ball.appearance is not None:
         walls = job.get("room_appearance", {}).get("walls", {}).values()
         job["object_appearance"] = draw_object_appearance(
