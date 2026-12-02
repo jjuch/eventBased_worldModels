@@ -120,6 +120,9 @@ class ObserverModelConfig(StrictModel):
     glimpse_px: int = Field(default=96, ge=16)
     surface_slots: int = Field(default=0, ge=0)
     shape_latent_dim: int = Field(default=0, ge=0)
+    object_estimator: Literal["batch", "recursive"] = "batch"
+    recurrent_dim: int = Field(default=256, ge=8)
+    locator_frames: int = Field(default=4, ge=1)
 
 
 class ObserverLossConfig(StrictModel):
@@ -138,6 +141,8 @@ class ObserverLossConfig(StrictModel):
     surfaces: float = Field(default=1.0, ge=0.0)
     surface_normal_scale_deg: float = Field(default=2.0, gt=0.0)
     shape: float = Field(default=1.0, ge=0.0)
+    measurement: float = Field(default=1.0, ge=0.0)
+    belief: float = Field(default=1.0, ge=0.0)
 
 
 class OptimiserConfig(StrictModel):

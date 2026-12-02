@@ -166,9 +166,9 @@ class ObjectGlimpse(nn.Module):
         batch, time = maps.shape[:2]
         centres, locator_weights = self.locate(maps)
         flat_centres = centres.detach().flatten(0, 1)
-        crops, crop_centres = crop_cells(fine_maps.flatten(0, 1), flat_centres, self.cells)
-        location = torch.cat((flat_centres, flat_centres - crop_centres), dim=-1)
-        layout, descriptor = self.descriptor(crops, location)
+        layout, descriptor, crop_centres = self.describe_at(
+            fine_maps.flatten(0, 1), flat_centres, flat_centres
+        )
         return Glimpse(
             centres=centres,
             locator_weights=locator_weights,
@@ -176,6 +176,18 @@ class ObjectGlimpse(nn.Module):
             layout=layout.reshape(batch, time, *layout.shape[1:]),
             descriptor=descriptor.reshape(batch, time, -1),
         )
+
+    def describe_at(
+        self, fine_maps: Tensor, located: Tensor, crop_at: Tensor
+    ) -> tuple[Tensor, Tensor, Tensor]:
+        """Read the crop of fine_maps [N, C, 2h, 2w] centred near crop_at [N, 2]; located [N, 2]
+        is the locator's centre, given to the descriptor with its offset from the crop centre
+        (both image coordinates). Returns layout [N, L, S, S], descriptor [N, D] and the crop
+        centres [N, 2]."""
+        crops, crop_centres = crop_cells(fine_maps, crop_at.detach(), self.cells)
+        location = torch.cat((located.detach(), located.detach() - crop_centres), dim=-1)
+        layout, descriptor = self.descriptor(crops, location)
+        return layout, descriptor, crop_centres
 
     @staticmethod
     def image_crops(frames: Tensor, centres: Tensor, size_px: int) -> Tensor:

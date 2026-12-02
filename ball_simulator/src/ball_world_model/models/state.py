@@ -75,6 +75,44 @@ class BodyPrediction:
 
 
 @dataclass(frozen=True)
+class ObjectBelief:
+    """The recursive observer's uncertainty and raw measurements of the object.
+
+    Covariances are over the 18-dimensional tangent error [d_theta, d_p, d_w, d_v, d_alpha, d_a]
+    of models/belief.py (anchor frame, rotation error on the left), float64.
+
+    smoothed_covariance   [B, T, 18, 18] of the frame poses and twists the observer reports
+                          (forward and backward filters combined; forward only at the last frame)
+    forward_covariance    [B, T, 18, 18] of the forward filter, which has seen frames 0..k only
+    forward_position, forward_rotation, forward_angular, forward_linear
+                          the forward filter's mean at every frame, [B, T, 3] and [B, T, 3, 3];
+                          velocities are instantaneous
+    consistency           squared Mahalanobis distance between the forward filter and the backward
+                          prediction at frames 0..T-2, [B, T-1]; chi-squared with 18 degrees of
+                          freedom when both beliefs are consistent
+    measured_in_camera    the pose measured from each frame alone, T_camera_object, [B, 2, T]
+                          (forward and backward pass), and its log-variance [B, 2, T, 6]
+                          (rotation in orientation-scale units, then position in units of its
+                          training-set std, camera frame)
+    measured_twist        the mean twist measured over each interval, (angular rad/s, linear
+                          m/s) packed [B, 2, I, 6], and its log-variance [B, 2, I, 6] in units
+                          of the training-set std
+    """
+
+    smoothed_covariance: Tensor
+    forward_covariance: Tensor
+    forward_position: Tensor
+    forward_rotation: Tensor
+    forward_angular: Tensor
+    forward_linear: Tensor
+    consistency: Tensor
+    measured_in_camera: Pose
+    measured_pose_log_variance: Tensor
+    measured_twist: Tensor
+    measured_twist_log_variance: Tensor
+
+
+@dataclass(frozen=True)
 class ObserverPrediction:
     """Everything the observer estimates from one context window.
 
@@ -98,6 +136,7 @@ class ObserverPrediction:
     shape_latent          [B, Z] (shape_latent_dim > 0, else None), decoded into
     shape_support         the body's extent along SUPPORT_DIRECTIONS (body frame), [B, K] m
     shape_inertia         inertia per unit mass, body frame, [B, 3, 3] m^2
+    object_belief         uncertainty and raw measurements (recursive observer only, else None)
     """
 
     object_in_camera: Pose
@@ -114,3 +153,4 @@ class ObserverPrediction:
     shape_latent: Tensor | None = None
     shape_support: Tensor | None = None
     shape_inertia: Tensor | None = None
+    object_belief: ObjectBelief | None = None

@@ -506,7 +506,11 @@ def _collect(
             key: value.to(device) if torch.is_tensor(value) else value
             for key, value in batch.items()
         }
-        prediction = module.model(device_batch["context_rgb"], device_batch["context_time"])
+        prediction = module.model(
+            device_batch["context_rgb"],
+            device_batch["context_time"],
+            device_batch.get("focal_length_px"),
+        )
         targets = anchor_window_targets(device_batch)
         for key, value in _window_tensors(prediction, targets, device_batch).items():
             values.setdefault(key, []).append(value[:keep].detach().float().cpu().numpy())

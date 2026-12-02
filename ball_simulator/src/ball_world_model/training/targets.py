@@ -31,6 +31,7 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
+from ball_world_model.geometry.projection import image_coordinates
 from ball_world_model.geometry.se3 import compose, inverse, so3_log
 from ball_world_model.models.state import Pose
 
@@ -160,22 +161,6 @@ class AnchorWindowTargets:
     anchor_in_world: Pose
     surfaces: SurfaceTargets | None = None
     shape: ShapeTargets | None = None
-
-
-def image_coordinates(
-    points_camera: Tensor, focal_length_px: Tensor, height: int, width: int
-) -> Tensor:
-    """Pinhole projection of points [B, N, 3] (m, OpenCV camera axes) -> [B, N, 2] (x, y).
-
-    The convention of the frame encoder: x right, y down, the centres of the first and last pixel
-    at -1 and +1. The renderer's principal point is the image centre, and pixel i covers
-    [i, i + 1) in continuous pixel coordinates (rendering/camera_axes.CameraIntrinsics).
-    """
-    size = points_camera.new_tensor([width, height])
-    pixels = size / 2 + focal_length_px[:, None, None] * points_camera[..., :2] / points_camera[
-        ..., 2:3
-    ]
-    return -1.0 + 2.0 * (pixels - 0.5) / (size - 1)
 
 
 def _interval_rate(values: Tensor, dt: Tensor) -> Tensor:

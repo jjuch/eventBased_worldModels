@@ -122,6 +122,12 @@ class SE3ObserverConfig:
                      (0: none); slot s is the dataset's surface s
     shape_latent_dim size of the shape latent read from the object descriptors of all frames
                      (0: none), decoded into the body's extent and inertia
+    object_estimator "batch": all frames at once (this class); "recursive": a Gaussian belief
+                     over the object's SE(3) state updated frame by frame, see
+                     models/recursive_observer.py (needs the "glimpse" read-out)
+    recurrent_dim    size of the recursive observer's learned recurrent latent
+    locator_frames   frames, at the start of each pass, whose crop the locator places; later
+                     crops are centred on the predicted object
     """
 
     feature_channels: int = 128
@@ -138,6 +144,9 @@ class SE3ObserverConfig:
     glimpse_px: int = 96
     surface_slots: int = 0
     shape_latent_dim: int = 0
+    object_estimator: Literal["batch", "recursive"] = "batch"
+    recurrent_dim: int = 256
+    locator_frames: int = 4
     standardisation: dict[str, dict[str, list[float]]] = field(default_factory=dict)
 
 
@@ -336,27 +345,16 @@ class SE3Observer(nn.Module):
         windows = ObjectGlimpse.interval_windows(glimpse.centres, *maps.shape[-2:])
         return maps, glimpse.descriptor, glimpse.centres.unsqueeze(2), windows, glimpse
 
-    def forward(
-        self, context_rgb: Tensor, context_time: Tensor | None = None
-    ) -> ObserverPrediction:
-        """context_rgb [B, T, 3, H, W], context_time [B, T] in s."""
-        if context_rgb.shape[1] < 3:
-            raise ValueError("At least three frames are needed to observe acceleration.")
-
-        maps, descriptor, keypoints, object_windows, glimpse = self._object_read_out(context_rgb)
-        time = self._times(context_time, context_rgb)
-        dt = torch.diff(time, dim=1).clamp_min(1.0e-6)
-
-        object_in_camera = self._pose(
-            self.pose_head(descriptor), "object_in_camera_position"
-        )
-
-        # Camera pose of every earlier frame relative to the anchor; identity at the anchor.
+    def _camera_pathway(
+        self, maps: Tensor, time: Tensor, dt: Tensor
+    ) -> tuple[Pose, Tensor, Tensor]:
+        """Camera poses T_anchor_camera [B, T] (identity at the anchor), and the camera motion
+        features per interval [B, I, D], mixed along time and raw (one interval each)."""
         gap_to_anchor = (time[:, -1:] - time[:, :-1]).clamp_min(1.0e-6)
         anchor = maps[:, -1:].expand(-1, maps.shape[1] - 1, -1, -1, -1)
         pair_features = self.anchor_pair_encoder.encode_pairs(maps[:, :-1], anchor, gap_to_anchor)
         earlier = self._pose(self.camera_pose_head(pair_features), "camera_position")
-        batch = context_rgb.shape[0]
+        batch = maps.shape[0]
         identity = Pose(
             earlier.position.new_zeros(batch, 1, 3),
             torch.eye(3, device=maps.device).expand(batch, 1, 3, 3),
@@ -365,21 +363,28 @@ class SE3Observer(nn.Module):
             torch.cat((earlier.position, identity.position), dim=1),
             torch.cat((earlier.rotation, identity.rotation), dim=1),
         )
+        raw_motion = self.camera_motion_encoder(maps, dt)
+        return camera_poses, self.camera_temporal_mixer(raw_motion), raw_motion
 
-        camera_motion = self.camera_temporal_mixer(self.camera_motion_encoder(maps, dt))
-        object_motion = self.object_temporal_mixer(
-            self.object_motion_encoder(maps, dt, object_windows)
+    def _camera_body(
+        self, camera_poses: Pose, camera_motion: Tensor, dt: Tensor
+    ) -> BodyPrediction:
+        return body_prediction(
+            camera_poses,
+            Twist(*self._motion(self.camera_twist_head(camera_motion), "camera", "velocity")),
+            Acceleration(
+                *self._motion(
+                    self.camera_acceleration_head(camera_motion), "camera", "acceleration"
+                )
+            ),
+            dt,
         )
-        object_features = torch.cat((object_motion, camera_motion), dim=-1)
 
-        object_poses = Pose(
-            *compose(
-                camera_poses.position,
-                camera_poses.rotation,
-                object_in_camera.position,
-                object_in_camera.rotation,
-            )
-        )
+    def _scene_outputs(
+        self, maps: Tensor, descriptor: Tensor, object_poses: Pose
+    ) -> tuple[Tensor, dict[str, Tensor]]:
+        """Gravity [B, 3] from the anchor frame's layout, and the surfaces and shape outputs
+        (shape latent from the object descriptors [B, T, D] of all frames)."""
         scene = self.scene_descriptor(maps[:, -1])
         gravity = self._decode(self.gravity_head(scene).float(), "gravity")
         scene_outputs = {}
@@ -396,19 +401,46 @@ class SE3Observer(nn.Module):
             )
             if self.config.surface_slots:
                 scene_outputs["object_gap"] = self.object_gap(latent, normal, offset, object_poses)
+        return gravity, scene_outputs
+
+    def forward(
+        self,
+        context_rgb: Tensor,
+        context_time: Tensor | None = None,
+        focal_length_px: Tensor | None = None,
+    ) -> ObserverPrediction:
+        """context_rgb [B, T, 3, H, W], context_time [B, T] in s. focal_length_px is used only
+        by the recursive observer."""
+        del focal_length_px
+        if context_rgb.shape[1] < 3:
+            raise ValueError("At least three frames are needed to observe acceleration.")
+
+        maps, descriptor, keypoints, object_windows, glimpse = self._object_read_out(context_rgb)
+        time = self._times(context_time, context_rgb)
+        dt = torch.diff(time, dim=1).clamp_min(1.0e-6)
+
+        object_in_camera = self._pose(
+            self.pose_head(descriptor), "object_in_camera_position"
+        )
+        camera_poses, camera_motion, _ = self._camera_pathway(maps, time, dt)
+        object_motion = self.object_temporal_mixer(
+            self.object_motion_encoder(maps, dt, object_windows)
+        )
+        object_features = torch.cat((object_motion, camera_motion), dim=-1)
+
+        object_poses = Pose(
+            *compose(
+                camera_poses.position,
+                camera_poses.rotation,
+                object_in_camera.position,
+                object_in_camera.rotation,
+            )
+        )
+        gravity, scene_outputs = self._scene_outputs(maps, descriptor, object_poses)
 
         return ObserverPrediction(
             object_in_camera=object_in_camera,
-            camera=body_prediction(
-                camera_poses,
-                Twist(*self._motion(self.camera_twist_head(camera_motion), "camera", "velocity")),
-                Acceleration(
-                    *self._motion(
-                        self.camera_acceleration_head(camera_motion), "camera", "acceleration"
-                    )
-                ),
-                dt,
-            ),
+            camera=self._camera_body(camera_poses, camera_motion, dt),
             object=body_prediction(
                 object_poses,
                 Twist(*self._motion(self.object_twist_head(object_features), "object", "velocity")),

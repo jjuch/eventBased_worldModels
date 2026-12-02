@@ -200,7 +200,7 @@ def _angle_deg(first: torch.Tensor, second: torch.Tensor) -> torch.Tensor:
 
 @torch.inference_mode()
 def _window_quantities(model: SE3Observer, batch: dict[str, Any]) -> dict[str, torch.Tensor]:
-    prediction = model(batch["context_rgb"], batch["context_time"])
+    prediction = model(batch["context_rgb"], batch["context_time"], batch.get("focal_length_px"))
     targets = anchor_window_targets(batch)
     return {
         "object_in_camera_position": prediction.object_in_camera.position,

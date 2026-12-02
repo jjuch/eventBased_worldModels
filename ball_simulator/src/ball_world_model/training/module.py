@@ -5,9 +5,12 @@ from __future__ import annotations
 import lightning as L
 import torch
 
-from ball_world_model.models.observer import SE3Observer, SE3ObserverConfig
+from ball_world_model.models.observer import SE3ObserverConfig
+from ball_world_model.models.recursive_observer import build_observer
+
 from .losses import LossSettings, observer_losses, physical_metrics
 from .targets import anchor_window_targets
+
 
 class SE3ObserverModule(L.LightningModule):
     def __init__(
@@ -21,11 +24,13 @@ class SE3ObserverModule(L.LightningModule):
         self.save_hyperparameters()
 
         config = SE3ObserverConfig(**model_config)
-        self.model = SE3Observer(config)
+        self.model = build_observer(config)
         self.loss_settings = LossSettings(**(loss_config or {}))
 
     def _step(self, batch: dict[str, torch.Tensor], stage: str) -> torch.Tensor:
-        prediction = self.model(batch["context_rgb"], batch["context_time"])
+        prediction = self.model(
+            batch["context_rgb"], batch["context_time"], batch.get("focal_length_px")
+        )
         targets = anchor_window_targets(batch, self.loss_settings.rollout_steps)
         total, components = observer_losses(
             prediction,

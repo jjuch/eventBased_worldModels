@@ -34,6 +34,17 @@ Every term is dimensionless and O(1) when errors are of typical size:
     shape (shape_latent_dim > 0):
         extent along the support directions and inertia per unit mass, each divided by its
         training-set std
+    measurement (recursive observer):
+        the raw per-frame pose and per-interval twist measurements of both passes against their
+        targets (scaled like the pose and twist terms), plus the Gaussian negative log-likelihood
+        of the errors under each measurement's predicted variance, with the error detached so
+        that this part trains only the variances
+    belief (recursive observer):
+        Gaussian negative log-likelihood, per dimension, of the true state under the belief:
+        the pose at every frame under the reported (smoothed) covariance, and pose and twist
+        under the forward filter's covariance. Errors are detached: it calibrates the
+        covariances (process and measurement noise), the means are trained by the other terms.
+        Errors are in units of orientation_scale and the training-set stds.
 
 Composition consistency needs no loss: the object's anchor-frame pose is *derived* as
 T_anchor_camera ∘ T_camera_object, so it holds by construction.
@@ -46,6 +57,7 @@ The total is
     + kinematic * (object + camera kinematic) + gravity * (direction + magnitude)
     + pose_twist * (object + camera pose-twist) + locator * locator
     + surfaces * (normal + offset) + shape * (extent + inertia)
+    + measurement * (pose + twist + their likelihoods) + belief * (smoothed + forward likelihood)
 """
 
 from __future__ import annotations
@@ -63,7 +75,9 @@ from ball_world_model.geometry.se3 import (
     rotation_angle,
     so3_exp,
 )
+from ball_world_model.models.belief import rotation_log
 from ball_world_model.models.glimpse import gaussian_window
+from ball_world_model.models.recursive_observer import ROTATION_UNIT_RAD
 from ball_world_model.models.state import BodyPrediction, ObserverPrediction
 
 from .targets import AnchorWindowTargets, BodyTargets, FuturePoses
@@ -91,6 +105,8 @@ class LossSettings:
     surfaces: float = 1.0
     surface_normal_scale_deg: float = 2.0
     shape: float = 1.0
+    measurement: float = 1.0
+    belief: float = 1.0
 
     @property
     def orientation_scale_rad(self) -> float:
@@ -306,6 +322,7 @@ def observer_losses(
         )
 
     components.update(_scene_terms(prediction, targets, scales, settings, zero))
+    components.update(_belief_terms(prediction, targets, scales, settings, zero))
 
     def both(*suffixes: str) -> Tensor:
         return sum(components[f"{name}_{suffix}"] for name in BODIES for suffix in suffixes)
@@ -321,8 +338,120 @@ def observer_losses(
         + settings.locator * components["object_locator"]
         + settings.surfaces * (components["surface_normal"] + components["surface_offset"])
         + settings.shape * (components["shape_support"] + components["shape_inertia"])
+        + settings.measurement * sum(
+            components[name]
+            for name in (
+                "measurement_pose", "measurement_twist",
+                "measurement_pose_likelihood", "measurement_twist_likelihood",
+            )
+        )
+        + settings.belief * (components["belief_smoothed"] + components["belief_forward"])
     )
     return total, components
+
+
+def gaussian_negative_log_likelihood(error: Tensor, covariance: Tensor) -> Tensor:
+    """Mean over leading dimensions of 0.5 (e^T S^-1 e + log det S) / n for errors [..., n] and
+    covariances [..., n, n] (float64, via Cholesky)."""
+    factor = torch.linalg.cholesky(covariance)
+    whitened = torch.linalg.solve_triangular(factor, error[..., None], upper=False).squeeze(-1)
+    log_determinant = 2.0 * torch.log(factor.diagonal(dim1=-2, dim2=-1)).sum(-1)
+    return (0.5 * (whitened.square().sum(-1) + log_determinant) / error.shape[-1]).mean()
+
+
+def diagonal_negative_log_likelihood(error: Tensor, log_variance: Tensor) -> Tensor:
+    """Mean of 0.5 (e^2 exp(-log_variance) + log_variance) per component."""
+    return (0.5 * (error.square() * torch.exp(-log_variance) + log_variance)).mean()
+
+
+def _belief_terms(
+    prediction: ObserverPrediction,
+    targets: AnchorWindowTargets,
+    scales: dict[str, Tensor],
+    settings: LossSettings,
+    zero: Tensor,
+) -> dict[str, Tensor]:
+    """Measurement and belief terms of the recursive observer; zero for the batch observer."""
+    names = (
+        "measurement_pose", "measurement_twist", "measurement_pose_likelihood",
+        "measurement_twist_likelihood", "belief_smoothed", "belief_forward",
+    )
+    terms = dict.fromkeys(names, zero)
+    belief = prediction.object_belief
+    if belief is None:
+        return terms
+    position_scale = scales["object_in_camera_position"]
+    orientation_scale = settings.orientation_scale_rad
+
+    # Raw pose measurements of both passes, relative to the camera, [B, 2, T].
+    measured = belief.measured_in_camera
+    true_position = targets.object_in_camera.position[:, None].expand_as(measured.position)
+    true_rotation = targets.object_in_camera.rotation[:, None].expand_as(measured.rotation)
+    terms["measurement_pose"] = scaled_mse(
+        measured.position, true_position, position_scale
+    ) + orientation_loss(measured.rotation, true_rotation, orientation_scale)
+    pose_error = torch.cat(
+        (
+            rotation_log(true_rotation @ measured.rotation.detach().transpose(-1, -2))
+            / ROTATION_UNIT_RAD,
+            (true_position - measured.position.detach()) / position_scale,
+        ),
+        dim=-1,
+    )
+    terms["measurement_pose_likelihood"] = diagonal_negative_log_likelihood(
+        pose_error, belief.measured_pose_log_variance
+    )
+
+    # Raw interval twist measurements (angular, linear), [B, 2, I, 6].
+    true_twist = torch.cat(
+        (targets.object.interval_angular_velocity, targets.object.interval_linear_velocity), -1
+    )
+    twist_units = torch.cat(
+        (scales["object_angular_velocity"], scales["object_linear_velocity"])
+    )
+    twist_error = (true_twist[:, None] - belief.measured_twist) / twist_units
+    terms["measurement_twist"] = twist_error.square().mean()
+    terms["measurement_twist_likelihood"] = diagonal_negative_log_likelihood(
+        twist_error.detach(), belief.measured_twist_log_variance
+    )
+
+    # The belief itself: the true state's likelihood, errors in standardised units.
+    pose_units = torch.cat(
+        (position_scale.new_full((3,), ROTATION_UNIT_RAD), position_scale)
+    ).double()
+    poses = prediction.object.frame_poses
+    smoothed_error = torch.cat(
+        (
+            rotation_log(targets.object.frame_rotation @ poses.rotation.detach().transpose(-1, -2)),
+            targets.object.frame_position - poses.position.detach(),
+        ),
+        dim=-1,
+    ).double() / pose_units
+    smoothed_covariance = belief.smoothed_covariance[..., :6, :6] / (
+        pose_units[:, None] * pose_units[None, :]
+    )
+    terms["belief_smoothed"] = gaussian_negative_log_likelihood(
+        smoothed_error, smoothed_covariance
+    ).float()
+    state_units = torch.cat((pose_units, twist_units.double()))
+    forward_error = torch.cat(
+        (
+            rotation_log(
+                targets.object.frame_rotation @ belief.forward_rotation.detach().transpose(-1, -2)
+            ),
+            targets.object.frame_position - belief.forward_position.detach(),
+            targets.object.frame_angular_velocity - belief.forward_angular.detach(),
+            targets.object.frame_linear_velocity - belief.forward_linear.detach(),
+        ),
+        dim=-1,
+    ).double() / state_units
+    forward_covariance = belief.forward_covariance[..., :12, :12] / (
+        state_units[:, None] * state_units[None, :]
+    )
+    terms["belief_forward"] = gaussian_negative_log_likelihood(
+        forward_error, forward_covariance
+    ).float()
+    return terms
 
 
 def _scene_terms(
