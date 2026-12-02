@@ -156,13 +156,18 @@ cameras that move independently of the object at 0.5–1.5 m with roll.
 Recurrent observer with uncertainty (mean and covariance in the SE(3) tangent space, plus `c`),
 updated every frame. Accept: uncertainty is calibrated and shrinks as motion is observed.
 
-Proposed form (1 December 2026, under discussion): initialise the body state from the first few
-frames; then for each new frame predict the state with the SE(3) dynamics, place the read-out
-where the prediction projects, and correct the state from the difference between the observed and
-the predicted features. Each update reports a confidence, so the update can stop once the state
-is certain enough. Run the same filter backwards in time; where forward and backward estimates
-disagree, the dynamics failed (a contact) or the state is not observable. The observer and the
-forecaster then share one dynamics model.
+Decided form (1 December 2026): the body latent is a Gaussian belief over the SE(3) state
+(pose, twist, acceleration), changed only by the exact SE(3) prediction and by Bayes' rule given
+measurements, plus a learned recurrent latent that decides how the frames are read (measurements,
+their noise, the process noise). Each frame: predict, crop where the prediction projects,
+correct. The same filter runs backwards in time; where forward and backward estimates disagree,
+the dynamics failed (a contact) or the state is not observable. The covariance is the confidence
+(an update could stop once it is small enough). The observer and the forecaster share one
+dynamics model.
+- R1 (`docs/experiments/recursive_observer_plan.md`): the belief and recurrent latent with the
+  current shape code, against the batch observer on free-flight shape datasets.
+- R2: the shape code replaced by learned body-frame points with appearance descriptors; the pose
+  measurement becomes the projection of those points (feature tracking on the object).
 
 ### Step 5: contact
 Wall planes from the static scene; contact GNN in the anchor frame over body-frame features;
