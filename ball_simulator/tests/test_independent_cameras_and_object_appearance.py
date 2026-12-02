@@ -118,3 +118,12 @@ def test_appearance_replaces_markers():
     with pytest.raises(ValidationError, match="markers"):
         BallRenderConfig(appearance=ObjectAppearanceConfig())
     BallRenderConfig(markers_enabled=False, appearance=ObjectAppearanceConfig())
+
+
+def test_object_colour_keeps_its_distance_from_the_walls():
+    config = ObjectAppearanceConfig(seed=2, minimum_colour_distance=0.3)
+    walls = [[0.5, 0.5, 0.5, 1.0], [0.2, 0.6, 0.2, 1.0], [0.8, 0.8, 0.9, 1.0]]
+    for index in range(50):
+        colour = draw_object_appearance(config, index, False, walls)["colour"]
+        distance = min(np.linalg.norm(np.subtract(colour[:3], wall[:3])) for wall in walls)
+        assert distance >= 0.3

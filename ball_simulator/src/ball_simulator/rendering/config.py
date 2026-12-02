@@ -200,6 +200,8 @@ class ObjectAppearanceConfig(BaseModel):
     contrast             range of the pattern contrast of polyhedra (0: plain)
     plain_probability    chance that a polyhedron is plain
     sphere_pattern_scale, sphere_contrast  the sphere's fixed pattern
+    minimum_colour_distance  RGB distance of the base colour from every wall colour of the
+                         trajectory's room (with room randomisation)
     """
 
     seed: int = 0
@@ -211,6 +213,7 @@ class ObjectAppearanceConfig(BaseModel):
     plain_probability: float = Field(default=0.3, ge=0.0, le=1.0)
     sphere_pattern_scale: float = Field(default=12.0, gt=0.0)
     sphere_contrast: float = Field(default=0.75, gt=0.0, le=1.0)
+    minimum_colour_distance: float = Field(default=0.3, ge=0.0)
 
     @model_validator(mode="after")
     def valid_ranges(self) -> ObjectAppearanceConfig:

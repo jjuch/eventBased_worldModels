@@ -127,8 +127,12 @@ def prepare_render_job(
     if randomisation is not None:
         job["room_appearance"] = draw_room_appearance(randomisation, resolved_id)
     if ball.appearance is not None:
+        walls = job.get("room_appearance", {}).get("walls", {}).values()
         job["object_appearance"] = draw_object_appearance(
-            ball.appearance, resolved_id, is_sphere=shape.sphere_radius is not None
+            ball.appearance,
+            resolved_id,
+            is_sphere=shape.sphere_radius is not None,
+            avoid_colours=[wall["colour"] for wall in walls if not wall["open"]],
         )
     job_path = job_directory / f"trajectory_{resolved_id}.json"
     job_path.write_text(json.dumps(job, indent=2), encoding="utf-8")

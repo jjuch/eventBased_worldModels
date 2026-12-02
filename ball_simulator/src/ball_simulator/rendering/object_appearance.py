@@ -4,6 +4,9 @@ Drawn outside Blender from a seed and the trajectory id, so a dataset renders th
 the worker scheduling, and stored in each render job. The Blender script only applies it
 (render_trajectory.apply_object_appearance).
 
+The object's colour keeps a minimum distance from the room's wall colours, so the object (and its
+silhouette, corners and edges) stands out from the background.
+
 The purpose is to make the object's own geometry carry its orientation: a polyhedron's texture
 changes in every trajectory (or is absent), so only its corners and edges are common to all
 renders. A sphere has no corners and is symmetric under every rotation, so it always shows the
@@ -23,10 +26,40 @@ def _uniform(rng: np.random.Generator, bounds: tuple[float, float]) -> float:
     return float(rng.uniform(*bounds))
 
 
+# Colour redraws before the most distinct of the drawn colours is kept.
+COLOUR_ATTEMPTS = 100
+
+
+def _distinct_colour(
+    rng: np.random.Generator, config: ObjectAppearanceConfig, avoid: list[list[float]]
+) -> list[float]:
+    """A base colour [r, g, b] at least ``minimum_colour_distance`` (RGB distance) from every
+    colour in ``avoid``, or the most distant of COLOUR_ATTEMPTS draws."""
+    best, best_distance = None, -1.0
+    for _ in range(COLOUR_ATTEMPTS):
+        colour = colorsys.hsv_to_rgb(
+            _uniform(rng, (0.0, 1.0)), _uniform(rng, config.saturation),
+            _uniform(rng, config.value),
+        )
+        distance = min(
+            (float(np.linalg.norm(np.subtract(colour, other[:3]))) for other in avoid),
+            default=np.inf,
+        )
+        if distance > best_distance:
+            best, best_distance = list(colour), distance
+        if distance >= config.minimum_colour_distance:
+            break
+    return best
+
+
 def draw_object_appearance(
-    config: ObjectAppearanceConfig, trajectory_id: str | int, is_sphere: bool
+    config: ObjectAppearanceConfig,
+    trajectory_id: str | int,
+    is_sphere: bool,
+    avoid_colours: list[list[float]] = (),
 ) -> dict:
-    """Appearance of one trajectory's object, a JSON-compatible mapping:
+    """Appearance of one trajectory's object, a JSON-compatible mapping (avoid_colours: the
+    room's wall colours, from which the object's colour keeps its distance):
 
     colour         base colour [r, g, b, 1]
     contrast       darkening of the pattern's dark parts (0: plain)
@@ -36,9 +69,7 @@ def draw_object_appearance(
     roughness      surface roughness
     """
     rng = np.random.default_rng(np.random.SeedSequence([config.seed, int(trajectory_id)]))
-    red, green, blue = colorsys.hsv_to_rgb(
-        _uniform(rng, (0.0, 1.0)), _uniform(rng, config.saturation), _uniform(rng, config.value)
-    )
+    red, green, blue = _distinct_colour(rng, config, list(avoid_colours))
     roughness = _uniform(rng, config.roughness)
     if is_sphere:
         return {
