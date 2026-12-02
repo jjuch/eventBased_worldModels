@@ -58,6 +58,13 @@ from .state import (
 
 # Unit of rotation errors in the noise heads and innovations (rad); losses use the same unit.
 ROTATION_UNIT_RAD = math.radians(5.0)
+# Learned log-variances (in standardised units) are kept within +-LOG_VARIANCE_BOUND by a tanh:
+# a nearly zero or huge variance makes the Kalman update numerically singular.
+LOG_VARIANCE_BOUND = 8.0
+
+
+def bounded_log_variance(raw: Tensor) -> Tensor:
+    return LOG_VARIANCE_BOUND * torch.tanh(raw.float() / LOG_VARIANCE_BOUND)
 
 
 @dataclass
@@ -147,7 +154,7 @@ class RecursiveSE3Observer(SE3Observer):
         noise covariance [B, 6, 6] (float64)."""
         features = torch.cat((descriptor, latent), dim=-1)
         in_camera = self._pose(self.pose_head(features), "object_in_camera_position")
-        log_variance = self.pose_noise_head(features).float()
+        log_variance = bounded_log_variance(self.pose_noise_head(features))
         rotation_c, position_c = in_camera.rotation.double(), in_camera.position.double()
         camera_rotation = context.camera_rotation[:, frame]
         rotation = camera_rotation @ rotation_c
@@ -218,7 +225,7 @@ class RecursiveSE3Observer(SE3Observer):
                 motion = context.interval_motion[:, frame - 1]
                 features = torch.cat((motion, latent), dim=-1)
                 twist = self.twist_head(features).float()
-                twist_log_variance = self.twist_noise_head(features).float()
+                twist_log_variance = bounded_log_variance(self.twist_noise_head(features))
                 angular = self._decode(twist[:, :3], "object_angular_velocity").double()
                 linear = self._decode(twist[:, 3:], "object_linear_velocity").double()
                 noise = torch.diag_embed(
@@ -231,7 +238,10 @@ class RecursiveSE3Observer(SE3Observer):
                         self._scale("object_linear_acceleration"),
                     )
                 )
-                process_noise = self.process_noise_head(latent).double().exp() * accelerations**2
+                process_noise = (
+                    bounded_log_variance(self.process_noise_head(latent)).double().exp()
+                    * accelerations**2
+                )
                 belief = gaussian.predict(belief, dt, process_noise)
                 record.measured_twist.append(torch.cat((angular, linear), dim=-1).float())
                 record.twist_log_variance.append(twist_log_variance)
