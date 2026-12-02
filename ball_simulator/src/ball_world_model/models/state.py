@@ -97,6 +97,14 @@ class ObjectBelief:
     measured_twist        the mean twist measured over each interval, (angular rad/s, linear
                           m/s) packed [B, 2, I, 6], and its log-variance [B, 2, I, 6] in units
                           of the training-set std
+    crop_centres          image coordinates where each pass read the glimpse, [B, 2, T, 2]
+    pose_innovation       measured minus predicted pose before each pose update, [B, 2, T, 6]
+                          (rotation in ROTATION_UNIT_RAD, position in its std; anchor axes;
+                          zero at a pass's first frame)
+    pose_correction       the pose update's change of the belief, same units, [B, 2, T, 6];
+                          correction / innovation near 1 follows the image, near 0 the dynamics
+    process_log_variance  the learned process-noise log-variance per interval, (angular, linear
+                          acceleration) [B, 2, I, 6], in units of the acceleration stds per second
     """
 
     smoothed_covariance: Tensor
@@ -110,6 +118,10 @@ class ObjectBelief:
     measured_pose_log_variance: Tensor
     measured_twist: Tensor
     measured_twist_log_variance: Tensor
+    crop_centres: Tensor
+    pose_innovation: Tensor
+    pose_correction: Tensor
+    process_log_variance: Tensor
 
 
 @dataclass(frozen=True)

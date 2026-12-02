@@ -137,3 +137,35 @@ def test_one_loop_over_both_halves_equals_two_separate_passes():
             merged.posterior[-1].covariance, alone.posterior[-1].covariance, **close
         )
         torch.testing.assert_close(merged.measured_twist[-1], alone.measured_twist[-1], **close)
+
+
+def test_diagnostics_for_both_observers():
+    from dataclasses import replace
+
+    from ball_world_model.evaluation.diagnostics import diagnostic_records, diagnostic_summary
+    from ball_world_model.evaluation.evaluator import _window_tensors
+
+    batch = _batch()
+    batch["focal_length_px"] = torch.full((2,), 60.0, dtype=torch.float64)
+    batch["context_rgb"] = torch.randn(2, CONTEXT, 3, 64, 64)
+    targets = anchor_window_targets(batch, FUTURE)
+    recursive = _observer().eval()
+    batch_observer = build_observer(replace(recursive.config, object_estimator="batch")).eval()
+    summaries = {}
+    for name, model in (("recursive", recursive), ("batch", batch_observer)):
+        with torch.no_grad():
+            output = model(batch["context_rgb"], batch["context_time"].float(),
+                           batch["focal_length_px"])
+            records = _window_tensors(output, targets, batch)
+            records.update(diagnostic_records(output, targets, model.scales(), 64))
+        summaries[name] = diagnostic_summary(
+            {key: value.float().numpy() for key, value in records.items()}, glimpse_px=24
+        )
+    assert set(summaries["batch"]) == {"frame_poses", "last_frame_position_error_by_distance"}
+    recursive_summary = summaries["recursive"]
+    for section in ("measurements", "evidence", "crop_tracking", "calibration_by_frame"):
+        assert section in recursive_summary
+    assert len(recursive_summary["crop_tracking"]["median_distance_by_frame_px"]) == CONTEXT
+    gain = recursive_summary["evidence"]["median_pose_gain_by_frame"]["position"]
+    assert gain[0] is None
+    assert all(0.0 <= value <= 1.0 + 1e-6 for value in gain[1:])

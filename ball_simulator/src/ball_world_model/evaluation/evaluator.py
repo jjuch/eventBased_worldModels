@@ -37,6 +37,7 @@ from ball_world_model.training.module import SE3ObserverModule
 from ball_world_model.training.targets import AnchorWindowTargets, anchor_window_targets
 
 from .attention import attention_plots
+from .diagnostics import diagnostic_records, diagnostic_summary
 from .plots import (
     camera_mode_plot,
     horizon_statistics,
@@ -586,7 +587,11 @@ def _collect(
             device_batch.get("focal_length_px"),
         )
         targets = anchor_window_targets(device_batch)
-        for key, value in _window_tensors(prediction, targets, device_batch).items():
+        window_records = _window_tensors(prediction, targets, device_batch)
+        window_records.update(diagnostic_records(
+            prediction, targets, module.model.scales(), device_batch["context_rgb"].shape[-1]
+        ))
+        for key, value in window_records.items():
             values.setdefault(key, []).append(value[:keep].detach().float().cpu().numpy())
         values.setdefault("trajectory_id", []).append(
             np.asarray(batch["trajectory_id"][:keep], dtype=str)
@@ -920,6 +925,7 @@ def evaluate_kinematic_observer(
     )
 
     summary = _summary(records)
+    summary["diagnostics"] = diagnostic_summary(records, module.model.config.glimpse_px)
     summary["checkpoint"] = str(checkpoint_path.resolve())
     summary["training_config"] = str(training_config_path.resolve())
     summary["split"] = split

@@ -79,6 +79,10 @@ class _Pass:
     measured_twist: list[Tensor]
     twist_log_variance: list[Tensor]
     descriptors: list[Tensor]
+    crop_centres: list[Tensor]
+    pose_innovation: list[Tensor]
+    pose_correction: list[Tensor]
+    process_log_variance: list[Tensor]
 
 
 @dataclass(frozen=True)
@@ -215,7 +219,7 @@ class RecursiveSE3Observer(SE3Observer):
         """Filter the sequences of the context in their frame order (frame k at step k)."""
         batch = context.fine_maps.shape[0]
         latent = context.fine_maps.new_zeros(batch, self.config.recurrent_dim, dtype=torch.float32)
-        record = _Pass([], [], [], [], [], [], [], [])
+        record = _Pass(*([] for _ in _Pass.__dataclass_fields__))
         belief: Belief | None = None
         no_motion = latent.new_zeros(batch, context.interval_motion.shape[-1])
         for frame in range(frames):
@@ -238,10 +242,9 @@ class RecursiveSE3Observer(SE3Observer):
                         self._scale("object_linear_acceleration"),
                     )
                 )
-                process_noise = (
-                    bounded_log_variance(self.process_noise_head(latent)).double().exp()
-                    * accelerations**2
-                )
+                process_log_variance = bounded_log_variance(self.process_noise_head(latent))
+                process_noise = process_log_variance.double().exp() * accelerations**2
+                record.process_log_variance.append(process_log_variance)
                 belief = gaussian.predict(belief, dt, process_noise)
                 record.measured_twist.append(torch.cat((angular, linear), dim=-1).float())
                 record.twist_log_variance.append(twist_log_variance)
@@ -261,11 +264,16 @@ class RecursiveSE3Observer(SE3Observer):
             )
             if belief is None:
                 belief = gaussian.initial_belief(rotation, position, noise, **self._prior())
-                innovation = latent.new_zeros(batch, 6)
+                innovation = correction = latent.new_zeros(batch, 6)
             else:
                 innovation = self._innovation(belief, rotation, position)
+                predicted = belief
                 belief = gaussian.update_pose(belief, rotation, position, noise)
+                correction = self._innovation(predicted, belief.rotation, belief.position)
             record.posterior.append(belief)
+            record.crop_centres.append(crop_at.detach())
+            record.pose_innovation.append(innovation.detach())
+            record.pose_correction.append(correction.detach())
             record.measured_rotation.append(rotation_c)
             record.measured_position.append(position_c)
             record.pose_log_variance.append(log_variance)
@@ -419,6 +427,18 @@ class RecursiveSE3Observer(SE3Observer):
                 ),
                 dim=1,
             ),
+            **{
+                name: torch.stack(
+                    (
+                        torch.stack(getattr(forward_pass, name), 1),
+                        torch.stack(list(reversed(getattr(backward_pass, name))), 1),
+                    ),
+                    dim=1,
+                ).detach()
+                for name in (
+                    "crop_centres", "pose_innovation", "pose_correction", "process_log_variance"
+                )
+            },
         )
         descriptor = torch.stack(forward_pass.descriptors, dim=1)
         gravity, scene_outputs = self._scene_outputs(maps, descriptor, frame_poses)

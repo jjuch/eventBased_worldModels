@@ -62,9 +62,12 @@ def attention_figure(
     normalisation: str,
     true_centre: torch.Tensor | None = None,
     title: str = "",
+    filter_crop_centre: torch.Tensor | None = None,
 ) -> None:
     """Read-out of the last context frame of one window; context_rgb [T, 3, H, W] on the model's
-    device, true_centre [2] the projected object centre in image coordinates (optional)."""
+    device, true_centre [2] the projected object centre in image coordinates (optional).
+    filter_crop_centre [2]: where the recursive observer read its last crop (centred on the
+    predicted object); drawn in magenta, and that crop is the one shown."""
     window = context_rgb[None]
     frame = _image(window[0, -1], normalisation)
     height, width = frame.shape[:2]
@@ -85,30 +88,48 @@ def attention_figure(
         locator = glimpse.locator_weights[0, -1].cpu().numpy()
         centre = glimpse.centres[0, -1].cpu().numpy()
         crop_centre = glimpse.crop_centres[0, -1]
+        locator_crop_centre = crop_centre
+        if filter_crop_centre is not None:
+            crop_centre = filter_crop_centre
         size = model.glimpse.glimpse_px
         crop = _image(
             ObjectGlimpse.image_crops(window[0, -1:], crop_centre[None], size)[0].cpu(),
             normalisation,
         )
-        layout = glimpse.layout[0, -1].abs().cpu().numpy()
+        layout = glimpse.layout[0, -1]
+        if filter_crop_centre is not None:
+            fine_maps, _ = model.frame_encoder.levels(window)
+            layout = model.glimpse.describe_at(
+                fine_maps[:, -1], glimpse.centres[:, -1], filter_crop_centre[None]
+            )[0][0]
+        layout = layout.abs().cpu().numpy()
         shown = min(len(layout), 8)
         figure, axes = plt.subplots(2, shown, figsize=(2.0 * shown, 4.4))
         for axis in axes.ravel():
             axis.axis("off")
         _overlay(axes[0, 0], frame, locator, f"{title}\nlocator heatmap")
-        box_x = _pixels(crop_centre[0].item(), width)
-        box_y = _pixels(crop_centre[1].item(), height)
         half = (size - 1) / 2.0
-        axes[0, 0].add_patch(plt.Rectangle(
-            (box_x - half, box_y - half), size, size, fill=False, edgecolor="cyan", linewidth=1.0
-        ))
+        boxes = [(locator_crop_centre, "cyan")]
+        if filter_crop_centre is not None:
+            boxes.append((filter_crop_centre, "magenta"))
+        for centre_of_box, colour in boxes:
+            box_x = _pixels(centre_of_box[0].item(), width)
+            box_y = _pixels(centre_of_box[1].item(), height)
+            axes[0, 0].add_patch(plt.Rectangle(
+                (box_x - half, box_y - half), size, size, fill=False, edgecolor=colour,
+                linewidth=1.0,
+            ))
         axes[0, 0].scatter(_pixels(centre[0], width), _pixels(centre[1], height), c="red", s=8)
         if true_centre is not None:
             true = true_centre.cpu().numpy()
             axes[0, 0].scatter(_pixels(true[0], width), _pixels(true[1], height), marker="+",
                                c="lime", s=40)
         axes[0, 1].imshow(crop)
-        axes[0, 1].set_title("region read by the pose head", fontsize=7)
+        axes[0, 1].set_title(
+            "region read by the pose head"
+            + (" (filter crop, magenta)" if filter_crop_centre is not None else " (cyan)"),
+            fontsize=7,
+        )
         for index in range(shown):
             _overlay(axes[1, index], crop, layout[index], f"layout channel {index} (|value|)")
     for axis in np.ravel(axes):
@@ -134,6 +155,7 @@ def attention_plots(
         if drawn >= count:
             break
         centres = _true_centres(batch)
+        filter_crops = _filter_crop_centres(model, batch, device)
         for index in range(min(len(batch["context_rgb"]), count - drawn)):
             window = file_safe(batch["trajectory_id"][index])
             name = f"window_{window}_start{int(batch['start_frame'][index])}"
@@ -144,8 +166,25 @@ def attention_plots(
                 normalisation,
                 None if centres is None else centres[index, -1],
                 title=f"{batch['trajectory_id'][index]} ({batch['camera_mode'][index]})",
+                filter_crop_centre=None if filter_crops is None else filter_crops[index],
             )
             drawn += 1
+
+
+@torch.inference_mode()
+def _filter_crop_centres(
+    model: SE3Observer, batch: dict[str, Any], device: torch.device
+) -> torch.Tensor | None:
+    """Where the recursive observer's forward pass read its last crop, [B, 2]; None for the
+    batch observer."""
+    if model.config.object_estimator != "recursive":
+        return None
+    prediction = model(
+        batch["context_rgb"].to(device),
+        batch["context_time"].to(device),
+        batch["focal_length_px"].to(device),
+    )
+    return prediction.object_belief.crop_centres[:, 0, -1]
 
 
 def _true_centres(batch: dict[str, Any]) -> torch.Tensor | None:
