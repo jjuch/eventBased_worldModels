@@ -72,3 +72,21 @@ Checks since then:
 
 Next check: the batch observer on the sphere alone, plain loss, 8 epochs. Fixed before the run:
 it learns orientation if the validation error is below 92 deg (70 % of chance) at epoch 8.
+
+## Sphere-only check: outcome and correction (2 December 2026)
+
+The 8-epoch sphere-only run failed its criterion (orientation 140 deg, limit 92; position R^2
+about 0). It was too short to mean anything: 8 epochs of the sphere set are about 1,800
+optimiser steps, while on the marked data orientation stayed at chance for the first ~2,900 steps
+and only then fell (130 deg -> 64 deg by epoch 9). Epochs, not steps, were matched by mistake.
+
+Sphere diagnosis, two runs side by side, sphere only, 60 epochs (about 13,600 steps), equal
+settings except the orientation term:
+- `sphere_long`: orientation_scale_deg 15 (as before);
+- `sphere_long_light_orientation`: orientation_scale_deg 60, an orientation term 16x smaller,
+  to test whether the unlearned, dominating orientation term starves the other terms.
+
+Fixed before the runs, on the sphere test split: a run learns orientation if the median error is
+below 92 deg (70 % of chance), and learns position if the position RMSE on validation is below
+0.23 m (80 % of the 0.29 m plateau). If only the light run learns, the dominating orientation
+term is a cause; if neither learns in 13,600 steps, the read-out or the data is.
