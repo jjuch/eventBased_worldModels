@@ -62,7 +62,7 @@ ROTATION_UNIT_RAD = math.radians(5.0)
 
 @dataclass
 class _Pass:
-    """One filter pass, every list in visiting order."""
+    """Filter passes, every list in step order (a backward pass visits frame T-1-k at step k)."""
 
     posterior: list[Belief]
     predicted: list[Belief | None]
@@ -76,7 +76,8 @@ class _Pass:
 
 @dataclass(frozen=True)
 class _Context:
-    """Batch quantities a pass reads; time and camera poses in float64."""
+    """Per-sequence quantities a pass reads, indexed by frame (or interval); time and camera
+    poses in float64."""
 
     fine_maps: Tensor
     located: Tensor
@@ -203,19 +204,18 @@ class RecursiveSE3Observer(SE3Observer):
         )
         return ((twist - means) / self._twist_units()).float()
 
-    def _run(self, order: list[int], context: _Context) -> _Pass:
+    def _run(self, frames: int, context: _Context) -> _Pass:
+        """Filter the sequences of the context in their frame order (frame k at step k)."""
         batch = context.fine_maps.shape[0]
         latent = context.fine_maps.new_zeros(batch, self.config.recurrent_dim, dtype=torch.float32)
         record = _Pass([], [], [], [], [], [], [], [])
         belief: Belief | None = None
         no_motion = latent.new_zeros(batch, context.interval_motion.shape[-1])
-        for step, frame in enumerate(order):
+        for frame in range(frames):
             motion = no_motion
-            if step > 0:
-                previous = order[step - 1]
-                interval = min(previous, frame)
-                dt = context.time[:, frame] - context.time[:, previous]
-                motion = context.interval_motion[:, interval]
+            if frame > 0:
+                dt = context.time[:, frame] - context.time[:, frame - 1]
+                motion = context.interval_motion[:, frame - 1]
                 features = torch.cat((motion, latent), dim=-1)
                 twist = self.twist_head(features).float()
                 twist_log_variance = self.twist_noise_head(features).float()
@@ -240,7 +240,7 @@ class RecursiveSE3Observer(SE3Observer):
             located = context.located[:, frame]
             crop_at = (
                 located
-                if step < self.config.locator_frames
+                if frame < self.config.locator_frames
                 else self._crop_target(belief, context, frame)
             )
             _, descriptor, _ = self.glimpse.describe_at(
@@ -295,8 +295,25 @@ class RecursiveSE3Observer(SE3Observer):
             focal_length_px=focal_length_px,
             image_size=tuple(context_rgb.shape[-2:]),
         )
-        forward_pass = self._run(list(range(frames)), context)
-        backward_pass = self._run(list(range(frames - 1, -1, -1)), context)
+        # Both passes in one loop: the second half of the batch is the window reversed in time
+        # (negative time steps), so its step k visits frame T-1-k.
+        def both(value: Tensor) -> Tensor:
+            return torch.cat((value, value.flip(1)), dim=0)
+
+        both_passes = self._run(
+            frames,
+            _Context(
+                fine_maps=both(context.fine_maps),
+                located=both(context.located),
+                camera_rotation=both(context.camera_rotation),
+                camera_position=both(context.camera_position),
+                time=both(context.time),
+                interval_motion=both(context.interval_motion),
+                focal_length_px=context.focal_length_px.repeat(2),
+                image_size=context.image_size,
+            ),
+        )
+        forward_pass, backward_pass = _split(both_passes, len(context_rgb))
 
         # Each frame's forward filter (frames 0..k) with the backward prediction (frames k+1..).
         smoothed, consistency = [], []
@@ -407,6 +424,26 @@ class RecursiveSE3Observer(SE3Observer):
             object_belief=belief,
             **scene_outputs,
         )
+
+
+def _split(record: _Pass, batch: int) -> tuple[_Pass, _Pass]:
+    """The first and second half of every recorded batch: the forward and backward pass."""
+
+    def half(value, part: slice):
+        if value is None:
+            return None
+        if isinstance(value, Belief):
+            fields = value.__dataclass_fields__
+            return Belief(**{name: getattr(value, name)[part] for name in fields})
+        return value[part]
+
+    return tuple(
+        _Pass(**{
+            name: [half(item, part) for item in getattr(record, name)]
+            for name in record.__dataclass_fields__
+        })
+        for part in (slice(None, batch), slice(batch, None))
+    )
 
 
 def build_observer(config: SE3ObserverConfig) -> SE3Observer:

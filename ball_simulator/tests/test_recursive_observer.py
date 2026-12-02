@@ -94,3 +94,46 @@ def test_evaluator_reports_calibration_by_frame_and_consistency():
     assert 0.0 <= coverage["all"]["within_1_sigma"] <= coverage["all"]["within_2_sigma"] <= 1.0
     assert len(summary["median_by_frame"]["position_error"]) == CONTEXT
     assert summary["consistency_per_dof"]["median"] >= 0.0
+
+
+def test_one_loop_over_both_halves_equals_two_separate_passes():
+    """Sequences of a batch are filtered independently, so running the time-reversed copies in
+    the same loop gives the same forward and backward passes."""
+    from ball_world_model.models.recursive_observer import _Context, _split
+
+    model = _observer().eval()
+    generator = torch.Generator().manual_seed(1)
+    frames, batch = 6, 2
+
+    def context(size: int) -> _Context:
+        return _Context(
+            fine_maps=torch.randn(size, frames, 32, 8, 8, generator=generator),
+            located=torch.rand(size, frames, 2, generator=generator) - 0.5,
+            camera_rotation=torch.eye(3, dtype=torch.float64).expand(size, frames, 3, 3),
+            camera_position=torch.zeros(size, frames, 3, dtype=torch.float64),
+            time=(torch.arange(frames, dtype=torch.float64) * 0.01).expand(size, -1),
+            interval_motion=torch.randn(size, frames - 1, 64, generator=generator),
+            focal_length_px=torch.full((size,), 60.0),
+            image_size=(64, 64),
+        )
+
+    first = context(batch)
+    second = context(batch)
+    joined = _Context(**{
+        name: (torch.cat((getattr(first, name), getattr(second, name)))
+               if torch.is_tensor(getattr(first, name)) else getattr(first, name))
+        for name in first.__dataclass_fields__
+    })
+    with torch.no_grad():
+        together = _split(model._run(frames, joined), batch)
+        apart = (model._run(frames, first), model._run(frames, second))
+    # Equal up to float32 rounding of the networks (batch size changes the matmul kernels).
+    close = {"rtol": 1e-4, "atol": 1e-5}
+    for merged, alone in zip(together, apart, strict=True):
+        torch.testing.assert_close(
+            merged.posterior[-1].position, alone.posterior[-1].position, **close
+        )
+        torch.testing.assert_close(
+            merged.posterior[-1].covariance, alone.posterior[-1].covariance, **close
+        )
+        torch.testing.assert_close(merged.measured_twist[-1], alone.measured_twist[-1], **close)
