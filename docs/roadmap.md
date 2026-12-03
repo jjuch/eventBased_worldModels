@@ -60,8 +60,10 @@ tetrahedron with walls as planes, a shape latent and a derived gap.
 1. **Kinematics is hard-coded or enforced, dynamics is learned.** How a pose evolves under a twist,
    and how frames compose, holds for every rigid body and through contacts. So do the rigid-body
    (Newton–Euler) equations: how a force and torque change velocity and spin through mass and
-   inertia, including the torque-free precession of a non-symmetric body. Forces (gravity, air,
-   contact) and object properties are learned. No force law in the network or the losses.
+   inertia, including the torque-free precession of a non-symmetric body. Forces (gravity's
+   direction, air, contact) and object properties are learned. No force law in the network or the
+   losses. The one known constant is gravity's magnitude, 9.81 m/s² (decided 3 December 2026):
+   every body falls the same, so it is a universal law, and it is the metric ruler (principle 6).
 2. **Relative to what, expressed in which coordinates.** Motion is measured relative to the static
    scene (inertial, where physics is simple) and expressed in observer-centred coordinates
    (observable, no world origin). Gravity is a property of the static scene, expressed in
@@ -102,6 +104,12 @@ tetrahedron with walls as planes, a shape latent and a derived gap.
     They are latents inferred from images and motion. Their true values are privileged labels: a
     scaffold that must be replaceable by structural identities and future prediction, and the
     model is judged on shapes for which no such label was used.
+11. **Delay is a cost.** Every frame an estimate waits for is latency in a closed loop. Accuracy
+    is reported against the number of frames used, and short sub-windows updated recursively
+    are preferred over long batch windows when they reach the same accuracy.
+12. **RGB frames only.** No per-object depth maps or other inputs that would not exist for an
+    unknown object; humans have none either. Depth comes from size, motion, gravity and the
+    camera's own motion.
 
 ## 3. Three teaching signals
 
@@ -169,6 +177,22 @@ dynamics model.
 - R2: the shape code replaced by learned body-frame points with appearance descriptors; the pose
   measurement becomes the projection of those points (feature tracking on the object).
 
+Revised direction (3 December 2026, `docs/seeing_rigid_bodies.md`): the measurement is not one
+frame but a short **sub-window**. Memoryless per-frame features (body-fixed points) of a few
+frames are explained by one rigid-body trajectory (exact kinematics, torque-free Euler
+equations, gravity of known magnitude, the pinhole camera), fitted by differentiable least
+squares. The fit's mean and information matrix are the belief; the next sub-window's fit uses it
+as prior, evaluated at the belief's own time so the dynamics stay exact (fixed-lag smoothing).
+Position and velocity are carried in scale-free coordinates with a separate log scale, so the
+size-depth ambiguity stays a straight line in the belief. Physics is the memory; perception has
+none. Many rigidly connected points fix a pose to well below one pixel each.
+- First, without learning, the geometry test (`docs/experiments/trajectory_fit_ceiling_plan.md`):
+  true body points with image noise, the fit's accuracy against frames used, noise and rotation
+  per frame. A synthetic check before it showed that independently fitted sub-windows cannot be
+  fused (one sub-window leaves the scale unbounded), while the recursive form reaches the joint
+  fit with calibrated uncertainty.
+- If the ceiling is good enough: a learned point front end with this solver, one training run.
+
 ### Step 5: contact
 Wall planes from the static scene; contact GNN in the anchor frame over body-frame features;
 restitution, friction and unseen spin as latents inferred from the bounce. Train the GNN on
@@ -211,6 +235,10 @@ Depends on: the Step 1 checks above, and the robustness question of C.
 - **One flat latent vector:** fixed object count, no shared dynamics, identity heads.
 - **Fully unsupervised latent, hoping SE(3) emerges:** removes the research claim; auxiliary only.
 - **Dense scene reconstruction in the latent:** physics needs a few contact surfaces, not depth maps.
+- **Depth maps as input:** not available for an unknown object (principle 12).
+- **Fusing independently fitted short sub-windows:** a 5-frame fit alone cannot fix the scale,
+  and its Gaussian is wrong far from its own minimum (synthetic check, 3 December 2026). The
+  sub-windows are fitted recursively instead, each with the previous belief as prior.
 - **Relative accelerations as targets:** mix Coriolis and centrifugal terms of the camera into the
   object's dynamics.
 - **A hand-built PnP or image-processing front end:** perception stays learned; structure lives in
@@ -253,5 +281,11 @@ Depends on: the Step 1 checks above, and the robustness question of C.
   maps the glimpse reads. Enough for shape, or does the read-out need finer maps?
 - How smooth must camera motion be for ego-motion to stay easy at 100 fps?
 - Does the camera head need its own pathway (global scene features) separate from the object read-out?
-- Uncertainty representation: Gaussian in the tangent space, or samples?
+- Uncertainty representation: Gaussian in the tangent space, or samples? A Gaussian in
+  scale-free coordinates was calibrated in the synthetic check; symmetric and mirror ambiguities
+  are multimodal and still need several hypotheses.
+- **Motion blur:** a cue (it encodes velocity within one frame) or a nuisance? Deferred; the
+  current renders have none.
+- **Sub-window length:** the shortest that still fixes orientation and spin, given the delay
+  (principle 11) and the rotation per frame (principle 7).
 - What does the dynamics model consume: the SE(3) state only, or also the features?

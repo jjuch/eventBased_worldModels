@@ -1,7 +1,9 @@
 # Seeing a rigid body: lessons from perception, photography, tomography and state estimation
 
-Status: **discussion note, 3 December 2026. No code; nothing here is decided.** Branch
-`recursive-observer`.
+Status: **discussion note, 3 December 2026; decisions in section 8.** Branch
+`recursive-observer`. The geometry test of section 7 is planned in
+`experiments/trajectory_fit_ceiling_plan.md` and implemented in
+`ball_world_model/evaluation/trajectory_fit.py`.
 
 The question: is there a better way to use the context frames than estimating each frame's pose
 and fusing afterwards, which section 2 of `experiments/belief_observer_and_shape_state_design.md`
@@ -183,7 +185,7 @@ frame, and explain each frame as a projection of that model at a pose on one tra
 - **Inertia from rotation alone.** Spacecraft attitude estimation identifies a tumbling body's
   inertia from its attitude history through Euler's equations: only up to a common factor, and
   not at all for spin about a principal axis. Found in a recent preprint on attitude-only
-  inertia estimation; I have only its abstract.
+  inertia estimation (Kobayashi and Putkaradze, 2026); I have only its abstract.
 
 ### 3.5 Object pose estimation and tracking
 
@@ -280,7 +282,29 @@ These are ceilings. They assume:
 None of these is shown yet. Even a factor of ten worse than the ceiling would still beat the
 current spin and orientation errors.
 
-### 4.5 Size
+### 4.5 Delay, observability and many points
+
+- **Delay.** A fit over the last 20 frames still estimates the state at the newest frame, so it
+  adds no lag in steady state. It costs latency at the start (20 frames = 0.2 s before the first
+  estimate), at every contact (the smooth trajectory must restart), and in compute. Hence the
+  recursive form (section 4.3) with short sub-windows of a few frames: each update waits only
+  for its own frames, and the belief carries what earlier ones showed. Accuracy is reported
+  against the number of frames used.
+- **Observability is bounded by the frame rate, like aliasing.** With a fixed sampling time, a
+  body that turns more than half its smallest symmetry angle between frames cannot be followed:
+  a cube at 100 fps above about 78 rad/s (45° per frame), a tetrahedron above about 105 rad/s,
+  a body without symmetry above about 314 rad/s (180°). This is the Nyquist limit of the
+  orientation signal. Faster motion lies outside the test, as a frequency above half the
+  sampling rate lies outside what a sampled signal can represent. The geometry test reports its
+  errors against rotation per frame relative to this limit.
+- **Many rigidly connected points beat one point's pixel accuracy.** The distances between a
+  rigid body's points cannot change, so K points measured to σ px each fix about 7 numbers (pose
+  and scale) from 2K coordinates per frame. The pose error then falls roughly as σ/√(2K) per
+  frame and further over frames. Sub-pixel accuracy of the whole body follows from rigidity, not
+  from sub-pixel accuracy of any single feature. For an unknown shape the distances are unknown
+  too, but they are the same in every frame, so every frame adds information about them.
+
+### 4.6 Size
 
 It is smaller than the current observer:
 - the shared frame encoder stays (0.58 M parameters);
@@ -356,21 +380,32 @@ The training run that would follow:
 - the vertex scaffold of `data_v2_and_point_latent_design.md` as an auxiliary;
 - compared with `v2_batch_probed` at equal data and seed.
 
-## 8. Decisions for the author
+## 8. Decisions (3 December 2026)
 
-1. Is "fit one trajectory of one body to all frames" the direction, in place of the recursive
-   observer of R1? The belief and the filter remain as the uncertainty and the recursion across
-   windows.
-2. May gravity's magnitude be used as a known constant (the equivalence-principle argument of
-   section 6)?
-3. Run the geometry-only test of section 7, and the decision rule.
-4. Later: render defocus and motion blur as real-camera cues, or keep ideal pinhole images.
+1. **Both, joined.** Fit a trajectory to a few frames, then to the next few, and correct the
+   belief with each: physics is the expectation, the fit of the new frames the correction. The
+   belief left by one sub-window is the prior of the next fit. Within a sub-window, the joint fit;
+   across sub-windows, the recursion.
+2. **Gravity's magnitude may be used as a known constant.** Its direction is estimated.
+3. **The geometry test runs** (plan: `experiments/trajectory_fit_ceiling_plan.md`).
+4. **Blur is deferred:** whether it is a feature or a bug of perception is open. **Depth maps
+   are excluded** as input: they do not exist for an unknown object, and humans have none.
+
+A synthetic check before the real run supported decision 1 in a specific form. Sub-windows of 5
+frames fitted independently and fused afterwards fail: 5 frames alone can leave the scale
+unbounded, and a Gaussian taken at a wrong minimum misleads the fusion. Fitted recursively, each
+with the previous belief as prior (evaluated at the belief's own time, so the dynamics stay
+exact), and with position and velocity in scale-free coordinates (the inverse-depth idea of
+monocular SLAM, Civera, Davison and Montiel 2008), four sub-windows reached the joint 20-frame
+fit with calibrated uncertainty.
 
 ## References
 
 - Abou-Chakra, Rana, Dayoub, Sünderhauf (2024). Physically embodied Gaussian splatting: a
   realtime correctable world model for robotics. arXiv:2406.10788.
 - Belhumeur, Kriegman, Yuille (1999). The bas-relief ambiguity. IJCV 35, 33-44.
+- Civera, Davison, Montiel (2008). Inverse depth parametrization for monocular SLAM. IEEE
+  T-RO 24(5), 932-945.
 - Dabral et al. (2021). Gravity-aware monocular 3D human-object reconstruction (GraviCap). ICCV.
 - Deng, Mousavian, Xiang, Xia, Bretl, Fox (2019). PoseRBPF: a Rao-Blackwellized particle filter
   for 6D object pose tracking. RSS; IEEE T-RO 2021.
@@ -382,6 +417,8 @@ The training run that would follow:
   TOG 29(2), 19.
 - McIntyre, Zago, Berthoz, Lacquaniti (2001). Does the brain model Newton's laws? Nature
   Neuroscience 4, 693-694.
+- Kobayashi, Putkaradze (2026). Estimation of spacecraft inertia tensor using attitude-only
+  data from torque-free motion. arXiv:2608.08886.
 - Murphy, Esteves, Jampani, Ramalingam, Makadia (2021). Implicit-PDF: non-parametric
   representation of probability distributions on the rotation manifold. ICML.
 - Murthy (Jatavallabhula) et al. (2021). gradSim: differentiable simulation for system
@@ -410,5 +447,5 @@ The training run that would follow:
 
 Checked against publisher or arXiv listings in this session: all except Ullman (1979), Wallach and
 O'Connell (1953) and Teed and Deng (2021), which are standard references cited from memory, and
-the spacecraft inertia preprint (abstract only). The claim about film-makers shooting miniatures
+the spacecraft inertia preprint (title, authors and abstract only). The claim about film-makers shooting miniatures
 at high frame rates is common practice, not a cited result.
