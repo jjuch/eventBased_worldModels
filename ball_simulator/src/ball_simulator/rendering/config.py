@@ -30,6 +30,11 @@ class LightRandomisationConfig(BaseModel):
     extra_lights              (low, high) number of further lights (rim or back lights)
     extra_azimuth_deg, extra_elevation_deg  their directions: behind or beside the object
     extra_fraction            range of their irradiance as a fraction of the key's
+    room_energy               W, range of a large soft light under the ceiling, above the object's
+                              path and aimed at the floor, that lights the walls and floor so the
+                              room stays readable around an object-centred key and fill; the
+                              range (0, 0) adds none
+    room_size                 m, range of its diameter
     wall_margin               m, smallest distance of a light from the room's walls
 
     Each azimuth range is mirrored at random to the camera's left or right.
@@ -48,6 +53,8 @@ class LightRandomisationConfig(BaseModel):
     extra_azimuth_deg: tuple[float, float] = (100.0, 180.0)
     extra_elevation_deg: tuple[float, float] = (20.0, 60.0)
     extra_fraction: tuple[float, float] = (0.2, 0.6)
+    room_energy: tuple[float, float] = (0.0, 0.0)
+    room_size: tuple[float, float] = (3.0, 4.0)
     wall_margin: float = Field(default=0.3, ge=0.0)
 
     @model_validator(mode="after")
@@ -55,7 +62,8 @@ class LightRandomisationConfig(BaseModel):
         for name in (
             "key_irradiance", "key_to_fill", "distance", "size", "key_azimuth_deg",
             "key_elevation_deg", "fill_azimuth_deg", "fill_elevation_deg", "extra_lights",
-            "extra_azimuth_deg", "extra_elevation_deg", "extra_fraction",
+            "extra_azimuth_deg", "extra_elevation_deg", "extra_fraction", "room_energy",
+            "room_size",
         ):
             _ordered(getattr(self, name), name)
         if self.key_irradiance[0] <= 0.0 or self.key_to_fill[0] < 1.0 or self.distance[0] <= 0.0:
@@ -85,9 +93,14 @@ class LightingConfig(BaseModel):
 
 
 class OutputConfig(BaseModel):
+    """object_labels: write ``labels.npz`` (uint8 [T, H, W]: 0 background, a sphere 1, else the
+    visible face index + 1) computed from geometry (object_masks.py). ``segmentation`` needs an
+    object-index pass, which EEVEE does not have: leave it off."""
+
     rgb: bool = True
     depth: bool = True
     segmentation: bool = True
+    object_labels: bool = False
     preview_mp4: bool = True
     keep_exr: bool = False
 
@@ -108,6 +121,8 @@ class RoomRandomisationConfig(BaseModel):
                          world background
     key_energy_scale, fill_energy_scale  ranges of factors on the configured light energies
     world_strength       range of the world background strength
+    floor_distance       smallest RGB distance between the floor's colour and every wall's, so
+                         floor and walls can be told apart (0: independent draws, as before)
     textures             {kind: probability} of each wall's texture (None: checkers only, as
                          before): "checker" (checker_size, checker_contrast), "noise" (smooth
                          blotches of blotch_size), "grain" (fine grain of grain_size), "fibre"
@@ -124,6 +139,7 @@ class RoomRandomisationConfig(BaseModel):
     key_energy_scale: tuple[float, float] = (0.6, 1.5)
     fill_energy_scale: tuple[float, float] = (0.5, 2.0)
     world_strength: tuple[float, float] = (0.0, 0.25)
+    floor_distance: float = Field(default=0.0, ge=0.0)
     textures: dict[Literal["checker", "noise", "grain", "fibre"], float] | None = None
     texture_contrast: tuple[float, float] = (0.05, 0.25)
     blotch_size: tuple[float, float] = (0.3, 1.0)

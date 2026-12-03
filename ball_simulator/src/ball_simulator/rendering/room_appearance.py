@@ -42,6 +42,28 @@ def _draw_texture(config: RoomRandomisationConfig, rng: np.random.Generator) -> 
             "contrast": _uniform(rng, config.texture_contrast)}
 
 
+FLOOR_ATTEMPTS = 1000
+
+
+def _separate_floor(config: RoomRandomisationConfig, walls: dict, rng: np.random.Generator) -> None:
+    """Redraw the floor's colour until its RGB distance from every wall reaches
+    ``floor_distance`` (or keep the most distant of FLOOR_ATTEMPTS draws)."""
+    others = [np.array(wall["colour"][:3]) for name, wall in walls.items() if name != FLOOR]
+    best, best_distance = walls[FLOOR]["colour"], -1.0
+    candidate = walls[FLOOR]["colour"]
+    for _ in range(FLOOR_ATTEMPTS):
+        distance = min(float(np.linalg.norm(np.array(candidate[:3]) - other)) for other in others)
+        if distance > best_distance:
+            best, best_distance = candidate, distance
+        if distance >= config.floor_distance:
+            break
+        red, green, blue = colorsys.hsv_to_rgb(
+            _uniform(rng, (0.0, 1.0)), _uniform(rng, config.saturation),
+            _uniform(rng, config.value))
+        candidate = [red, green, blue, 1.0]
+    walls[FLOOR]["colour"] = best
+
+
 def draw_room_appearance(config: RoomRandomisationConfig, trajectory_id: str | int) -> dict:
     """Appearance of one trajectory's room, a JSON-compatible mapping:
 
@@ -67,6 +89,9 @@ def draw_room_appearance(config: RoomRandomisationConfig, trajectory_id: str | i
             "checker_contrast": _uniform(rng, config.checker_contrast),
             "open": wall != FLOOR and bool(rng.random() < config.open_wall_probability),
         }
+    if config.floor_distance > 0.0:
+        _separate_floor(config, walls, np.random.default_rng(
+            np.random.SeedSequence([config.seed, int(trajectory_id), 2])))
     if config.textures is not None:
         # A separate stream: rooms of configs without textures stay exactly as they were.
         texture_rng = np.random.default_rng(

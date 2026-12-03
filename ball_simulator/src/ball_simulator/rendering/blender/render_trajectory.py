@@ -665,7 +665,6 @@ def configure_rgb_and_segmentation_outputs(
 
     if write_segmentation:
         segmentation_directory = output_root / "segmentation"
-        segmentation_directory.mkdir(parents=True, exist_ok=True)
 
         index_socket = render_layers.outputs.get("IndexOB")
         if index_socket is None:
@@ -675,7 +674,8 @@ def configure_rgb_and_segmentation_outputs(
             )
             write_segmentation = False
             return
-        
+        segmentation_directory.mkdir(parents=True, exist_ok=True)
+
         segmentation_output = compositor_node(
             nodes,
             "CompositorNodeOutputFile",
@@ -944,6 +944,8 @@ def render_one_job(context: RendererContext | None, job: dict) -> RendererContex
     else:
         frame_count = int(len(states["time"]))
 
+    if outputs.get("object_labels"):
+        write_object_labels(job, states, output_root)
     write_sidecar(job, states, output_root)
     make_preview(job, output_root)
 
@@ -1554,6 +1556,23 @@ def render_rgb(
 
     return frame_count
 
+
+
+def write_object_labels(job: dict, states: dict[str, np.ndarray], output_root: Path) -> None:
+    """labels.npz: the object's per-frame labels from geometry (rendering/object_masks.py, loaded
+    by path: Blender's Python cannot import the package)."""
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[1] / "object_masks.py"
+    spec = importlib.util.spec_from_file_location("object_masks", path)
+    masks = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(masks)
+    cfg = job["render"]
+    focal_px = float(cfg["camera"]["focal_length_mm"]) / float(cfg["camera"]["sensor_width_mm"]) \
+        * max(int(cfg["width"]), int(cfg["height"]))
+    labels = masks.trajectory_labels(
+        job["body"], states, focal_px, (int(cfg["height"]), int(cfg["width"])))
+    np.savez_compressed(output_root / "labels.npz", labels=labels)
 
 
 def write_sidecar(job: dict, states: dict[str, np.ndarray], output_root: Path):

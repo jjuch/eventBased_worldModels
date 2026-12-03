@@ -40,7 +40,9 @@ def test_lights_have_a_key_a_camera_side_fill_and_stay_inside_the_room():
             assert light["energy"] > 0.0
         key, fill = lights[0], lights[1]
         # key and fill on opposite sides of the camera's direction, the fill within 100 deg of it
-        key_azimuth, fill_azimuth = (_azimuth_from_camera(light["location"]) for light in (key, fill))
+        key_azimuth, fill_azimuth = (
+            _azimuth_from_camera(light["location"]) for light in (key, fill)
+        )
         assert np.sign(key_azimuth) == -np.sign(fill_azimuth)
         assert abs(fill_azimuth) <= 100.0 + 1e-6
         # irradiance at the object (energy / distance^2): the key is the strongest
@@ -93,3 +95,34 @@ def test_texture_settings_are_checked():
         RoomRandomisationConfig(textures={"noise": 0.5, "grain": 0.2})
     with pytest.raises(ValidationError):
         RoomRandomisationConfig(textures={"marble": 1.0})
+
+
+def test_room_light_hangs_under_the_ceiling_and_aims_at_the_floor():
+    config = LightRandomisationConfig(seed=4, room_energy=(4000.0, 8000.0), room_size=(3.0, 4.0))
+    for trajectory in range(20):
+        lights = draw_lights(config, trajectory, CENTRE, CAMERA, LOWER, UPPER)
+        room = lights[-1]
+        assert room["role"] == "room" and [light["role"] for light in lights[:2]] == ["key", "fill"]
+        assert 4000.0 <= room["energy"] <= 8000.0 and 3.0 <= room["size"] <= 4.0
+        np.testing.assert_allclose(room["location"], [CENTRE[0], CENTRE[1], UPPER[2] - 0.3])
+        np.testing.assert_allclose(room["target"], [CENTRE[0], CENTRE[1], LOWER[2] + 0.3])
+    plain = draw_lights(LightRandomisationConfig(seed=4), 0, CENTRE, CAMERA, LOWER, UPPER)
+    assert all(light["role"] != "room" for light in plain)
+
+
+def test_floor_colour_keeps_its_distance_from_every_wall():
+    from ball_simulator.rendering.room_appearance import FLOOR
+
+    separated = RoomRandomisationConfig(seed=3, floor_distance=0.20)
+    unchanged = RoomRandomisationConfig(seed=3)
+    moved = 0
+    for trajectory in range(60):
+        walls = draw_room_appearance(separated, trajectory)["walls"]
+        floor = np.array(walls[FLOOR]["colour"][:3])
+        assert all(np.linalg.norm(floor - np.array(wall["colour"][:3])) >= 0.20
+                   for name, wall in walls.items() if name != FLOOR)
+        plain = draw_room_appearance(unchanged, trajectory)["walls"]
+        moved += walls[FLOOR]["colour"] != plain[FLOOR]["colour"]
+        assert all(walls[name]["colour"] == plain[name]["colour"]
+                   for name in walls if name != FLOOR)
+    assert moved > 0

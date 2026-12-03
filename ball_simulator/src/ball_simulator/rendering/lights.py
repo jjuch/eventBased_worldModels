@@ -9,6 +9,8 @@ gave every trajectory the same shading. Here each trajectory gets:
            weaker by the key-to-fill ratio: no face the camera sees is unlit, and neighbouring
            faces keep different shades
     extra  0-2 further lights behind or beside the object (rim and back light)
+    room   optional: a large soft light under the ceiling aimed at the floor, so walls and floor
+           stay readable (the others are aimed at the object and leave the walls dim)
 
 Directions are taken around the centre of the object's path, azimuth from the horizontal
 direction towards the base camera. Every light stays inside the room.
@@ -63,7 +65,8 @@ def draw_lights(
     room_upper: np.ndarray,
 ) -> list[dict]:
     """The trajectory's lights, JSON-compatible: [{"name", "role" (key, fill, extra),
-    "location" [3] m, "energy" W, "size" m, "target" [3] m}], world frame.
+    "location" [3] m, "energy" W, "size" m, "target" [3] m}], world frame. A "room" light, if
+    configured, comes last.
 
     object_centre: centre of the box around the object's path; camera_position: the base camera.
     Energy = irradiance at the object times the squared distance, after the light is moved inside
@@ -106,5 +109,15 @@ def draw_lights(
             "energy": irradiance * distance**2,
             "size": uniform(config.size),
             "target": np.asarray(object_centre, dtype=float).tolist(),
+        })
+    if config.room_energy[1] > 0.0:
+        ceiling = np.array([object_centre[0], object_centre[1], upper[2]])
+        lights.append({
+            "name": f"TrajectoryLight_{len(lights)}",
+            "role": "room",
+            "location": ceiling.tolist(),
+            "energy": uniform(config.room_energy),
+            "size": uniform(config.room_size),
+            "target": [float(object_centre[0]), float(object_centre[1]), float(lower[2])],
         })
     return lights
