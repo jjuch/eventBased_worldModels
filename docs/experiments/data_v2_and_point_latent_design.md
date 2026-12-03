@@ -155,3 +155,29 @@ Pass limits per stage are fixed before its run.
 - Number of points K (proposal: 26, the face, edge and corner directions of a cube) and the
   resolution of the keypoint head (stride 4 or raw pixels).
 - Rounded edges: test in the pilot or not.
+
+## Pilot calibration, 2 December 2026
+
+The first pilot (12 trajectories per shape) failed two checks: scenes 4.6 times darker than
+version 1 (the object-centred lights leave the walls dim) and a background gradient 150 times
+lower. Over several short pilots (cube, then all shapes) the following was learned:
+
+- **Room light.** A soft light under the ceiling aimed at the floor fixes the room's brightness.
+  4,000 W saturates the room (background luminance 0.95, no contrast left); 100-200 W with a
+  5-6 m disc gives 0.36-0.42. Energy scales roughly with brightness, so the calibration is
+  narrow: one order of magnitude spans dark to white.
+- **Texture.** Smooth noise values cluster around 0.5, so the mapping to shades needs a narrow
+  ramp (0.4-0.6); with texture contrast 0.25-0.55 the background gradient energy is 0.05-0.06
+  (limit 0.047). Grain and fibre stay at 2-4 cm, blotches at 0.3-1 m.
+- **Dark objects.** The object colour keeps an RGB distance of 0.3 from every wall. Against bright
+  walls this pushes objects towards dark colours, whose faces (and the sphere's pattern) render
+  near-black (15 % of cube frames, 38 % of sphere frames). Bright objects (value 0.6-0.95)
+  against mid-tone walls (0.3-0.55) fix it. A luminance-distance rule was tried and removed: it
+  made objects darker.
+- **Texture against corners.** The fine texture that gives the camera gradient also gives corner
+  responses; with texture contrast 0.3-0.7 the object-to-background corner ratio fell to 0.8-1.5
+  (limit 2), with 0.25-0.55 and bright objects it is 2.6.
+- **Not met as designed:** near-black pixels on the object (2.4 % against 2 %) and the share of
+  frames where object and surroundings differ by under 0.05 in luminance (5.9 % against 5 %),
+  both marginal in the last pilot; the near-black background (15 %) was addressed by raising the
+  walls' brightness range (0.2-0.5 to 0.3-0.55), result below.
