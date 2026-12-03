@@ -6,7 +6,7 @@ from ball_project.commands import executable, run_command
 from ball_project.discovery import ProjectContext, RunContext, DatasetContext
 from ball_project.effective_configs import (
     effective_data_config,
-    effective_training_config, effective_render_config
+    effective_training_config,
 )
 from ball_project.evaluations import describe_mismatches, plan_evaluation, write_evaluation_record
 
@@ -67,8 +67,6 @@ def evaluate_observer(
         str(training_config),
         "--output",
         str(plan.output),
-        "--rendering-config",
-        str(effective_render_config(dataset)),
         "--split",
         plan.split,
     ]

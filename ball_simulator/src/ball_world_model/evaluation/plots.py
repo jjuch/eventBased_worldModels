@@ -20,18 +20,18 @@ context frame); overlays draw every frame with its own true camera pose.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.patches import Ellipse, Polygon
+from scipy.spatial import ConvexHull, HalfspaceIntersection
 
-from ball_simulator.rendering.camera_axes import CameraIntrinsics
+from ball_world_model.data.scene_geometry import SUPPORT_DIRECTIONS
 
 COMPONENTS = ("x", "y", "z")
 COMPONENT_COLOURS = ("tab:blue", "tab:orange", "tab:green")
-# Marker directions and colours as rendered (ball_simulator/rendering/blender/render_trajectory.py).
-MARKER_DIRECTIONS = np.array([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], dtype=float) / np.sqrt(3.0)
-MARKER_COLOURS = ("#e60d40", "#0d40f2", "#0dcc33", "#f2f20d")
 
 STYLE_TRUE = dict(linestyle="-", linewidth=1.6)
 STYLE_ESTIMATE = dict(linestyle="none", marker="o", markersize=4)
@@ -71,6 +71,10 @@ def horizon_statistics(records: dict[str, np.ndarray]) -> dict[str, dict[str, li
             "gravity_only_position_error_m": describe(records[f"{prefix}_gravity_only_position_error"]),
             "gravity_only_orientation_error_deg": describe(records[f"{prefix}_gravity_only_orientation_error_deg"]),
         }
+        if f"{prefix}_symmetric_orientation_error_deg" in records:
+            for variant in ("", "no_acceleration_", "gravity_only_"):
+                statistics[name][f"{variant}symmetric_orientation_error_deg"] = describe(
+                    records[f"{prefix}_{variant}symmetric_orientation_error_deg"])
     return statistics
 
 
@@ -80,17 +84,26 @@ def rollout_horizon_plot(path: Path, records: dict[str, np.ndarray]) -> None:
     Dashed coloured lines repeat each rollout without acceleration, dash-dotted
     lines with gravity only. The dashed grey line is the median error of the per-frame estimates: the
     accuracy obtained by simply observing every frame. A rollout that stays close
-    to it adds little error of its own.
+    to it adds little error of its own. Orientation errors are taken modulo the body's symmetry
+    when the data gives one.
     """
     statistics = horizon_statistics(records)
     context_frames = records["frame_time"].shape[1]
+    symmetric = "frame_symmetric_orientation_error_deg" in records
+    orientation = "symmetric_orientation_error_deg" if symmetric else "orientation_error_deg"
     observation_floor = {
         "position_error_m": np.median(
             np.linalg.norm(records["pred_frame_position"] - records["true_frame_position"], axis=-1)
         ),
-        "orientation_error_deg": np.median(records["frame_orientation_error_deg"]),
+        orientation: np.median(records[f"frame_{orientation}"]),
     }
-    panels = (("position_error_m", "Position error [mm]", 1e3), ("orientation_error_deg", "Orientation error [deg]", 1.0))
+    orientation_label = (
+        "Orientation error modulo symmetry [deg]" if symmetric else "Orientation error [deg]"
+    )
+    panels = (
+        ("position_error_m", "Position error [mm]", 1e3),
+        (orientation, orientation_label, 1.0),
+    )
 
     figure, axes = plt.subplots(1, 2, figsize=(13, 4.8), constrained_layout=True)
     for axis, (key, label, scale) in zip(axes, panels, strict=True):
@@ -319,230 +332,230 @@ def camera_mode_plot(path: Path, records: dict[str, np.ndarray]) -> None:
 # --------------------------------------------------------------------------------------
 
 
-def _to_camera(
-    position: np.ndarray,
-    rotation: np.ndarray,
-    camera_position: np.ndarray,
-    camera_rotation: np.ndarray,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Anchor-frame pose -> pose relative to a camera given by its anchor-frame pose."""
-    return camera_rotation.T @ (
-        position - camera_position
-    ), camera_rotation.T @ rotation
+@dataclass(frozen=True)
+class OverlayBody:
+    """The true body of one window, for drawing only (never an input of the model).
+
+    vertices       [V, 3] m, body frame (empty for a sphere)
+    sphere_radius  m, or None
+    symmetries     [G, 3, 3] body-frame rotations S under which the body looks identical
+    """
+
+    vertices: np.ndarray
+    sphere_radius: float | None
+    symmetries: np.ndarray
+
+    @property
+    def extent(self) -> float:
+        """Largest distance (m) from the centre of mass to the surface."""
+        if self.sphere_radius is not None:
+            return self.sphere_radius
+        return float(np.linalg.norm(self.vertices, axis=-1).max())
 
 
-def _draw_ball(
-    axis,
-    intrinsics: CameraIntrinsics,
-    position,
-    rotation,
-    radius,
-    *,
-    edge,
-    linestyle,
-    markers,
-    filled,
-) -> None:
-    """Outline of the ball and its camera-facing markers; pose relative to the camera."""
-    column, row = intrinsics.project(position)
-    pixel_radius = intrinsics.focal_pixels * radius / position[2]
-    axis.add_patch(
-        plt.Circle(
-            (column - 0.5, row - 0.5),
-            pixel_radius,
-            fill=False,
-            edgecolor=edge,
-            linestyle=linestyle,
-            linewidth=1.6,
-        )
-    )
-    if not markers:
+def polyhedron_edges(vertices: np.ndarray) -> list[tuple[int, int, np.ndarray, np.ndarray]]:
+    """Edges of a convex polyhedron as (vertex, vertex, outward normal of one adjacent face,
+    outward normal of the other). Diagonals inside a flat face (between coplanar triangles of
+    the hull) are left out."""
+    hull = ConvexHull(vertices)
+    edges = {}
+    for facet, neighbours in enumerate(hull.neighbors):
+        for opposite, neighbour in enumerate(neighbours):
+            first, second = np.delete(hull.simplices[facet], opposite)
+            key = (min(first, second), max(first, second))
+            normal, other = hull.equations[facet, :3], hull.equations[neighbour, :3]
+            if key not in edges and normal @ other < 1.0 - 1.0e-6:
+                edges[key] = (*key, normal, other)
+    return list(edges.values())
+
+
+def support_polytope(support: np.ndarray, directions: np.ndarray) -> np.ndarray:
+    """Vertices [V, 3] of the polytope cut by the planes u . x = h(u): the smallest convex body
+    with extent ``support`` [N] (m) along the unit directions [N, 3] (body frame). The centre of
+    mass lies inside, since every extent is positive."""
+    halfspaces = np.column_stack((directions, -np.maximum(support, 1.0e-4)))
+    return HalfspaceIntersection(halfspaces, np.zeros(3)).intersections
+
+
+def symmetric_angle_deg(first: np.ndarray, second: np.ndarray, symmetries: np.ndarray) -> float:
+    """Smallest angle (deg) between rotation ``first`` and any orientation second @ S."""
+    cosine = (np.trace(first.T @ second @ symmetries, axis1=-2, axis2=-1) - 1.0) / 2.0
+    return float(np.rad2deg(np.arccos(np.clip(cosine.max(), -1.0, 1.0))))
+
+
+class _Camera:
+    """Pinhole camera of the rendered frames (principal point at the image centre) in the
+    coordinates of ``imshow``, whose pixel centres lie at integers."""
+
+    def __init__(self, focal_length_px: float, height: int, width: int) -> None:
+        self.focal = focal_length_px
+        self.centre = np.array([width / 2.0, height / 2.0]) - 0.5
+
+    def project(self, points: np.ndarray) -> np.ndarray:
+        """Points [..., 3] (m, OpenCV camera axes) -> image coordinates [..., 2]."""
+        return self.centre + self.focal * points[..., :2] / points[..., 2:3]
+
+    def from_normalised(self, coordinates: np.ndarray) -> np.ndarray:
+        """Encoder image coordinates (first and last pixel centres at -1 and +1) -> imshow's."""
+        return (coordinates + 1.0) * self.centre
+
+
+def _draw_body(axis, camera: _Camera, body: OverlayBody, position, rotation, colour,
+               width: float) -> None:
+    """The body at a pose relative to the camera: edges on faces turned towards the camera
+    solid, hidden edges dotted (a sphere: its outline and the great circle normal to body z)."""
+    if body.sphere_radius is not None:
+        radius = body.sphere_radius
+        axis.add_patch(plt.Circle(camera.project(position), camera.focal * radius / position[2],
+                                  fill=False, edgecolor=colour, linewidth=width))
+        angle = np.linspace(0.0, 2.0 * np.pi, 73)
+        directions = rotation @ np.stack((np.cos(angle), np.sin(angle), np.zeros_like(angle)))
+        points = position + radius * directions.T
+        visible = np.einsum("ni,ni->n", directions.T, points) < 0.0
+        image = camera.project(points)
+        for show, style in ((visible, "-"), (~visible, ":")):
+            axis.plot(*np.where(show[:, None], image, np.nan).T, color=colour, linewidth=width,
+                      linestyle=style)
         return
-    for direction, colour in zip(MARKER_DIRECTIONS, MARKER_COLOURS, strict=True):
-        surface_offset = radius * (rotation @ direction)
-        if surface_offset @ -position <= 0.0:  # marker on the far side of the ball
-            continue
-        marker_column, marker_row = intrinsics.project(position + surface_offset)
-        axis.plot(
-            marker_column - 0.5,
-            marker_row - 0.5,
-            marker="o",
-            markersize=7,
-            markerfacecolor=colour if filled else "none",
-            markeredgecolor=colour if not filled else "white",
-            markeredgewidth=1.8 if not filled else 0.8,
-            linestyle="none",
-        )
+    points = body.vertices @ rotation.T + position
+    image = camera.project(points)
+    for first, second, normal, other in polyhedron_edges(body.vertices):
+        # A face is turned towards the camera when its outward normal points at the camera.
+        facing = [(rotation @ face) @ points[first] < 0.0 for face in (normal, other)]
+        axis.plot(*image[[first, second]].T, color=colour, linewidth=width if any(facing)
+                  else 0.7 * width, linestyle="-" if any(facing) else ":")
 
 
-def _frame_in_camera(camera_position, camera_rotation, position, rotation, frame):
-    """Anchor-frame pose -> pose relative to the camera of ``frame`` (camera poses [T + F, ...])."""
-    return _to_camera(
-        position, rotation, camera_position[frame], camera_rotation[frame]
-    )
+def _draw_silhouette(axis, camera: _Camera, vertices, position, rotation, colour, style) -> None:
+    """Outline of a convex body's projection, vertices [V, 3] in the body frame."""
+    image = camera.project(vertices @ rotation.T + position)
+    outline = image[ConvexHull(image).vertices]
+    axis.add_patch(Polygon(outline, closed=True, fill=False, edgecolor=colour, linestyle=style,
+                           linewidth=1.2))
+
+
+def _draw_position_ellipses(axis, camera: _Camera, position, covariance) -> None:
+    """1- and 2-sigma ellipses of a position belief [3], covariance [3, 3] (m, m^2, camera axes),
+    linearised through the projection."""
+    x, y, z = position
+    jacobian = camera.focal / z * np.array([[1.0, 0.0, -x / z], [0.0, 1.0, -y / z]])
+    values, vectors = np.linalg.eigh(jacobian @ covariance @ jacobian.T)
+    angle = np.degrees(np.arctan2(vectors[1, 1], vectors[0, 1]))
+    for sigmas in (1.0, 2.0):
+        width, height = 2.0 * sigmas * np.sqrt(np.maximum(values[::-1], 0.0))
+        axis.add_patch(Ellipse(camera.project(position), width, height, angle=angle, fill=False,
+                               edgecolor="tab:cyan", linewidth=1.0,
+                               linestyle="-" if sigmas == 1.0 else "--"))
+
+
+def _to_camera(position, rotation, camera_position, camera_rotation):
+    """Anchor-frame pose -> pose relative to a camera given by its anchor-frame pose."""
+    return camera_rotation.T @ (position - camera_position), camera_rotation.T @ rotation
 
 
 def rollout_overlay_plots(
     output: Path,
     records: dict[str, np.ndarray],
     images: np.ndarray,
-    intrinsics: CameraIntrinsics,
-    count: int,
-    ball_radius: float,
+    windows: list[int],
+    bodies: list[OverlayBody],
+    focal_length_px: float,
+    panels_per_row: int = 5,
 ) -> None:
-    """Draw estimates and rollouts on the rendered frames, cropped around the true ball.
+    """Draw estimates and rollouts on the rendered frames, cropped around the true body.
 
-    images: uint8 [M, T + F, H, W, 3] for the first M windows (context then future frames).
-    Every frame is drawn with its own true camera pose: the observer's own motion is given.
-    Truth: black outline with filled markers. Context frames show the estimated object pose
-    relative to the camera (what the observer reads off the image); future frames the rollout
-    from the current state (orange / red). Rollout from the first frame: purple dotted outline.
+    images: uint8 [M, T + F, H, W, 3] (context then future frames) of the windows at the record
+    rows ``windows`` [M], bodies: the true body of each of them. Every frame is drawn with its own true camera pose:
+    the observer's own motion is given. Top row: context frames with the estimated pose relative
+    to the camera (what the observer reads off the image). Bottom row: future frames with the
+    rollout from the current state. Black: the true body at the true pose. Orange (context) or
+    red (future): the true body at the estimated pose, so the edges compare orientation and
+    position. Purple dotted: silhouette of the rollout from the first frame. If the model
+    decodes a shape: its silhouette at the estimated pose (blue dashed); a body decoded too
+    small and placed too close projects onto nearly the same pixels. If the model keeps a
+    belief: the frame's crop centre (cyan +) and the projected 1- and 2-sigma position ellipses.
+    Panel titles give the position error and the orientation error modulo the body's symmetry.
     """
     output.mkdir(parents=True, exist_ok=True)
     context_frames = records["frame_time"].shape[1]
     total_frames = images.shape[1]
-    shown = sorted(
-        set(np.linspace(0, context_frames - 1, 4).round().astype(int).tolist())
-        | set(range(context_frames, total_frames))
+    rows = (
+        np.linspace(0, context_frames - 1, panels_per_row).round().astype(int),
+        np.linspace(context_frames, total_frames - 1, panels_per_row).round().astype(int),
     )
+    camera = _Camera(focal_length_px, *images.shape[2:4])
 
-    for index in range(min(count, len(images))):
-        camera_position = np.concatenate(
-            (
-                records["true_camera_frame_position"][index],
-                records["true_future_camera_position"][index],
-            )
-        )
-        camera_rotation = np.concatenate(
-            (
-                records["true_camera_frame_rotation"][index],
-                records["true_future_camera_rotation"][index],
-            )
-        )
-        true_position = np.concatenate(
-            (
-                records["true_frame_position"][index],
-                records["true_future_position"][index],
-            )
-        )
-        true_rotation = np.concatenate(
-            (
-                records["true_frame_rotation"][index],
-                records["true_future_rotation"][index],
-            )
-        )
+    for image, index, body in zip(images, windows, bodies, strict=True):
+        camera_position = np.concatenate((records["true_camera_frame_position"][index],
+                                          records["true_future_camera_position"][index]))
+        camera_rotation = np.concatenate((records["true_camera_frame_rotation"][index],
+                                          records["true_future_camera_rotation"][index]))
+        true_position = np.concatenate((records["true_frame_position"][index],
+                                        records["true_future_position"][index]))
+        true_rotation = np.concatenate((records["true_frame_rotation"][index],
+                                        records["true_future_rotation"][index]))
+        decoded = (support_polytope(records["pred_shape_support"][index], SUPPORT_DIRECTIONS)
+                   if "pred_shape_support" in records else None)
 
-        figure, axes = plt.subplots(
-            1, len(shown), figsize=(2.6 * len(shown), 3.2), constrained_layout=True
-        )
-        for axis, frame in zip(np.atleast_1d(axes), shown, strict=True):
-            axis.imshow(images[index, frame])
-            truth = _frame_in_camera(
-                camera_position,
-                camera_rotation,
-                true_position[frame],
-                true_rotation[frame],
-                frame,
-            )
-            _draw_ball(
-                axis,
-                intrinsics,
-                *truth,
-                ball_radius,
-                edge="black",
-                linestyle="-",
-                markers=True,
-                filled=True,
-            )
+        figure, axes = plt.subplots(2, panels_per_row, figsize=(2.6 * panels_per_row, 6.0),
+                                    constrained_layout=True)
+        for axis, frame in zip(axes.ravel(), np.concatenate(rows), strict=True):
+            view = camera_position[frame], camera_rotation[frame]
+            axis.imshow(image[frame])
+            truth = _to_camera(true_position[frame], true_rotation[frame], *view)
             if frame < context_frames:
-                estimate = (
-                    records["pred_object_in_camera_position"][index, frame],
-                    records["pred_object_in_camera_rotation"][index, frame],
-                )
-                edge, label = "tab:orange", f"context frame {frame}"
+                estimate = (records["pred_object_in_camera_position"][index, frame],
+                            records["pred_object_in_camera_rotation"][index, frame])
+                colour, label = "tab:orange", f"frame {frame}"
             else:
-                future_index = frame - context_frames
-                estimate = _frame_in_camera(
-                    camera_position,
-                    camera_rotation,
-                    records["rollout_current_position"][index, future_index],
-                    records["rollout_current_rotation"][index, future_index],
-                    frame,
-                )
-                edge, label = "tab:red", f"future +{future_index + 1}"
-            _draw_ball(
-                axis,
-                intrinsics,
-                *estimate,
-                ball_radius,
-                edge=edge,
-                linestyle="--",
-                markers=True,
-                filled=False,
-            )
-            if frame > 0:
-                first = _frame_in_camera(
-                    camera_position,
-                    camera_rotation,
-                    records["rollout_first_position"][index, frame - 1],
-                    records["rollout_first_rotation"][index, frame - 1],
-                    frame,
-                )
-                _draw_ball(
-                    axis,
-                    intrinsics,
-                    *first,
-                    ball_radius,
-                    edge="tab:purple",
-                    linestyle=":",
-                    markers=False,
-                    filled=False,
-                )
+                step = frame - context_frames
+                estimate = _to_camera(records["rollout_current_position"][index, step],
+                                      records["rollout_current_rotation"][index, step], *view)
+                horizon_ms = 1e3 * records["rollout_current_horizon"][index, step]
+                colour, label = "tab:red", f"+{horizon_ms:.0f} ms"
+            _draw_body(axis, camera, body, *truth, "black", 1.6)
+            _draw_body(axis, camera, body, *estimate, colour, 1.3)
+            if decoded is not None:
+                _draw_silhouette(axis, camera, decoded, *estimate, "tab:blue", "--")
+            if frame > 0 and body.sphere_radius is None:
+                first = _to_camera(records["rollout_first_position"][index, frame - 1],
+                                   records["rollout_first_rotation"][index, frame - 1], *view)
+                _draw_silhouette(axis, camera, body.vertices, *first, "tab:purple", ":")
+            if "belief_crop_centre" in records and frame < context_frames:
+                axis.plot(*camera.from_normalised(records["belief_crop_centre"][index, frame]),
+                          marker="+", markersize=9, color="tab:cyan", linestyle="none")
+                covariance = (camera_rotation[frame].T
+                              @ records["belief_position_covariance"][index, frame]
+                              @ camera_rotation[frame])
+                _draw_position_ellipses(axis, camera, estimate[0], covariance)
 
-            # Crop around the true ball: three ball diameters wide.
-            column, row = intrinsics.project(truth[0])
-            half = max(24.0, 3.0 * intrinsics.focal_pixels * ball_radius / truth[0][2])
-            axis.set_xlim(column - half, column + half)
-            axis.set_ylim(row + half, row - half)
-            axis.set_title(label, fontsize=9)
+            centre = camera.project(truth[0])
+            half = max(24.0, 2.5 * camera.focal * body.extent / truth[0][2])
+            axis.set_xlim(centre[0] - half, centre[0] + half)
+            axis.set_ylim(centre[1] + half, centre[1] - half)
+            error_mm = 1e3 * np.linalg.norm(estimate[0] - truth[0])
+            angle = symmetric_angle_deg(estimate[1], truth[1], body.symmetries)
+            axis.set_title(f"{label}: {error_mm:.0f} mm, {angle:.0f}°", fontsize=9)
             axis.axis("off")
         handles = [
-            plt.Line2D([], [], color="black", linestyle="-", label="true"),
-            plt.Line2D(
-                [], [], color="tab:orange", linestyle="--", label="estimate (context)"
-            ),
-            plt.Line2D(
-                [],
-                [],
-                color="tab:red",
-                linestyle="--",
-                label="rollout from current (future)",
-            ),
-            plt.Line2D(
-                [],
-                [],
-                color="tab:purple",
-                linestyle=":",
-                label="rollout from first frame",
-            ),
+            plt.Line2D([], [], color="black", label="true"),
+            plt.Line2D([], [], color="tab:orange", label="estimate (context)"),
+            plt.Line2D([], [], color="tab:red", label="rollout from current state"),
+            plt.Line2D([], [], color="tab:purple", linestyle=":", label="rollout from first frame"),
         ]
-        figure.legend(
-            handles=handles,
-            loc="lower center",
-            ncol=4,
-            fontsize=8,
-            bbox_to_anchor=(0.5, -0.08),
-            facecolor="lightgrey",
-        )
+        if decoded is not None:
+            handles.append(plt.Line2D([], [], color="tab:blue", linestyle="--",
+                                      label="decoded shape at estimate"))
+        if "belief_crop_centre" in records:
+            handles.append(plt.Line2D([], [], color="tab:cyan", marker="+", linestyle="-",
+                                      label="crop centre, 1σ / 2σ position"))
+        figure.legend(handles=handles, loc="lower center", ncol=len(handles), fontsize=8,
+                      bbox_to_anchor=(0.5, -0.05), facecolor="lightgrey")
         figure.suptitle(
-            f"Trajectory {records['trajectory_id'][index]} "
-            f"({records['camera_mode'][index]} camera): "
-            "filled markers = truth, hollow = estimate",
+            f"Trajectory {records['trajectory_id'][index]} ({records['camera_mode'][index]} "
+            "camera); hidden edges dotted; errors: position, orientation modulo symmetry",
             fontsize=10,
         )
-        figure.savefig(
-            output / f"overlay_{file_safe(records['trajectory_id'][index])}.png",
-            dpi=150,
-            bbox_inches="tight",
-        )
+        figure.savefig(output / f"overlay_{file_safe(records['trajectory_id'][index])}.png",
+                       dpi=150, bbox_inches="tight")
         plt.close(figure)

@@ -31,6 +31,7 @@ from ball_simulator.trajectories.dataset_geometry import (
 )
 from ball_simulator.trajectories.shapes import (
     APPEARANCE_FILE,
+    RigidShape,
     build_shape,
     shape_config_from_dataset,
 )
@@ -85,16 +86,22 @@ class SceneGeometry:
 
 
 @lru_cache(maxsize=16)
-def load_scene_geometry(trajectories_path: str) -> SceneGeometry:
-    """Shape and surfaces from a trajectories.h5 written by ``ball_simulator generate``. The
-    sphere radius is read from the first trajectory (one radius per dataset)."""
+def load_body_shape(trajectories_path: str) -> RigidShape:
+    """The simulated body of a trajectories.h5 written by ``ball_simulator generate``. The sphere
+    radius is read from the trajectories (one radius per dataset)."""
     shape_config = shape_config_from_dataset(trajectories_path)
     with h5py.File(trajectories_path, "r") as handle:
         radii = {float(group["parameters"].attrs["radius"])
                  for group in handle["trajectories"].values()}
     if shape_config.kind == "sphere" and len(radii) > 1:
         raise ValueError(f"{trajectories_path}: sphere radius varies between trajectories.")
-    shape = build_shape(shape_config, min(radii))
+    return build_shape(shape_config, min(radii))
+
+
+@lru_cache(maxsize=16)
+def load_scene_geometry(trajectories_path: str) -> SceneGeometry:
+    """Shape and surfaces from a trajectories.h5 written by ``ball_simulator generate``."""
+    shape = load_body_shape(trajectories_path)
     environment = load_environment_geometry(trajectories_path)
     metadata = load_root_metadata(trajectories_path)
     if any(metadata.get("physics", {}).get(name, {}).get("high", 0.0) != 0.0

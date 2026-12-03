@@ -20,9 +20,9 @@ import numpy as np
 import torch
 import yaml
 
-from ball_simulator.rendering.camera_axes import CameraIntrinsics
 from ball_world_model.config import DataConfig
 from ball_world_model.data.dataset import RenderedTrajectoryDataset, build_dataloader
+from ball_world_model.data.scene_geometry import load_body_shape, load_symmetry_rotations
 from ball_world_model.data.transforms import denormalise_rgb
 from ball_world_model.geometry.se3 import (
     propagate_world,
@@ -39,6 +39,7 @@ from ball_world_model.training.targets import AnchorWindowTargets, anchor_window
 from .attention import attention_plots
 from .diagnostics import diagnostic_records, diagnostic_summary
 from .plots import (
+    OverlayBody,
     camera_mode_plot,
     horizon_statistics,
     rollout_horizon_plot,
@@ -52,7 +53,6 @@ class EvaluationSettings:
     maximum_test_windows: int = 2_000
     trajectory_plots: int = 12
     seed: int = 20260824
-    ball_radius: float = 0.10  # m, only used to draw the ball in the overlay figures
 
 
 def _safe_r2(prediction: np.ndarray, target: np.ndarray) -> np.ndarray:
@@ -458,10 +458,31 @@ def _window_tensors(
     records.update(_scene_records(prediction, targets))
     records.update(_belief_records(prediction, targets))
     if targets.symmetries is not None:
-        # Per window the angle to the closest pose the images cannot tell apart from the true
-        # one, with the window's own symmetry rotations (the batch may mix shapes).
-        records["symmetric_orientation_error_deg"] = torch.rad2deg(symmetric_rotation_angle(
-            current.pose.rotation, current_target.rotation, targets.symmetries))
+        group = targets.symmetries  # [B, G, 3, 3]
+
+        def symmetric(true: torch.Tensor, predicted: torch.Tensor) -> torch.Tensor:
+            """Angle (deg) to the closest pose the images cannot tell apart from the true one,
+            with each window's own symmetry rotations (the batch may mix shapes)."""
+            leading = (1,) * (true.dim() - 3)
+            window_group = group.reshape(len(group), *leading, *group.shape[1:])
+            return torch.rad2deg(symmetric_rotation_angle(predicted, true, window_group))
+
+        records |= {
+            "symmetric_orientation_error_deg": symmetric(
+                current_target.rotation, current.pose.rotation),
+            "frame_symmetric_orientation_error_deg": symmetric(
+                true_obj.frame_rotation, obj.frame_poses.rotation),
+        }
+        for prefix, true, rotations in (
+            ("rollout_current", future.rotation,
+             (current_rotation, still_rotation, gravity_rotation)),
+            ("rollout_first", true_after_first_rotation,
+             (first_rotation, first_still_rotation, first_gravity_rotation)),
+        ):
+            for variant, rotation in zip(("", "no_acceleration_", "gravity_only_"), rotations,
+                                         strict=True):
+                records[f"{prefix}_{variant}symmetric_orientation_error_deg"] = symmetric(
+                    true, rotation)
     return records
 
 
@@ -505,6 +526,11 @@ def _belief_records(
         "belief_angular_velocity_sigma": norm(sigma, "angular_velocity"),
         "belief_last_standardised_error": error[:, -1] / sigma[:, -1],
         "belief_consistency": belief.consistency,
+        # Drawn in the overlays: where the forward filter cropped each frame (image coordinates,
+        # first and last pixel centres at -1 and +1) and the reported (smoothed) position
+        # covariance [B, T, 3, 3] in m^2, anchor frame.
+        "belief_crop_centre": belief.crop_centres[:, 0],
+        "belief_position_covariance": belief.smoothed_covariance[..., 3:6, 3:6],
     }
 
 
@@ -552,6 +578,9 @@ def _scene_records(
         records["true_gap"] = true.gap[:, -1]
         if prediction.object_gap is not None:
             records["gap_error"] = (prediction.object_gap[:, -1] - true.gap[:, -1]).abs()
+    if prediction.shape_support is not None:
+        # Decoded extent along SUPPORT_DIRECTIONS (body frame), drawn in the overlays.
+        records["pred_shape_support"] = prediction.shape_support
     if prediction.shape_support is not None and targets.shape is not None:
         records["shape_support_error"] = (
             prediction.shape_support - targets.shape.support).abs().mean(-1)
@@ -567,13 +596,14 @@ def _collect(
     loader,
     device: torch.device,
     maximum: int,
-    image_windows: int = 0,
+    image_indices: tuple[int, ...] = (),
     normalisation: str = "imagenet",
 ) -> tuple[dict[str, np.ndarray], np.ndarray | None]:
     """Run the observer on up to ``maximum`` windows.
 
-    Returns per-window records (NumPy, one row per window) and, for the first
-    ``image_windows`` windows, the context + future frames as uint8 [M, T+F, H, W, 3].
+    Returns per-window records (NumPy, one row per window) and, for the windows at
+    ``image_indices`` (in loader order, ascending), the context + future frames as uint8
+    [M, T+F, H, W, 3].
     """
     values: dict[str, list[np.ndarray]] = {}
     images: list[np.ndarray] = []
@@ -609,11 +639,10 @@ def _collect(
                 np.asarray(batch["shape_kind"][:keep], dtype=str)
             )
 
-        stored = sum(len(part) for part in images)
-        if stored < image_windows:
-            take = min(keep, image_windows - stored)
-            frames = torch.cat((batch["context_rgb"][:take], batch["future_rgb"][:take]), dim=1)
-            frames = denormalise_rgb(frames, normalisation)  # [take, T+F, 3, H, W] in [0, 1]
+        take = [index - seen for index in image_indices if seen <= index < seen + keep]
+        if take:
+            frames = torch.cat((batch["context_rgb"][take], batch["future_rgb"][take]), dim=1)
+            frames = denormalise_rgb(frames, normalisation)  # [M, T+F, 3, H, W] in [0, 1]
             images.append((frames.permute(0, 1, 3, 4, 2) * 255).round().to(torch.uint8).numpy())
         seen += keep
 
@@ -790,6 +819,8 @@ def _scene_summary(records: dict[str, np.ndarray]) -> dict[str, Any]:
         if "symmetric_orientation_error_deg" in records:
             part["symmetric_orientation_error_deg"] = _describe(
                 records["symmetric_orientation_error_deg"][mask])
+            part["rollout_final_symmetric_orientation_error_deg"] = _describe(
+                records["rollout_current_symmetric_orientation_error_deg"][mask][:, -1])
         if "surface_normal_error_deg" in records:
             part["surface_normal_error_deg"] = _describe(records["surface_normal_error_deg"][mask])
             part["surface_offset_error_m"] = _describe(records["surface_offset_error"][mask])
@@ -892,19 +923,40 @@ def _write_window_csv(path: Path, records: dict[str, np.ndarray]) -> None:
             writer.writerow({field: records[field][index].item() for field in fields})
 
 
+def _overlay_body(
+    dataset: RenderedTrajectoryDataset, index: int, manifest: Path
+) -> OverlayBody:
+    """True body and symmetry rotations of a window's dataset, only for drawing. Windows are in
+    dataset order (the loader does not shuffle); a manifest of one dataset has no
+    ``trajectories_path`` column, its trajectories.h5 lies next to the manifest."""
+    row = dataset.frame.iloc[dataset.windows[index].row_index]
+    path = str(
+        row["trajectories_path"]
+        if "trajectories_path" in row.index
+        else Path(manifest).parent / "trajectories.h5"
+    )
+    shape = load_body_shape(path)
+    symmetries = load_symmetry_rotations(path)
+    return OverlayBody(
+        vertices=np.asarray(shape.vertices, dtype=float),
+        sphere_radius=shape.sphere_radius,
+        symmetries=np.eye(3)[None] if symmetries is None else symmetries,
+    )
+
+
 def evaluate_kinematic_observer(
     checkpoint_path: str | Path,
     training_config_path: str | Path,
     output_directory: str | Path,
     settings: EvaluationSettings | None = None,
-    rendering_config_path: str | Path | None = None,
     split: str = "test",
 ) -> Path:
     """Evaluate both bodies, gravity and the object rollouts, per window in its anchor frame.
 
     ``split`` is train, validation, test, or all (every trajectory, for held-out datasets).
-    With ``rendering_config_path`` (the dataset's rendering.yaml, for the intrinsics) estimates
-    and rollouts are also drawn on the rendered frames, using the per-frame camera poses.
+    When the data config gives the focal length, estimates and rollouts of the first
+    ``trajectory_plots`` windows are also drawn on the rendered frames, with each window's true
+    body (from its dataset's trajectories.h5) and the per-frame camera poses.
     """
     settings = settings or EvaluationSettings()
     torch.manual_seed(settings.seed)
@@ -922,13 +974,20 @@ def evaluate_kinematic_observer(
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     module.to(device).eval()
 
-    image_windows = settings.trajectory_plots if rendering_config_path is not None else 0
+    # Windows drawn on their frames, spread over the split (a combined manifest lists its
+    # datasets one after the other).
+    evaluated = min(settings.maximum_test_windows, len(dataset))
+    image_indices = (
+        tuple(sorted({round(float(value)) for value in np.linspace(
+            0, evaluated - 1, min(settings.trajectory_plots, evaluated))}))
+        if data_config.focal_length_px else ()
+    )
     records, images = _collect(
         module,
         loader,
         device,
         settings.maximum_test_windows,
-        image_windows,
+        image_indices,
         data_config.image.normalization,
     )
 
@@ -1036,13 +1095,12 @@ def evaluate_kinematic_observer(
     trajectory_window_plots(output / "trajectories", records, settings.trajectory_plots)
     rollout_horizon_plot(output / "rollout_error_vs_horizon.png", records)
     if images is not None:
-        render = yaml.safe_load(Path(rendering_config_path).read_text(encoding="utf-8"))
         rollout_overlay_plots(
             output / "rollout_overlays",
             records,
             images,
-            CameraIntrinsics.from_render_config(render),
-            settings.trajectory_plots,
-            settings.ball_radius,
+            list(image_indices),
+            [_overlay_body(dataset, index, manifest) for index in image_indices],
+            data_config.focal_length_px,
         )
     return output
