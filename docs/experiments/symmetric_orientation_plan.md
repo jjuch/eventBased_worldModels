@@ -90,3 +90,44 @@ Fixed before the runs, on the sphere test split: a run learns orientation if the
 below 92 deg (70 % of chance), and learns position if the position RMSE on validation is below
 0.23 m (80 % of the 0.29 m plateau). If only the light run learns, the dominating orientation
 term is a cause; if neither learns in 13,600 steps, the read-out or the data is.
+
+## Sphere diagnosis: outcome (2 December 2026)
+
+Two sphere-only runs of 60 epochs (about 13,600 steps), equal except for the orientation term
+(`orientation_scale_deg` 15, and 60 for a 16x smaller term). Criteria fixed before the runs:
+
+| run | test orientation median (limit < 92 deg) | validation position RMSE (limit < 0.23 m) |
+|---|---|---|
+| `sphere_long` | 122.5 deg: fail | 0.242 m: fail |
+| `sphere_long_light_orientation` | 134.5 deg: fail | 0.127 m: pass |
+
+- Orientation and spin were not learned by either run (validation orientation flat at 125-128 deg
+  for 60 epochs; spin R^2 -0.4 to -0.6). Training orientation error fell to 93 deg in the plain
+  run: memorisation, not generalisation.
+- Position was learned only with the small orientation term, and only late: validation RMSE stayed
+  at 0.285 m until epoch 40 and fell to 0.131 m by epoch 50 (test median 100 mm, R^2 0.90 and 0.87
+  for y and z, 0.03 for x). With the plain term it reached 0.24 m. The locator error fell from 57
+  px to 4.5 px (light) and 7.5 px (plain).
+- Reading: the orientation term, which no model can reduce, dominates the loss and slows the
+  learning of everything else, so it is a cause of the slow position learning. It is not the cause
+  of the missing orientation and spin: a sphere with a clearly visible fixed pattern still does
+  not learn them in 13,600 steps. One seed, sphere only.
+
+## Data version 2 pilot: acceptance results (2 December 2026)
+
+12 trajectories per shape (`pilot_v2_*`), same trajectories and camera paths as version 1; the
+object's mask and visible faces come from geometry (EEVEE has no object-index pass):
+
+| check | limit | version 1 | version 2 |
+|---|---|---|---|
+| frames with >= 5 % near-black object pixels | below 2 % | 30.8 % | 8.0 %: fail |
+| frames with object/surroundings luminance difference < 0.05 | below 5 % | 13.2 % | 0.8 %: pass |
+| median luminance difference, two brightest faces | at least 0.08 | 0.196 | 0.174: pass |
+| median corner response, object / background | at least 2 | 4.2 | 33,000: not meaningful |
+| background gradient energy | at least half of version 1 | 0.0945 | 0.0006: fail |
+
+Cause of the gradient failure: the scenes are 4.6 times darker (mean luminance 0.09 against 0.42),
+because the drawn lights, aimed at the object, leave the walls dim; relative to brightness the
+texture is as strong as before (gradient over luminance 0.26 against 0.33). The corner ratio is
+huge only because the background has almost no corners. Next: lift the room's brightness
+independently of the object's, then repeat the pilot.
