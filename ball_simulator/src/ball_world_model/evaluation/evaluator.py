@@ -923,18 +923,26 @@ def _write_window_csv(path: Path, records: dict[str, np.ndarray]) -> None:
             writer.writerow({field: records[field][index].item() for field in fields})
 
 
-def _overlay_body(
+def window_trajectories_path(
     dataset: RenderedTrajectoryDataset, index: int, manifest: Path
-) -> OverlayBody:
-    """True body and symmetry rotations of a window's dataset, only for drawing. Windows are in
-    dataset order (the loader does not shuffle); a manifest of one dataset has no
-    ``trajectories_path`` column, its trajectories.h5 lies next to the manifest."""
+) -> str:
+    """The trajectories.h5 of the dataset a window comes from (window index in dataset order;
+    a manifest of one dataset has no ``trajectories_path`` column, its trajectories.h5 lies
+    next to the manifest)."""
     row = dataset.frame.iloc[dataset.windows[index].row_index]
-    path = str(
+    return str(
         row["trajectories_path"]
         if "trajectories_path" in row.index
         else Path(manifest).parent / "trajectories.h5"
     )
+
+
+def _overlay_body(
+    dataset: RenderedTrajectoryDataset, index: int, manifest: Path
+) -> OverlayBody:
+    """True body and symmetry rotations of a window's dataset, only for drawing (the loader
+    does not shuffle, so record rows are in dataset order)."""
+    path = window_trajectories_path(dataset, index, manifest)
     shape = load_body_shape(path)
     symmetries = load_symmetry_rotations(path)
     return OverlayBody(

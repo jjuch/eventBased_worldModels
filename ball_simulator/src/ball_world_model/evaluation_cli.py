@@ -11,6 +11,40 @@ from ball_world_model.evaluation.attention import compare_backgrounds
 
 
 def register_evaluation_command(app: typer.Typer) -> None:
+    @app.command("trajectory-fit-ceiling")
+    def trajectory_fit_ceiling_command(
+        checkpoint: Annotated[
+            Path, typer.Option("--checkpoint", exists=True, file_okay=True, readable=True,
+                               help="trained observer; its estimates are the first guess"),
+        ],
+        config: Annotated[
+            Path, typer.Option("--config", exists=True, help="training config (test split)"),
+        ],
+        output: Annotated[Path, typer.Option("--output", "-o")],
+        held_out_config: Annotated[
+            Path | None,
+            typer.Option("--held-out-config", exists=True,
+                         help="config of a held-out dataset, all its windows"),
+        ] = None,
+        windows_per_shape: Annotated[int, typer.Option("--windows-per-shape", min=1)] = 60,
+        workers: Annotated[int, typer.Option("--workers", min=1)] = 16,
+    ) -> None:
+        """Accuracy ceiling of fitting one rigid-body trajectory to noisy body points
+        (docs/experiments/trajectory_fit_ceiling_plan.md). Resumable: rerun to continue."""
+        import logging
+
+        from ball_world_model.evaluation.trajectory_fit import run_ceiling
+
+        output.mkdir(parents=True, exist_ok=True)
+        logging.basicConfig(
+            level=logging.INFO, format="%(asctime)s %(message)s",
+            handlers=[logging.FileHandler(output / "run.log"), logging.StreamHandler()])
+        configs = {"test": (config, "test")}
+        if held_out_config is not None:
+            configs["held_out"] = (held_out_config, "all")
+        summary = run_ceiling(checkpoint, configs, output, windows_per_shape, workers)
+        print(summary.get("decision"))
+
     @app.command("evaluate-kinematic")
     def evaluate_kinematic_command(
         checkpoint: Annotated[
