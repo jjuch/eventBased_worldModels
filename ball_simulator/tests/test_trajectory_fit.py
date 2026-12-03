@@ -72,7 +72,7 @@ def _window(spin: float = 40.0) -> Window:
         true_rotation=rotations, true_angular_velocity=angular, true_linear_velocity=velocities,
         camera_position=static_position, camera_rotation=static_rotation,
         estimated_camera_position=static_position, estimated_camera_rotation=static_rotation,
-        gravity_direction=gravity / GRAVITY,
+        gravity_direction=gravity / GRAVITY, estimated_gravity_direction=gravity / GRAVITY,
         first_position=positions + np.array([0.02, -0.01, 0.04]),
         first_rotation=perturb @ rotations,
         first_angular_velocity=angular + np.array([3.0, -2.0, 4.0]),
@@ -87,7 +87,8 @@ def _window(spin: float = 40.0) -> Window:
 
 def test_motion_model_matches_an_independent_integrator():
     window = _window()
-    assert model_check(window) < 0.01  # px over all frames and corners
+    at_truth, after_fit = model_check(window)  # px over all frames and corners
+    assert at_truth < 0.01 and after_fit < 0.01
 
 
 def test_rotation_track_runs_backwards_and_forwards():

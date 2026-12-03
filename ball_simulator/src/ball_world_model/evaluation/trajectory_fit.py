@@ -24,6 +24,7 @@ Units: m, s, rad, px. Rotations map body vectors to the anchor frame.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
 import time
@@ -41,6 +42,7 @@ SIGMAS = (0.5, 1.0, 2.0, 4.0)  # px
 SUB_WINDOW = 5  # frames per sub-window
 DROPOUT = 0.2  # share of visible points not detected
 WRONG_MINIMUM_DEG = 15.0
+MODEL_CHECK_PX = 0.05  # largest noise-free fit residual for a window's fits to count
 INITIAL_LOG_SCALE_STD = 0.5  # weak size prior that starts the recursive fit (factor 1.65)
 LOG = logging.getLogger(__name__)
 
@@ -203,7 +205,8 @@ class Window:
     """Truth, first guess and body of one window; per-frame arrays have T frames.
 
     points [K, 3] (body frame, true size), normals[k] [F_k, 3]: faces point k lies on.
-    camera_*: true and estimated camera poses relative to the anchor. first_*: the batch
+    camera_*: true and estimated camera poses relative to the anchor. gravity_direction: the
+    true one (anchor frame), estimated_gravity_direction: the batch observer's. first_*: the batch
     observer's per-frame poses and twists (interval twists at index k - 1 end at frame k).
     """
 
@@ -219,6 +222,7 @@ class Window:
     estimated_camera_position: np.ndarray
     estimated_camera_rotation: np.ndarray
     gravity_direction: np.ndarray
+    estimated_gravity_direction: np.ndarray
     first_position: np.ndarray
     first_rotation: np.ndarray
     first_angular_velocity: np.ndarray
@@ -585,15 +589,22 @@ def smallest_symmetry_angle(symmetries: np.ndarray) -> float:
     return float(angles.min()) if len(angles) else float(np.pi)
 
 
-def model_check(window: Window) -> float:
-    """RMS (px) between the projected true points and the model started at the true state of
-    the last frame (no noise, all 20 frames): the error of the motion model itself."""
+def model_check(window: Window) -> tuple[float, float]:
+    """RMS (px) of the motion model against the noise-free true points of all frames: started
+    at the simulator's state of the last frame, and after a noise-free fit from there.
+
+    The first includes the simulator's own fixed-step integration: its stored velocities differ
+    from the exact free flight through its stored positions by about g h / 2. The second must be
+    near zero (below MODEL_CHECK_PX), or the motion model or a convention is wrong.
+    """
     last = len(window.time) - 1
     spec = FitSpec(0, last, scale=True)
     truth = window.true_state(last)
-    measured, _ = window.measure(0.0, 0)
+    measured, detected = window.measure(0.0, 0)
     predicted = _model(window, spec, truth, _parameters(truth, truth, spec, window)[None])[0]
-    return float(np.sqrt(np.mean(np.sum((predicted - measured) ** 2, axis=-1))))
+    at_truth = float(np.sqrt(np.mean(np.sum((predicted - measured) ** 2, axis=-1))))
+    fitted = fit(window, spec, measured, detected, 1e-3, [truth])
+    return at_truth, (np.inf if fitted is None else fitted.rms_px)
 
 
 def run_window(window: Window, index: int) -> dict:
@@ -601,11 +612,13 @@ def run_window(window: Window, index: int) -> dict:
     last = len(window.time) - 1
     started = time.time()
     record = {"index": index, "shape": window.shape, "trajectory_id": window.trajectory_id,
-              "model_check_px": model_check(window),
               "rotation_per_frame_rad": float(np.linalg.norm(
                   window.true_angular_velocity[last]) * np.diff(window.time).mean()),
               "half_symmetry_angle_rad": 0.5 * smallest_symmetry_angle(window.symmetries),
               "fits": {}}
+    record["model_check_at_truth_px"], record["model_check_px"] = model_check(window)
+    if record["model_check_px"] > MODEL_CHECK_PX:
+        return record | {"seconds": time.time() - started}
 
     def starts(frame: int, spec: FitSpec) -> list[State]:
         guess = window.first_guess(frame)
@@ -660,6 +673,12 @@ def run_window(window: Window, index: int) -> dict:
                     detected)
             run("estimated_camera/frames_20/sigma_1.0",
                 FitSpec(0, last, camera="estimated"), sigma, measured, detected)
+            observed_gravity = dataclasses.replace(
+                window, gravity_direction=window.estimated_gravity_direction)
+            result = fit(observed_gravity, FitSpec(0, last), measured, detected, sigma,
+                         starts(last, FitSpec(0, last)))
+            record["fits"]["estimated_gravity/frames_20/sigma_1.0"] = (
+                None if result is None else errors(result.state, result.covariance, window, last))
     record["seconds"] = time.time() - started
     return record
 
@@ -718,7 +737,8 @@ def collect_windows(checkpoint: Path, configs: dict[str, tuple[Path, str]], per_
             symmetries = load_symmetry_rotations(path)
             symmetries = np.eye(3)[None] if symmetries is None else np.unique(
                 symmetries.round(9), axis=0)
-            gravity = records["pred_gravity"][index].astype(float)
+            gravity = records["true_gravity"][index].astype(float)
+            estimated_gravity = records["pred_gravity"][index].astype(float)
             interval_angular = records["pred_interval_angular_velocity"][index].astype(float)
             interval_linear = records["pred_interval_linear_velocity"][index].astype(float)
             first_angular = np.vstack((interval_angular[:1], interval_angular))
@@ -739,6 +759,8 @@ def collect_windows(checkpoint: Path, configs: dict[str, tuple[Path, str]], per_
                 estimated_camera_rotation=records["pred_camera_frame_rotation"][index].astype(
                     float),
                 gravity_direction=gravity / np.linalg.norm(gravity),
+                estimated_gravity_direction=estimated_gravity / np.linalg.norm(
+                    estimated_gravity),
                 first_position=records["pred_frame_position"][index].astype(float),
                 first_rotation=_orthonormal(records["pred_frame_rotation"][index]),
                 first_angular_velocity=first_angular,
@@ -793,7 +815,8 @@ def summarise(results: list[dict], baselines: dict) -> dict:
     """Medians and 75th percentiles per condition and shape group, wrong-minimum and mirror
     shares, covariance calibration, the batch observer's errors, and the main condition's
     errors against rotation per frame relative to the symmetry limit."""
-    valid = [r for r in results if "error" not in r]
+    checked = [r for r in results if "error" not in r]
+    valid = [r for r in checked if r["model_check_px"] <= MODEL_CHECK_PX]
     groups = {"training_shapes": [r for r in valid if r["shape"] != "box"],
               "box": [r for r in valid if r["shape"] == "box"]}
     for shape in sorted({r["shape"] for r in valid}):
@@ -803,10 +826,15 @@ def summarise(results: list[dict], baselines: dict) -> dict:
                "scale_percent")
     summary: dict = {"windows": {g: len(rs) for g, rs in groups.items()},
                      "failed_windows": [r for r in results if "error" in r],
-                     "model_check_px": {"median": float(np.median([r["model_check_px"]
-                                                                   for r in valid])),
-                                        "max": float(np.max([r["model_check_px"]
-                                                             for r in valid]))},
+                     "model_check_px": {
+                         "median": float(np.median([r["model_check_px"] for r in checked])),
+                         "max": float(np.max([r["model_check_px"] for r in checked])),
+                         "failed": [r["index"] for r in checked
+                                    if r["model_check_px"] > MODEL_CHECK_PX]},
+                     "model_check_at_truth_px": {
+                         "median": float(np.median([r["model_check_at_truth_px"]
+                                                    for r in checked])),
+                         "max": float(np.max([r["model_check_at_truth_px"] for r in checked]))},
                      "conditions": {}, "batch_observer": {}}
     for group, rows in groups.items():
         base = [baselines[r["trajectory_id"]] for r in rows if r["trajectory_id"] in baselines]

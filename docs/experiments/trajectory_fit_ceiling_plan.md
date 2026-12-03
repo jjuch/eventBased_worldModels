@@ -37,8 +37,9 @@ poses (anchor frame), focal length 341.3 px, 384 × 384 images, 100 fps.
 
 State at the last frame of the fitted frames: orientation, position, angular velocity
 (anchor frame), linear velocity, and optionally log scale. Translation is ballistic. The linear
-acceleration is either gravity with known magnitude 9.81 m/s² along the batch observer's gravity
-direction, or three free parameters. Rotation follows the torque-free Euler equations with the
+acceleration is either gravity with known magnitude 9.81 m/s² along the true gravity direction
+(like the true camera; the batch observer's direction is a separate condition), or three free
+parameters. Rotation follows the torque-free Euler equations with the
 body's inertia (shape assumed known up to scale). The projection uses the pinhole camera and the
 camera poses, either true or estimated. Position and linear velocity are estimated in
 scale-free coordinates (divided by the scale): the images fix these, and only a ruler (gravity,
@@ -59,6 +60,7 @@ lower cost. Uncertainty: σ² (JᵀJ)⁻¹ at the optimum.
 | size known | 5, 10, 20 | known | gravity | true | 1 |
 | no ruler | 5, 10, 20 | unknown | free | true | 1 |
 | estimated camera | 20 | unknown | gravity | batch observer's | 1 |
+| estimated gravity | 20 | unknown | gravity along the batch observer's direction | true | 1 |
 
 **Recursive fit.** The belief is a mean state and an information matrix, both at the end of
 the previous sub-window. In the next fit each candidate state is carried back to that time by
@@ -69,9 +71,10 @@ sub-window starts from a weak size prior only: the batch observer's decoded size
 gravity bends the path by about 3 px in 0.04 s at 1 m. The starts are the batch observer's
 estimate, its mirror and the previous belief carried forward.
 
-A model check precedes the fits: started at the truth with σ = 0, the fitted model must reproduce
-the projected points to below 0.05 px RMS. If it does not, the motion model or a convention is
-wrong, and no fit result counts.
+A model check precedes the fits: fitted to the noise-free projected points, started at the
+truth, the model must reproduce them to below 0.05 px RMS. A window that fails is excluded from
+the statistics and listed. The residual at the simulator's stored state, before fitting, is
+reported as well.
 
 ## Reported
 
@@ -108,6 +111,26 @@ real window. Its outcome changed the plan:
   same draws, with position z-scores below 2.
 
 The decision rule above is unchanged.
+
+## Second amendment (3 December 2026, after the first 53 real windows)
+
+The first real run failed the model check on every window (median 0.8 px, up to 6 px), so none of
+its fits counted and it was stopped. Two causes, both measured on the collected windows:
+
+- The fits used the batch observer's gravity direction, which is 0.5–6° off on this data (about
+  3° typical). Over 0.19 s gravity moves the body 0.18 m, so 3° is about 1 px. The fits now use
+  the true direction, like the true camera; the observer's direction became the condition
+  *estimated gravity*.
+- With the true direction a residual of 0.02–0.08 px (training shapes) and 0.07–0.30 px (box)
+  remained at the stored state. The simulator's positions lie on an exact parabola (residual
+  below 0.1 µm), but its stored velocities differ from that parabola's by 0.981 mm/s = g h / 2
+  with its step h = 0.2 ms: the half-step offset of a fixed-step integrator, not an error of the
+  model. The check therefore fits the noise-free points from the truth: residual 0.000 px on the
+  sphere, cube and tetrahedron, 0.002 px on the pyramid, 0.003–0.03 px on the box (the
+  simulator's rotational integration of a precessing body). Velocity errors have a floor of
+  1 mm/s for the same reason, negligible against the errors measured.
+
+The first run's output is kept as `trajectory_fit_ceiling_first_attempt/`.
 
 ## Running
 
