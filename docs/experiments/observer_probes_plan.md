@@ -67,7 +67,7 @@ Snapshots not probed are deleted afterwards.
 
 ## Outcome (3 December 2026)
 
-20 epochs (about 64,000 steps, 1.5 times the 75-epoch free-flight observer's), best checkpoint
+20 epochs (about 61,000 steps, 3,050 per epoch), best checkpoint
 at epoch 19. Probes rerun after two fixes to the reliance test (first version kept in
 `probes_first_attempt/`): the donor background still contained its own object, and orientation
 changes were plain angles, which count jumps between indistinguishable poses. The first test
@@ -101,7 +101,7 @@ Spin depends on the object (removing it changes spin by 35 rad/s, swapping the b
 | tetrahedron | 33.2 mm | 24.5 deg (53.7) | 7.5 rad/s |
 | pyramid | 39.2 mm | 34.1 deg (93.1) | 10.3 rad/s |
 | sphere | 30.7 mm | 104.8 deg (132.5) | 12.0 rad/s |
-| box (held out) | 110.8 mm | 73.8 deg (about 93) | 14.6 rad/s |
+| box (held out) | 110.8 mm | 73.8 deg (78.6) | 14.6 rad/s |
 
 Position R^2 0.98, 0.98, 0.94 (depth follows the truth over 0.4-1.6 m; scatter grows with
 distance, error 25 mm below 1 m, 57 mm beyond 1.3 m); spin R^2 0.94, 0.88, 0.90 (earlier data:
@@ -110,3 +110,6 @@ about 0); angular acceleration R^2 0.45-0.53; gravity direction 2.5 deg; camera 
 acceleration equals gravity, as it should in free flight). The held-out box: depth biased by
 -73 mm along the viewing ray (an unseen size), spin R^2 0.76-0.84. The rollout orientation error
 in the plots is a plain angle and not meaningful for symmetric shapes.
+
+Per-shape analysis on all windows (box: 1,498), symmetric rollout orientation, overlays and
+the literature: `reports/261203_observer-probes/`.

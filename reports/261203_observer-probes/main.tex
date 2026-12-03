@@ -1,0 +1,1115 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,tabularx,array,longtable}
+\usepackage{graphicx}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\usepackage[numbers,sort&compress]{natbib}
+\definecolor{reportblue}{HTML}{174A7E}
+\definecolor{reportgreen}{HTML}{2E7D32}
+\definecolor{reportorange}{HTML}{C76B00}
+\definecolor{reportred}{HTML}{A52521}
+
+\hypersetup{colorlinks=true,linkcolor=reportblue,citecolor=reportblue,urlcolor=reportblue,
+  pdftitle={An SE(3) Observer for Several Shapes: Architecture, Symmetry, Probes and Position in the Literature},
+  pdfauthor={Jasper Juchem}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{.55em}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}\fancyhf{}\lhead{SE(3) observer for several shapes}\rhead{3 December 2026}\cfoot{\thepage}
+\newcommand{\R}{\mathbb R}\newcommand{\SO}{\mathrm{SO}}\newcommand{\SE}{\mathrm{SE}}
+\newcommand{\sg}{\operatorname{sg}}\newcommand{\Log}{\operatorname{Log}}\newcommand{\Exp}{\operatorname{Exp}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newenvironment{keyresult}{\begin{quote}\color{reportgreen}\textbf{Key result.} }{\end{quote}}
+\newenvironment{caution}{\begin{quote}\color{reportorange}\textbf{Qualification.} }{\end{quote}}
+\newenvironment{pending}{\begin{quote}\color{reportred}\textbf{Open.} }{\end{quote}}
+\makeatletter\newcommand{\rows}[1]{\@@input #1 }\makeatother
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+\begin{titlepage}\centering\vspace*{22mm}
+{\Huge\bfseries\color{reportblue} Ball World Model\par}\vspace{5mm}
+{\LARGE An SE(3) Observer for Several Shapes\par}\vspace{3mm}
+{\large Architecture and latent structure, symmetry-aware orientation, probes of what the network
+reads, per-shape results, and the position of this research in the literature\par}\vspace{15mm}
+\fbox{\parbox{.87\textwidth}{\centering\large One batch observer, trained on four shapes in
+randomised rooms with moving cameras and evaluated on a fifth: what it has learned, what it has
+not, and what follows for rollouts and learned contact dynamics}}
+\vfill{\Large Dr.\ Jasper Juchem\par}\vspace{5mm}
+{\large Stand-alone technical report\par}\vspace{12mm}
+{\large 3 December 2026\par}{\large Version 1.0 --- run \code{v2\_batch\_probed} complete\par}
+\end{titlepage}
+
+\begin{abstract}
+This report documents the current state of a visual observer that estimates the rigid-body state
+of a tumbling object in free flight from twenty RGB frames of a moving camera. For every frame it
+gives the object's pose relative to the camera and the camera's pose relative to an anchor frame;
+for every interval between frames, the mean twist and acceleration of both bodies; once per
+window, the gravity vector and a 16-dimensional shape latent that is decoded into the body's
+extent and inertia. The current state at the last frame is propagated with constant linear
+acceleration and torque-free Euler equations.
+
+The observer was trained once, for 20 epochs (about 61{,}000 steps), on 6{,}400 training
+trajectories of a sphere, a cube, a square pyramid and a regular tetrahedron in randomised textured
+rooms, with a loss that scores orientation only modulo each body's symmetry group. A cuboid
+(box) was held out. On the test split the median position error is 27--39\,mm (about a third of the
+object size) and the angular velocity is recovered with $R^2$ between 0.81 and 0.96 per axis,
+where earlier data gave $R^2\approx0$. Orientation modulo symmetry is learned for the polyhedra
+(cube $14.5^\circ$, tetrahedron $24.5^\circ$, pyramid $34.1^\circ$ against chance levels of
+$42^\circ$, $54^\circ$ and $93^\circ$) but not for the sphere ($105^\circ$ against $133^\circ$) and
+not for the held-out box ($74^\circ$ against $79^\circ$). The box is also placed 92\,mm too close
+along the viewing ray, as expected for an unseen size.
+
+Seven probes, with pass limits fixed before training, ask whether the network reads the object:
+six pass. The locator puts 80\,\% of its mass on the object, spin follows the time order of the
+frames (reversal cosine 0.98), features of a body-fixed face are stable over time, and removing
+the object changes the position output three times more than replacing the background. The
+orientation output fails the reliance limit (1.54 against 2): it was object-driven at epochs 1--3
+(ratio 2.5) and drew increasingly on the crop's background as training continued, while the
+train/validation gap grew.
+
+We discuss what symmetry-aware supervision buys (the physics of a rigid body depends on its
+orientation only modulo its symmetry group, and the spatial angular velocity is invariant to it)
+and what it lacks, and what these results imply for long rollouts and for learned contact
+dynamics. A literature chapter maps the communities working on latent world models, learned
+simulators, simulators learned from vision, object-centric SE(3) models, pose estimation,
+differentiable filtering and contact learning, and identifies where this work can contribute.
+\end{abstract}
+\tableofcontents\clearpage
+
+%==================================================================================================
+\section{Reading guide and summary}
+\label{sec:summary}
+
+The report has three parts. Sections~\ref{sec:problem}--\ref{sec:symmetry} describe the problem,
+the data, the architecture with its latent structure, and the symmetry-aware orientation loss.
+Sections~\ref{sec:training}--\ref{sec:canandcannot} report the measurements: training behaviour,
+per-shape metrics, rollouts with image overlays, and probes; Section~\ref{sec:canandcannot}
+separates what the observer can and cannot do. Section~\ref{sec:forward} draws the consequences for
+the next steps, and Section~\ref{sec:literature} places the work in the literature. Every number in
+this report comes from the scripts in the report folder (Section~\ref{sec:reproduction}).
+
+\paragraph{The run.} One observer (\code{runs/v2\_batch\_probed}), one seed, 20 epochs; the best
+validation checkpoint (epoch 19) is evaluated on all 1{,}518 test windows of the training shapes
+and on all 1{,}498 windows of the held-out box. One seed is a limitation: differences of a few
+millimetres or degrees between shapes are not established by this run alone.
+
+\paragraph{The short answer.}\mbox{}\par
+{\small\noindent\begin{tabularx}{\textwidth}{lYY}
+\toprule
+quantity & what the observer does & what it does not do \\
+\midrule
+object position & 27--39\,mm median on trained shapes, $R^2$ 0.98/0.98/0.94; depth tracks the truth over 0.4--1.6\,m & generalise depth to an unseen size (box: $-92$\,mm along the ray) \\
+orientation (mod symmetry) & cube $14.5^\circ$, tetrahedron $24.5^\circ$, pyramid $34.1^\circ$, all far below chance & sphere ($105^\circ$) and held-out box ($74^\circ$) are at or near chance \\
+angular velocity & $R^2$ 0.81--0.96 per axis; median error 7.5--12\,rad/s at 37--41\,rad/s; follows time order & errors grow with spin rate; box $R^2$ 0.74--0.83 \\
+angular acceleration & pyramid $R^2\approx0.5$ (precession of an axisymmetric body) & box $R^2\approx0.12$ \\
+linear velocity / gravity & velocity $R^2$ 0.94/0.93/0.68; gravity direction $2.5^\circ$ & velocity along the optical axis is the weak component \\
+camera & orientation $1.2^\circ$, angular velocity $R^2$ 0.91--0.98 & camera translation within a window ($R^2\approx0$, motion of only 13--14\,mm std) \\
+rollout (100\,ms) & cube 49\,mm, $31^\circ$; analytic torque-free propagation with a learned inertia & long horizons, contact; error is dominated by the initial state \\
+what it reads & locator, crop, face features, spin from motion: six of seven probes pass & orientation is not object-reliant enough (1.54 vs.\ 2) \\
+\bottomrule
+\end{tabularx}}
+
+\begin{keyresult}
+The architecture, unchanged except for the symmetry-aware orientation loss, learns the relevant
+object features on the new data: it finds the object, reads its body-fixed faces, recovers spin
+from the motion and orientation modulo symmetry for the three trained polyhedra. Earlier runs
+failed at chance level for orientation and spin without telling why; with the new data (visible
+objects in lit, textured rooms; geometric and textural cues instead of markers) and the
+symmetry-aware loss, the same wiring learns them. This run changed both at once, so it does not say
+which of the two mattered more.
+\end{keyresult}
+\begin{caution}
+Two failures limit what can be built on it now: no generalisation to an unseen shape (the box is at
+chance in orientation and biased in depth), and an orientation output that grows less reliant on
+the object late in training. Both point to too few distinct shapes and to overfitting, not to a
+missing architectural element. The sphere's orientation failure matters less for physics than it
+seems (Section~\ref{sec:symmetry-physics}).
+\end{caution}
+
+%==================================================================================================
+\section{Problem, research claim and data}
+\label{sec:problem}
+
+\subsection{Research claim}
+Latent world models learn a compact state from observations and predict its evolution
+\cite{ha2018world,hafner2019planet,hafner2025dreamerv3}. Their latent is a generic vector without
+a notion of rigid-body pose, spin or contact. The claim behind this project is that an
+\emph{explicit SE(3) state per rigid body, inferred from images}, gives better long-horizon
+rollouts of spinning and colliding objects and generalises across shapes, because universal laws
+(rigid-body kinematics, Newton--Euler equations, projection) can then be built in, while
+object-specific facts (shape, size, inertia, material) are inferred as latents. Before dynamics can
+be learned in such a state, an \emph{observer} must recover it from pixels; this report concerns
+that observer.
+
+\subsection{Physical system and frames}
+A rigid body flies freely under gravity $g^W=(0,0,-9.81)$\,m/s$^2$ (no drag, no Magnus force in
+this data). Its state is its pose $T=(R,p)\in\SE(3)$, twist $(v,\omega)$ and acceleration
+$(a,\alpha)$. $R$ maps body vectors into the frame the pose is expressed in, and $\omega$ is
+expressed in that same frame, so a constant twist propagates as
+$p_{k+1}=p_k+\Delta t\,v$, $R_{k+1}=\Exp(\Delta t\,\omega)\,R_k$ \cite{barfoot2017state,sola2018micro}.
+No absolute world coordinates are learned: all quantities of a window are expressed in the
+\emph{anchor frame}, the camera frame at the last context frame, and measured relative to the static
+scene. Camera axes follow OpenCV (x right, y down, z forward).
+
+\subsection{Data version 2}
+Data version 2 was designed after earlier renders failed: dark rooms, objects that blended into
+walls, and coloured markers that the project's principles exclude. Its rules are: geometry and
+texture must carry orientation, the object must stand out from the room, and the room must be
+textured because camera motion is inferred from the static background.
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{lY}
+\toprule
+item & setting \\
+\midrule
+shapes & sphere (radius 0.05\,m), cube (0.1\,m), square pyramid ($0.12\times0.12\times0.10$\,m), regular tetrahedron (0.1\,m), box ($0.14\times0.10\times0.06$\,m, held out); mass 0.2\,kg \\
+motion & Drake, free flight 0.5\,s, observed at 100\,fps; initial spin uniform in $\pm40$\,rad/s per axis (median magnitude 37--41\,rad/s), launch speed up to 3\,m/s \\
+trajectories & 2{,}000 per training shape (split 80/10/10 per trajectory), 800 for the box \\
+windows & 20 context frames + 10 future frames (0.2\,s + 0.1\,s), two random windows per trajectory \\
+rendering & Blender EEVEE, $384\times384$ px, focal length 341\,px; object about 20--100\,px wide \\
+camera & static 20\,\%, drift 40\,\%, tracking 40\,\%; distance 0.5--1.5\,m, elevation $0$--$40^\circ$, roll $\pm30^\circ$, speed $\le0.5$\,m/s \\
+room & closed room (walls 2.6\,m from the centre), per-trajectory textures (noise, grain, fibre, checker), wall value 0.3--0.55, floor colour at least 0.2 (RGB distance) from every wall \\
+lights & per trajectory: key light, camera-side fill, a soft room light under the ceiling (100--200\,W, 5--6\,m wide) \\
+object surface & polyhedra: per-trajectory colour (value 0.6--0.95) and a body-fixed noise pattern, plain with probability 0.2; sphere: one fixed high-contrast pattern, colour varies \\
+labels & per-pixel object and face labels from geometry (\code{labels.npz}); only for probes and evaluation, never a training input \\
+\bottomrule
+\end{tabularx}
+\caption{Data version 2 in workspace \code{rollout\_a}.}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figures/data_examples.pdf}
+\caption{Two test frames per shape (last context frame) with the object outline from the
+geometric labels (green). The rooms, textures, lights and object colours are drawn per trajectory.
+The polyhedra carry a random body-fixed pattern, so the pattern cannot serve as an absolute
+orientation reference across trajectories; corners, edges and shading must.}
+\label{fig:data}
+\end{figure}
+
+A pilot render was checked against acceptance limits before the large render. It met the limits on
+face contrast, corner response and room brightness, and narrowly missed three: near-black pixels on
+the object (2.4\,\% of frames against 2\,\%), object--surroundings luminance difference below 0.05
+(8.6\,\% against 5\,\%), and background texture energy (0.046 against 0.047). The render was
+accepted with these misses.
+
+%==================================================================================================
+\section{Architecture and latent structure}
+\label{sec:architecture}
+
+\subsection{Overview}
+The observer is the batch observer of the earlier free-flight work, with the object-centred
+read-out (glimpse), per-pixel channel normalisation and a shape latent. It processes all twenty
+frames at once; the recursive observer (Section~\ref{sec:forward-recursive}) is built but not
+evaluated on this data. Figure~\ref{fig:architecture} shows the wiring.
+
+\begin{figure}[h]\centering
+\resizebox{\textwidth}{!}{\input{architecture.tikz}}
+\caption{The batch observer. Green: explicit physical outputs, each with a unit and a frame and
+supervised by its own loss. Blue: learned feature context. Grey: derived without parameters.
+Red: the locator's teacher. Dashed: the located centre $c_k$ is detached ($\sg$) everywhere except
+in the locator loss.}
+\label{fig:architecture}
+\end{figure}
+
+\paragraph{Object pose.} A locator (a softmax over the stride-16 maps) finds the object; its centre
+$c_k$ is trained by a KL loss to a heatmap around the projected object origin and is otherwise
+detached. Around $\sg(c_k)$, $16\times16$ cells of the shared stride-8 maps (128\,px) are cropped,
+reduced to a few channels while keeping their layout, and turned into a descriptor $d_k$; the pose
+head maps $d_k$ and $c_k$ to the object pose in the camera frame (position standardised, rotation
+in the continuous 6D representation \cite{zhou2019rotation6d}). The crop is read from the shared
+encoder, not encoded separately: an earlier separate glimpse CNN never learned orientation.
+
+\paragraph{Motion.} The object and the camera have separate interval motion encoders that read two
+consecutive feature maps and their standardised difference; the object's is pooled in a window
+around the object. A 1-D convolutional mixer over the intervals feeds the twist and acceleration
+heads. Object heads also read the camera features, since object motion relative to the scene is
+its motion relative to the camera plus ego-motion.
+
+\paragraph{Camera, gravity.} The camera pose relative to the anchor comes from an encoder of the
+pair (frame $k$, last frame); at the last frame it is the identity by construction. Gravity comes
+from a layout-preserving descriptor of the last frame.
+
+\paragraph{Shape latent.} The descriptors of all frames are averaged and mapped to $z\in\R^{16}$.
+Two decoders read it: the support function $h(z,u)$, the body's extent along a body-frame direction
+$u$ (supervised along a fixed set of directions), and the inertia per unit mass $J(z)$ through a
+Cholesky factor, so it is symmetric positive definite. The true extent and inertia are scaffold
+labels used only in the loss, never as inputs.
+
+\paragraph{Derived quantities and rollout.} The object's anchor pose is derived as
+$T^A_O[k]=T^A_C[k]\circ T^C_O[k]$, so composition holds by construction. The current state at the
+last frame is the last interval mean plus half a step of acceleration. The rollout propagates it
+with constant linear acceleration and rotates it with the torque-free Euler equations using
+$J(z)$, so a body without isotropic inertia precesses. No force law is written into the network:
+acceleration is a free output, and in free flight it should equal gravity.
+
+\subsection{The latent state: what is explicit and what is not}
+\label{sec:latent}
+Table~\ref{tab:latent} lists every quantity the observer produces. The \emph{explicit state} is the
+SE(3) pose, twist and acceleration of two bodies plus gravity: each has a unit, a frame and a
+target. The \emph{body latent} is the shape code $z$, explicit only through its decoders. The rest
+--- feature maps, descriptors, motion features --- is learned context without a physical meaning
+of its own. Unlike a generic world-model latent, the state that a rollout starts from is entirely
+in the explicit part; unlike a classical estimator, the measurements that produce it are learned.
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{llllY}
+\toprule
+quantity & per & size & frame, unit & supervised by \\
+\midrule
+object pose $T^C_O[k]$ & frame & 3 + 6 & camera; m & position std; orientation modulo symmetry \\
+camera pose $T^A_C[k]$ & frame & 3 + 6 & anchor; m & position std; orientation \\
+object pose $T^A_O[k]$ & frame & --- & anchor; m & none: derived \\
+object twist $(\bar v,\bar\omega)$ & interval & 6 & anchor; m/s, rad/s & training std \\
+object acceleration $(\bar a,\bar\alpha)$ & interval & 6 & anchor; m/s$^2$, rad/s$^2$ & training std \\
+camera twist, acceleration & interval & 12 & anchor & training std \\
+gravity $g^A$ & window & 3 & anchor; m/s$^2$ & direction and magnitude \\
+shape latent $z$ & window & 16 & --- & through decoders only \\
+extent $h(z,u)$ & direction & 1 & body; m & training std (scaffold label) \\
+inertia $J(z)$ & window & $3\times3$ & body; m$^2$ & training std (scaffold label) \\
+locator softmax & frame & map & image & KL to projected origin \\
+\midrule
+feature maps, descriptors $d_k$, motion features & & 128--256 & --- & no target (learned context) \\
+\bottomrule
+\end{tabularx}
+\caption{The latent structure of the observer.}
+\label{tab:latent}
+\end{table}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lr@{\hspace{10mm}}lr}
+\toprule
+module & parameters & module & parameters \\
+\midrule
+frame encoder & 583{,}456 & anchor-pair encoder & 607{,}104 \\
+glimpse (locator, crop descriptor) & 1{,}118{,}865 & camera pose head & 17{,}673 \\
+object pose head & 68{,}105 & scene descriptor & 664{,}448 \\
+object motion encoder + mixer & 755{,}712 & gravity head & 771 \\
+camera motion encoder + mixer & 755{,}712 & shape encoder & 69{,}904 \\
+twist and acceleration heads & 4{,}632 & support and inertia decoders & 71{,}271 \\
+\midrule
+\multicolumn{3}{l}{total} & 4{,}717{,}653 \\
+\bottomrule
+\end{tabular}
+\caption{Parameters of the observer (from the checkpoint).}
+\end{table}
+
+\subsection{Losses}
+Every loss term is dimensionless: squared errors are divided by the training-set standard deviation
+of the quantity, orientation errors by $\theta_0=60^\circ$. Weights: pose, twist, acceleration,
+locator, shape and gravity 1; rollout 0.1 over 10 future frames; twist--acceleration consistency
+0.1; pose--twist consistency 0. Optimiser AdamW, learning rate $3\cdot10^{-4}$, weight decay 0.05,
+batch size 4, gradient clipping 1, full 32-bit precision.
+
+%==================================================================================================
+\section{Symmetry-aware orientation}
+\label{sec:symmetry}
+
+\subsection{Definition}
+A body with a finite proper symmetry group $\mathcal S\subset\SO(3)$ (rotations $S$ with
+$S(\text{body})=\text{body}$) looks the same in the poses $R$ and $RS$ for every $S\in\mathcal S$.
+Its orientation is observable only as the coset $R\mathcal S$. The loss scores the prediction
+$\hat R$ against the closest equivalent of the truth:
+\begin{equation}
+\mathcal L_{\text{ori}}=\min_{S\in\mathcal S}\;\frac{\tfrac12\lVert\hat R-R\,S\rVert_F^2}{\theta_0^2}
+ =\min_{S\in\mathcal S}\frac{4\sin^2(\theta_S/2)}{\theta_0^2}\approx\min_{S\in\mathcal S}\frac{\theta_S^2}{\theta_0^2},
+\label{eq:symloss}
+\end{equation}
+where $\theta_S$ is the angle between $\hat R$ and $RS$ and $\theta_0=60^\circ$: a smooth
+surrogate of the squared angle, as in shape-matching losses for symmetric objects
+\cite{xiang2018posecnn} and pose distances defined on equivalence classes \cite{bregier2018defining}.
+The groups come from the dataset's appearance file: cube 24 rotations (octahedral group),
+tetrahedron 12, square pyramid 4 (rotations about its axis), box 4 (rotations by $\pi$ about its
+three axes), sphere 1. The sphere is treated as asymmetric because its fixed surface pattern makes
+its orientation visible, as a seam does on a real ball. Groups are padded to 24 slots so a batch
+can mix shapes.
+
+Because the minimum over a larger group is smaller, raw angles cannot be compared across shapes.
+We report the \emph{chance level} of each shape: the median symmetry-aware angle between two
+independent uniformly random rotations (Table~\ref{tab:symmetry}). A median error at chance means
+the orientation output carries no information.
+
+\subsection{Why it is the right target for physics}
+\label{sec:symmetry-physics}
+The point of symmetry-aware supervision is not only to remove impossible targets. For a rigid body
+whose shape \emph{and mass distribution} are invariant under $\mathcal S$, every physical quantity
+depends on the orientation only through the coset $R\mathcal S$:
+\begin{itemize}\itemsep0pt
+\item \textbf{Inertia.} The world-frame inertia $R J R^\top$ is unchanged by $R\to RS$ because
+$SJS^\top=J$. The torque-free Euler equations, and hence the rotational rollout, give the same
+motion for every representative (the body-frame angular velocity is mapped by $S^\top$, which the
+equations respect).
+\item \textbf{Contact geometry.} The support function in a world direction $n$,
+$h(R^\top n)$, is unchanged, because $h(S^\top u)=h(u)$. Gaps to walls, contact points and normals
+are therefore functions of the coset. A contact model needs the orientation modulo the symmetry
+group, no more.
+\item \textbf{Spatial angular velocity.} $\Log(R_{k+1}S\,(R_kS)^\top)=\Log(R_{k+1}R_k^\top)$: the
+angular velocity expressed in the anchor frame is invariant to which representative is chosen at
+each frame. This is why spin can be learned with $R^2\approx0.9$ while the plain orientation error
+is above $100^\circ$ (Table~\ref{tab:symmetry}): the plain angle is the wrong metric, not the
+spin estimate a coincidence. A body-frame angular velocity would not have this invariance.
+\end{itemize}
+The orientation that matters for prediction is the coset. Supervising it, rather than one
+arbitrary representative, removes target noise of up to $180^\circ$ that no image can resolve.
+
+For a homogeneous sphere the physical symmetry group is all of $\SO(3)$: no physical quantity of
+free flight or contact depends on its orientation, only on its spin. Its visual pattern breaks
+the symmetry for the camera but not for the physics. The sphere's orientation failure
+(Section~\ref{sec:results}) therefore does not prevent rollouts or contact prediction for this
+sphere; its spin, which does matter, is recovered.
+
+\subsection{What it lacks}
+\begin{itemize}\itemsep0pt
+\item \textbf{The group is a label.} $\mathcal S$ is read from the dataset, not inferred. It is used
+only in the loss and in evaluation, so it is a scaffold label like the extent and inertia; but a
+claim about unseen shapes must either infer the group or not need it. The held-out box was scored
+with its true group.
+\item \textbf{Only exact, finite, shape-and-mass symmetries.} A body whose mass distribution breaks
+the shape symmetry (a weighted cube) would be scored as symmetric while its dynamics are not.
+Near-symmetries (a box close to a cube) and continuous symmetries (cylinders, cones) are not
+handled; continuous groups need a different loss, e.g.\ the axis angle only.
+\item \textbf{Appearance can break the symmetry.} The polyhedra carry a random body-fixed pattern
+that, within one trajectory, distinguishes equivalent poses. The loss ignores that information,
+which is right for physics but leaves visible structure unused.
+\item \textbf{Temporal consistency is not enforced.} The minimum in Eq.~\eqref{eq:symloss} is taken
+per frame, so consecutive predictions may jump between representatives. The spatial angular
+velocity is unaffected, but anything that differentiates poses over time (the pose--twist
+consistency loss, a filter, a body-frame quantity) must unwrap the representative first.
+\item \textbf{Unimodal outputs.} The network outputs one rotation, so it must pick one
+representative; for an ambiguous view (a face seen head-on) a distribution over rotations
+\cite{murphy2021implicit,manhardt2019explaining} would be the honest output.
+\item \textbf{Not available in the recursive observer.} Its Gaussian belief over $\SE(3)$ is
+unimodal and would average symmetric hypotheses; the current code refuses the combination.
+\item \textbf{Evaluator plots.} The evaluator's rollout orientation plots still use the plain angle;
+this report computes the symmetric version itself.
+\end{itemize}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+& & plain angle & \multicolumn{3}{c}{modulo symmetry (deg)} & chance \\
+\cmidrule(lr){4-6}
+shape & rotations & median (deg) & 25\,\% & median & 75\,\% & (deg) \\
+\midrule
+\rows{tables/symmetry.tex}
+\bottomrule
+\end{tabular}
+\caption{Orientation error of the object pose relative to the camera at the last context frame,
+plain and modulo symmetry, against the chance level. The plain angle is meaningless for symmetric
+shapes: a perfect estimate up to symmetry can be $120^\circ$ away from the arbitrary representative
+of the simulator.}
+\label{tab:symmetry}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figures/symmetry_histograms.pdf}
+\caption{Distribution of the orientation error per shape: plain angle (grey) and modulo symmetry
+(colour), with the chance level (dashed). For the sphere both coincide (group of one element).}
+\label{fig:symmetry}
+\end{figure}
+
+%==================================================================================================
+\section{Training behaviour}
+\label{sec:training}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figures/training_curves.pdf}
+\caption{Validation loss (with the training loss per epoch), position RMSE, spin RMSE and the
+plain-angle orientation error per epoch. The plain angle is the logged metric; it is not
+meaningful for symmetric shapes (Table~\ref{tab:symmetry}) and is shown only for completeness.}
+\label{fig:curves}
+\end{figure}
+
+Twenty epochs are about 61{,}000 optimiser steps (3{,}050 per epoch). The validation loss falls
+from 12.6 to 5.6 and flattens after epoch 14; the best checkpoint is epoch 19. The training loss
+keeps falling (3.4 at the end): the gap between training and validation loss widens from epoch 5
+on, a sign of memorisation of per-trajectory properties (6{,}400 training trajectories, two windows
+each).
+
+\begin{figure}[h]\centering
+\includegraphics[width=.9\textwidth]{figures/gradient_shares.pdf}
+\caption{Share of each loss group in the gradient norm on the frame encoder, logged every 200 steps and smoothed over 15 points (groups that never exceed 0.02, i.e.\ the twist--acceleration consistency, are omitted).}
+\label{fig:gradients}
+\end{figure}
+
+The gradient shares (Figure~\ref{fig:gradients}) show which targets shape the shared encoder. In
+the first 1{,}000 steps gravity dominates (0.67) and the locator follows (0.11). By the end
+(steps after 55{,}000) gravity has fallen to 0.17, while object orientation (0.28) and the camera
+(0.28) take over; twist (0.08), acceleration (0.06) and rollout (0.08) contribute less, shape and
+position about 0.01--0.02 each. The twist--acceleration consistency term contributes nothing
+measurable. The shape loss is small because, with four shapes, its targets vary and are easily
+fitted; the earlier one-shape smoke test showed the opposite.
+
+%==================================================================================================
+\section{Results per shape}
+\label{sec:results}
+
+\subsection{Pose, spin and their errors}
+\begin{table}[h]\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrrrrrrr}
+\toprule
+& & \multicolumn{4}{c}{position (mm)} & \multicolumn{3}{c}{orientation mod sym.} & \multicolumn{2}{c}{spin} & ang.\,acc. \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-9}\cmidrule(lr){10-11}
+shape & windows & median & 95\,\% & along ray & across & median & chance & $<15^\circ$ & rad/s & $R^2$ & $R^2$ \\
+\midrule
+\rows{tables/per_shape.tex}
+\bottomrule
+\end{tabular}
+\caption{Per-shape errors at the last context frame (object pose relative to the camera) and for
+the interval twist. ``Along ray'' and ``across'': median absolute error along and across the
+viewing ray. $<15^\circ$: share of windows (\%) with an orientation error below $15^\circ$ modulo
+symmetry. $R^2$: mean over the three axes; angular acceleration is n/a where it is identically zero
+(isotropic inertia: no precession), see Table~\ref{tab:motion}.}
+\label{tab:pershape}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figures/per_shape_bars.pdf}
+\caption{Median position error, orientation error modulo symmetry against chance, and spin error
+per shape.}
+\label{fig:bars}
+\end{figure}
+
+\paragraph{Position.} The trained shapes reach 27--39\,mm median error, about a third of the object
+size. Most of the error lies along the viewing ray (23--35\,mm), with 9--12\,mm across it: the
+image position is well localised, depth less so, as expected from a monocular estimate. The depth
+estimate follows the truth with a slope of 0.92--0.96 and no bias for the trained shapes (along-ray
+median $-2$ to $+7$\,mm). Error grows with distance (Figure~\ref{fig:distance}): about 25\,mm below
+1\,m, 53\,mm beyond 1.3\,m, where the object is small and the predictions are pulled towards the mean
+distance (negative along-ray error). The held-out box is placed 92\,mm too close (slope 0.87) and
+the bias grows with distance: an object larger than every training shape looks closer, the
+size--depth ambiguity.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figures/position_vs_distance.pdf}
+\caption{Median position error (left) and median signed error along the viewing ray (right) as a
+function of the true distance. Negative: the object is placed too close.}
+\label{fig:distance}
+\end{figure}
+
+\paragraph{Orientation.} For the three trained polyhedra the error modulo symmetry is far below
+chance: cube $14.5^\circ$ (chance $42.4^\circ$; 52\,\% of windows below $15^\circ$), tetrahedron
+$24.5^\circ$ ($53.7^\circ$), pyramid $34.1^\circ$ ($93.1^\circ$). The pyramid has the smallest group
+and the hardest task (it must distinguish its apex from its base and the rotation about its axis
+only modulo $90^\circ$). The sphere stays near chance ($104.8^\circ$ against $132.5^\circ$, no
+window below $15^\circ$): its fixed pattern is visible but not used. The box is at chance
+($74.1^\circ$ against $78.6^\circ$).
+
+\paragraph{Spin.} The angular velocity is recovered for every shape (Table~\ref{tab:motion}),
+with median errors of 7.5--12\,rad/s at median spin rates of 37--41\,rad/s. The error grows with
+the spin rate (Figure~\ref{fig:spin}): at 60\,rad/s an object turns $34^\circ$ between frames, which
+for a cube approaches its $90^\circ$ symmetry and makes the motion ambiguous between frames. The
+sphere is the least accurate of the trained shapes (12\,rad/s) and the only one whose $z$-axis
+(along the optical axis, i.e.\ rotation in the image plane) is weaker ($R^2$ 0.81).
+
+\begin{figure}[h]\centering
+\includegraphics[width=.6\textwidth]{figures/spin_vs_magnitude.pdf}
+\caption{Median spin error as a function of the true spin rate.}
+\label{fig:spin}
+\end{figure}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lcccccccccr}
+\toprule
+& \multicolumn{3}{c}{linear velocity $R^2$} & \multicolumn{3}{c}{angular velocity $R^2$} & \multicolumn{3}{c}{angular acceleration $R^2$} & median $\lVert\alpha\rVert$ \\
+shape & x & y & z & x & y & z & x & y & z & (rad/s$^2$) \\
+\midrule
+\rows{tables/motion_r2.tex}
+\bottomrule
+\end{tabular}
+\caption{$R^2$ per axis of the anchor frame (z: optical axis at the last frame). Angular
+acceleration is identically zero for bodies with isotropic inertia (sphere, cube, regular
+tetrahedron: no torque, no precession); $R^2$ is undefined there. The pyramid (axisymmetric) and
+the box (three distinct moments) precess.}
+\label{tab:motion}
+\end{table}
+
+\paragraph{Angular acceleration.} In torque-free flight a body precesses only if its inertia is not
+isotropic. The pyramid's angular acceleration (median 150\,rad/s$^2$) is partly recovered
+($R^2\approx0.5$); the box's (304\,rad/s$^2$) is not ($R^2\approx0.12$). This is the quantity that
+tests whether the network has inferred the inertia behind the motion, and it is the weakest output.
+
+\paragraph{Linear motion, gravity and camera.} The object's linear velocity has $R^2$ 0.94, 0.93 and
+0.68 (x, y, z); the velocity along the optical axis is the weak component, as depth is for
+position. The linear acceleration ($R^2$ 0.92--0.97) is gravity in the anchor frame; in free flight
+it carries no other force. The gravity direction is within $2.5^\circ$ (median; 95th percentile
+$6.2^\circ$). The camera's orientation relative to the anchor is within $1.2^\circ$ and its angular
+velocity has $R^2$ 0.98/0.98/0.91, but its translation within the window is not resolved: position
+$R^2\approx0$ (median error 17\,mm against a target standard deviation of 13--14\,mm), linear
+velocity $R^2$ 0.23/0.15/$-0.01$. Camera translation in these windows is small (speed up to
+0.5\,m/s, 20 frames) and the walls are 2--3\,m away, so its parallax is a few pixels; we have not
+tested this explanation. An earlier dataset with a different camera reached 2.5\,mm, so this is a
+regression to examine before contact data with moving cameras are trusted. The object's errors do
+not differ between camera modes (static, drift, tracking: 31--37\,mm, 8.7--9.7\,rad/s).
+
+%==================================================================================================
+\section{Rollouts and overlays}
+\label{sec:rollouts}
+
+\subsection{Overlays}
+Figures~\ref{fig:overlays-test} and~\ref{fig:overlays-box} show the estimates in the images. Each
+row is one test window. Four context frames (1, 8, 14, 20) show the true silhouette (white) and the
+observer's estimate in that frame (orange); four future frames (+10, +30, +60, +100\,ms) show the
+truth and the rollout from the current state (red, dashed). Silhouettes are projections of the
+true mesh placed at the estimated pose, so an error in size appears as an error in depth.
+
+\begin{figure}[p]\centering
+\includegraphics[width=\textwidth]{figures/overlays_test.pdf}
+\caption{Test windows of the four training shapes (labels: shape and the window's orientation error
+modulo symmetry). White: truth. Orange: estimate in the context frame. Red dashed: rollout from the
+current state at the last context frame.}
+\label{fig:overlays-test}
+\end{figure}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{figures/overlays_box.pdf}
+\caption{Windows of the held-out box. The estimates are often too large (placed too close) and
+rotated, and the rollout inherits the initial error.}
+\label{fig:overlays-box}
+\end{figure}
+
+For the cube, tetrahedron and pyramid the estimated silhouettes overlap the truth in most frames,
+and the rollouts stay on the object over 100\,ms, with growing offsets. For the sphere the outline
+is easy to match (orientation does not change it) but the estimates in the context frames are
+visibly offset in several frames, matching its larger error far from the camera. For the box, the
+estimates are too large and often rotated; the rollouts drift further.
+
+\subsection{Rollout error over the horizon}
+\begin{table}[h]\centering\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+& \multicolumn{3}{c}{position (mm)} & no acceleration & \multicolumn{3}{c}{orientation mod sym. (deg)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){6-8}
+shape & 10\,ms & 50\,ms & 100\,ms & 100\,ms (mm) & 10\,ms & 50\,ms & 100\,ms \\
+\midrule
+\rows{tables/rollout.tex}
+\bottomrule
+\end{tabular}
+\caption{Median rollout error from the current state at the last context frame. ``No
+acceleration'': the same state propagated without the learned acceleration.}
+\label{tab:rollout}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figures/rollout_vs_horizon.pdf}
+\caption{Median rollout error over the horizon: position (left) and orientation modulo symmetry
+(right; dotted: chance level of each shape).}
+\label{fig:rollout}
+\end{figure}
+
+The rollout error at 10\,ms equals the pose error at the last frame: the initial state dominates.
+Over 100\,ms the position error grows by about 20\,mm for every trained shape, consistent with the
+velocity error (median 0.39\,m/s, of which part averages out). Without the learned acceleration the
+error at 100\,ms is 76--84\,mm instead of 49--60\,mm: the learned acceleration is gravity in the
+anchor frame, and it is right. Orientation modulo symmetry grows by $13$--$15^\circ$ over 100\,ms for
+the polyhedra. For the sphere and the box it stays near chance, and the growth there is not
+informative.
+
+\begin{caution}
+These rollouts are 100\,ms of analytic free flight from an estimated state; they test the state,
+not a learned dynamics model. Long-horizon claims need longer windows, contact, and a dynamics model
+that is itself evaluated (Section~\ref{sec:forward}).
+\end{caution}
+
+%==================================================================================================
+\section{Probes: does the observer read the object?}
+\label{sec:probes}
+
+\subsection{Questions and limits}
+Metrics say how good the outputs are, not why. Seven probes ask what the network reads, using the
+geometric object labels; their pass limits were fixed before training (plan in
+\code{docs/experiments/}\linebreak\code{observer\_probes\_plan.md}). They were run on 200 test windows at the
+untrained network and after epochs 1, 3, 10 and 20.
+
+\begin{enumerate}\itemsep0pt
+\item \textbf{Locator.} Share of the locator softmax on cells the object covers (last frame). Limit
+$\ge0.70$.
+\item \textbf{Crop.} Share of the object's pixels outside the 128\,px crop. Limit $<0.02$ (median).
+\item \textbf{Reliance.} Change of position and orientation (modulo symmetry) when the object is
+removed (filled from its surroundings), divided by the change when only the background is replaced
+by another window's room (whose own object is removed first). Limit $\ge2$.
+\item \textbf{Saliency.} Input-gradient saliency \cite{simonyan2014saliency} of the orientation output
+inside the object, divided by the object's share of the image (1: no preference). Limit $\ge3$ and
+above the untrained network.
+\item \textbf{Face identity.} Cosine similarity of encoder features of the same body-fixed face in
+consecutive frames, minus that between different faces. Limit: untrained $+\,0.05$.
+\item \textbf{Layout.} Energy of the crop's layout channels on object cells divided by the object's
+share of the crop. Limit $\ge2$.
+\item \textbf{Spin reversal.} With static cameras, the clip played backwards: cosine between the
+predicted angular velocity and the negated forward prediction. $+1$: spin follows the motion;
+$-1$: the output ignores the time order. Limit $\ge0.5$.
+\end{enumerate}
+
+\subsection{Results}
+\begin{table}[h]\centering\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+probe & untrained & epoch 1 & epoch 3 & epoch 10 & epoch 20 & limit \\
+\midrule
+\rows{tables/probes.tex}
+\bottomrule
+\end{tabular}
+\caption{Probe medians over training. The crop probe (not shown) is 0.001 untrained and 0.000 at
+epoch 20 (pass). The face-identity limit is the untrained value plus 0.05.}
+\label{tab:probes}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figures/probes_course.pdf}
+\caption{Probe values over training; dashed red: pass limit.}
+\label{fig:probes}
+\end{figure}
+
+Six probes pass at epoch 20; the orientation reliance fails (1.54 against 2). The locator, crop and
+position reliance are in place by epoch 1, the spin reversal by epoch 3 (0.96). Removing the object
+changes the position by 154\,mm against 50\,mm for a new background, the orientation by
+$55.8^\circ$ against $36.3^\circ$, and the spin by 35\,rad/s against 8\,rad/s. The face identity
+margin rises steadily (0.17 to 0.44): the encoder separates body-fixed faces, the precondition for
+orientation from geometry.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figures/saliency_per_shape.pdf}
+\caption{Input-gradient saliency of the orientation output for one test window per shape, for the
+untrained network, after epoch 3 and after epoch 20 (crop around the object; object outline from
+the labels).}
+\label{fig:saliency}
+\end{figure}
+
+\paragraph{The orientation output drifts away from the object.} Saliency on the object peaks at
+epoch 3 (40.6) and falls to 14.0 by epoch 20, and the orientation reliance ratio falls from 2.5 to
+1.5 over the same epochs. The saliency maps (Figure~\ref{fig:saliency}) show the change: at epoch 3
+the gradient is concentrated on the object; at epoch 20 it is spread over the crop, most for the
+sphere and the pyramid. In the same period the orientation error kept improving and the
+train/validation gap widened. The most plausible reading is that, once the object cues are used,
+the network adds background features of the crop that correlate with orientation in the training
+set (shortcut learning \cite{geirhos2020shortcut}), which the validation set partly shares. Saliency
+maps have known weaknesses \cite{adebayo2018sanity}; here they agree with the intervention-based
+reliance probe, which is the stronger evidence.
+
+\begin{caution}
+The probes ran on one seed and 200 windows; the untrained network is a fresh initialisation with
+the trained normalisation buffers. The reliance probe's background swap was corrected once (the
+first version kept the donor's object and used plain angles); the first results are kept in
+\code{probes\_first\_attempt/} and are not used here.
+\end{caution}
+
+%==================================================================================================
+\section{What the observer can and cannot do}
+\label{sec:canandcannot}
+
+\subsection{Can (measured on this data)}
+\begin{itemize}\itemsep0pt
+\item Find a single object of a trained shape in a randomised textured room under moving cameras,
+and keep it inside the glimpse (locator mass 0.80; no object pixels outside the crop).
+\item Estimate its position relative to the camera to about a third of its size (27--39\,mm),
+without depth bias for trained shapes, over 0.4--1.6\,m.
+\item Estimate the orientation modulo symmetry of a cube, a regular tetrahedron and a square pyramid
+well below chance, using geometric and shading cues (no markers).
+\item Recover the spin of every shape from the motion in the frames ($R^2$ 0.81--0.96; reversal
+cosine 0.98), including the sphere's, and partly the precession of an axisymmetric body.
+\item Recover gravity in the anchor frame ($2.5^\circ$) and the camera's rotation ($1.2^\circ$).
+\item Start a 100\,ms analytic free-flight rollout from its current state with an error dominated by
+the initial pose.
+\end{itemize}
+
+\subsection{Cannot (measured on this data)}
+\begin{itemize}\itemsep0pt
+\item Generalise to an unseen shape: the box is at chance in orientation, 92\,mm too close, with
+weaker spin ($R^2$ 0.74--0.83) and no precession.
+\item Estimate the sphere's orientation from its pattern (near chance). Spin is recovered; for
+physics this matters little (Section~\ref{sec:symmetry-physics}).
+\item Resolve the camera's translation within a window.
+\item Keep the orientation output tied to the object late in training (reliance 1.5).
+\item Recover angular acceleration from precession reliably (pyramid $R^2\approx0.5$, box 0.1).
+\item Resolve depth for small, distant objects (beyond 1.3\,m: 53\,mm, biased towards the mean).
+\end{itemize}
+
+\subsection{Not tested yet}
+\begin{itemize}\itemsep0pt
+\item The shape latent's decoded extent and inertia on the held-out box (are they a box, or the
+nearest training shape?).
+\item Contact: none of the windows contains contact (the contact datasets exist but are not
+rendered in version 2).
+\item Real images, several objects, occlusion, motion blur.
+\item The recursive observer on this data.
+\item Seed variance.
+\end{itemize}
+
+%==================================================================================================
+\section{Consequences for the next steps}
+\label{sec:forward}
+
+\subsection{Long rollouts}
+The rollout error is dominated by the initial state: at 100\,ms, 49--60\,mm of position error of
+which 28--40\,mm is present at the first step. Over long horizons, the velocity error (median
+0.39\,m/s, mostly along the optical axis) dominates instead: at 0.5\,s it alone would add about
+0.2\,m. Two levers follow. First, the state must be smoothed over the context: a filter or smoother
+(the recursive observer) can average twenty noisy pose measurements into a velocity far better than
+a single interval estimate. Second, the depth component must improve, which a monocular observer
+can only do with more cues (size known through the shape latent, camera parallax, floor contact and
+shadows) or a second view. The analytic free-flight rollout is not the research claim; the
+research claim needs a \emph{learned} dynamics model in the SE(3) state, evaluated against the same
+model given true states, so that observer error and dynamics error can be separated.
+
+\subsection{Learned contact dynamics with graph networks}
+\label{sec:forward-gnn}
+A contact model (a graph network in the style of FIGNet \cite{allen2023fignet} or a transformer such
+as RigidFormer \cite{dou2026rigidformer}) needs, per body, its pose, twist, geometry in its own frame
+and, for the walls, planes. The observer provides the first two at the accuracy above; the shape
+latent provides a support function. What do the errors mean for contact?
+\begin{itemize}\itemsep0pt
+\item \textbf{Timing.} The gap to a wall is the centre distance minus the extent along the normal.
+A gap error of 30\,mm at an approach speed of 2\,m/s shifts the predicted impact by 15\,ms, one and
+a half frames. Bounce direction errors of this order grow quickly after the impact.
+\item \textbf{Which corner hits.} For the cube, an orientation error of $14.5^\circ$ moves a corner
+(0.087\,m from the centre) by about 22\,mm; for the pyramid at $34^\circ$, a base corner moves by
+about 50\,mm. This decides whether a corner, an edge or a face hits, and hence the post-impact spin.
+\item \textbf{Symmetry helps.} Contact geometry depends on the orientation only modulo the symmetry
+group (Section~\ref{sec:symmetry-physics}), so the observer's representation is the right input for
+a contact model, and a graph network that consumes the body's geometry at the predicted pose is
+automatically consistent with it.
+\item \textbf{Sphere.} Its contact needs only position, radius and spin, all recovered.
+\item \textbf{Unseen shapes.} The box result says that a contact model fed by this observer would
+not generalise to new shapes yet; the bottleneck is the observer's shape coverage, not the contact
+model.
+\end{itemize}
+A clean experiment separates the two: train the contact model on simulator states, then evaluate it
+(a) on true states, (b) on true states plus noise drawn from this report's per-shape error
+distributions, and (c) on the observer's estimates. If (b) and (c) agree, the observer can be
+improved and the contact model developed independently. The same protocol allows a fair comparison
+with FIGNet- and RigidFormer-style models, which are evaluated on privileged states in their own
+papers.
+
+\subsection{The recursive observer}
+\label{sec:forward-recursive}
+The recursive observer (error-state Kalman filter on $\SE(3)\times\R^{12}$ with learned
+measurements and a learned recurrent latent) addresses the velocity error directly. Two things
+must be added before it can run on this data: (1) symmetry handling, by unwrapping each frame's
+measurement to the representative closest to the predicted belief (a deterministic choice that
+makes the filter track one branch; the spatial angular velocity is unaffected); (2) a measurement
+of the orientation that is reliable enough to update on, which for the sphere and unseen shapes it
+is not, so their orientation measurement variance must be learned to be large. The batch observer's
+spin result (reversal cosine 0.98) indicates that interval twists are good measurements.
+
+\subsection{Body latent and body-frame points}
+The shape latent reaches the trained shapes but not the box, and the inertia-driven precession is
+weak. Body-frame points with appearance descriptors (the next body-latent step) would give the
+contact model explicit geometry and the observer a correspondence-based orientation measurement. A
+point set is invariant under the symmetry group as a set, so matching predicted to true points by
+assignment generalises Eq.~\eqref{eq:symloss} without a group label --- a way to remove the group
+from the scaffold labels.
+
+\subsection{Data and training}
+\begin{itemize}\itemsep0pt
+\item \textbf{More distinct shapes.} Four shapes do not span a shape space; the held-out box is
+outside it. Parametric families (boxes with random aspect ratios, pyramids with random heights,
+random convex polyhedra) would make the shape latent a regression rather than a classification
+and are the condition for a held-out claim.
+\item \textbf{Size variation.} Each training shape has one size, so size can be memorised and depth
+read from apparent size; random scales force the network to use other cues and expose the
+size--depth ambiguity in training rather than at test time.
+\item \textbf{More trajectories, not more windows.} The train/validation gap and the falling
+orientation reliance point to memorisation; per the project's rules, more distinct trajectories
+help, overlapping windows do not.
+\item \textbf{Early stopping on reliance.} The orientation reliance was best at epochs 1--3; the
+reliance probe is cheap enough to monitor during training.
+\item \textbf{Background in the crop.} Masking or randomising the crop's background during
+training (from the geometric labels, which are available in simulation) would remove the shortcut
+directly; it would need an ablation.
+\item \textbf{Camera translation.} Examine before rendering contact data with moving cameras.
+\end{itemize}
+
+\subsection{Evaluation tooling}
+The evaluator's rollout overlays assume a ball and run only when given the rendering config; this
+report draws polyhedral silhouettes itself. Integrating the polyhedral overlays and the symmetric
+rollout orientation into the evaluator would make every future run produce Figures
+\ref{fig:overlays-test}--\ref{fig:rollout} and Table~\ref{tab:rollout} directly.
+
+%==================================================================================================
+\section{Literature: what exists, how this work differs, and where it can contribute}
+\label{sec:literature}
+
+This chapter maps seven research lines that overlap with this project, describes each by what it
+assumes as input, what state it represents, and what it predicts, and then positions the project.
+Recent preprints (2026) are included because the field is moving fast; several appeared in the
+three months before this report.
+
+\subsection{Latent world models}
+World models learn a latent state from pixels and a transition model in it, and use it for
+prediction and planning. Ha and Schmidhuber's world model \cite{ha2018world} and PlaNet
+\cite{hafner2019planet} established the recipe; DreamerV3 \cite{hafner2025dreamerv3} trains an
+actor-critic in imagination with a recurrent state-space model and one fixed configuration across
+more than 150 tasks. The joint-embedding predictive line \cite{lecun2022path} predicts in
+representation space rather than pixels: V-JEPA \cite{bardes2024vjepa} and V-JEPA 2
+\cite{assran2025vjepa2} pretrain on video at scale, the latter post-trained on under 62 hours of
+robot video for zero-shot planning; DINO-WM \cite{zhou2024dinowm} plans on frozen pretrained
+features; LeWorldModel \cite{maes2026lewm} trains a JEPA end-to-end from pixels with about 15\,M
+parameters and reports that probes find physical quantities in its latent. Generative
+interactive environments (Genie \cite{bruce2024genie}) and world foundation models (Cosmos
+\cite{agarwal2025cosmos}) predict pixels.
+
+\emph{Relation.} These models are the baseline the research claim is made against. Their latent
+has no pose, spin or contact; physical quantities can at best be decoded by probes. They are
+strong at scale and in control; whether they extrapolate rigid-body physics is the question the
+next line raises.
+
+\subsection{Do video and latent models learn physics?}
+Kang et al.\ \cite{kang2025far} trained video diffusion models on simple 2D physics up to 310\,M
+parameters and 3\,M examples: in-distribution generalisation is near perfect, out-of-distribution
+error does not improve with scale, and the models retrieve similar training cases with a priority
+of colour over size over velocity over shape. Physics-IQ \cite{motamed2026physicsiq} finds that
+the best generative video model scores 29.5\,\% and that visual realism and physical understanding
+are unrelated. In contrast, V-JEPA trained on natural video reaches 98\,\% zero-shot on IntPhys
+violation-of-expectation tests \cite{garrido2025intuitive,riochet2018intphys}, while IntPhys 2, with
+moving cameras and harder scenes, finds most models near chance \cite{bordes2025intphys2}. Physion
+\cite{bear2021physion} concludes that extracting physical representations from vision is the main
+bottleneck: graph networks given the true physical state came closest to humans, vision-only models
+fell far short. CLEVRER \cite{yi2020clevrer} and Kubric's MOVi \cite{greff2022kubric} are the
+standard synthetic collision datasets.
+
+\emph{Relation.} This literature supports the project's premise: generic models interpolate but
+do not extrapolate physics, and the gap between ``state given'' and ``pixels given'' is the
+bottleneck. Physion's finding is close to this project's thesis stated as a benchmark result.
+
+\subsection{Learned simulators on privileged state}
+Interaction networks \cite{battaglia2016interaction} and graph network simulators
+\cite{sanchezgonzalez2020learning,pfaff2021meshgraphnets} learn dynamics from simulator states of
+particles or meshes. For rigid bodies, FIGNet \cite{allen2023fignet} computes interactions between
+mesh faces of different objects; it is about four times more accurate and eight times more
+efficient than node-based methods on Kubric MOVi scenes and learns frictional dynamics from real
+planar pushing. Allen et al.\ \cite{allen2022gns} showed that general graph network simulators learn
+discontinuous rigid contact from the ContactNets cube toss data. SDF-Sim \cite{rubanova2024sdfsim}
+replaces meshes by learned signed distance functions and scales to hundreds of objects. RigidFormer
+\cite{dou2026rigidformer} is a mesh-free, object-centric transformer on point clouds: each object
+moves through anchor points integrated with Verlet steps and made rigid by differentiable Kabsch
+alignment; it improves on FIGNet in a matched setting and scales to more than 200 objects. Particle
+methods \cite{li2019dpi,mrowca2018flexible} cover rigid and deformable bodies together.
+
+\emph{Relation.} These are the strongest contact models and the intended comparison for the
+contact stage. All assume the state (meshes or points, poses, velocities) is given. None infers it
+from a monocular moving camera, and none represents a body's inertia as an inferred latent. Their
+evaluations use rollout position error on privileged states, which this project can adopt.
+
+\subsection{Simulators learned from vision}
+Several works close the gap from pixels. Visual interaction networks \cite{watters2017visual}
+learned 2D dynamics from frames. Galileo \cite{wu2015galileo} and visual de-animation
+\cite{wu2017deanimation} inferred physical properties by fitting a physics engine to video;
+physics-as-inverse-graphics \cite{jaques2020physics} and differentiable-physics identification
+\cite{kandukuri2020identify,belbuteperes2018,lelidec2021diff} recover parameters through
+differentiable simulation. Visual Particle Dynamics \cite{whitney2024vpd} learns a particle
+representation, a simulator and a renderer end-to-end from posed multi-view RGB-D video;
+3DGSim \cite{zhobro2026gaussian} does the same with 3D Gaussians from multi-view RGB alone.
+FIGNet* \cite{lopezguevara2024fignetstar} couples FIGNet with NeRF reconstructions of real scenes, as
+a qualitative proof of concept; SDF-Sim extracts SDFs from multi-view images. Compositional NeRF
+dynamics \cite{driess2022compositional} and PhysTwin \cite{jiang2025phystwin} build simulatable
+scene models from images for manipulation. MotionCore \cite{wang2026motioncore} separates a latent
+simulator of object-level rigid-body states from a frozen video diffusion renderer and reports better
+physical consistency than larger video generators.
+
+\emph{Relation.} This is the closest line in ambition: dynamics in a 3D state inferred from images.
+The differences are in the state and the sensing. VPD and 3DGSim use particles, not SE(3) bodies, so
+rotation and spin are implicit in particle motion; they need several posed cameras (and depth for
+VPD). Engine-fitting methods know the shape. MotionCore targets video generation. None reports spin
+or angular acceleration from a monocular moving camera, or tests on held-out shapes with
+symmetry-aware metrics.
+
+\subsection{Object-centric and SE(3) world models}
+Unsupervised object-centric models discover objects as slots \cite{locatello2020slot,kipf2022savi}
+or keypoints \cite{jakab2018unsupervised,kulkarni2019unsupervised,minderer2019unsupervised} and
+learn dynamics on them \cite{kipf2020cswm,wu2023slotformer}; Latent Particle World Models
+\cite{daniel2026lpwm} scale self-supervised keypoint, box and mask particles with stochastic latent
+actions to real multi-object video. SE3-Nets \cite{byravan2017se3nets} predicted rigid SE(3) motions
+of segmented point clouds. Several 2026 works make the SE(3) state explicit. ORD-WM
+\cite{weng2026ordwm} encodes each object's point cloud with an SDF-supervised vector-neuron VAE and
+applies predicted rigid transformations to the latent, separating geometry from pose; it targets
+low-dynamic, position-controlled manipulation. Physics-aware SE(3) forecasting for dynamic grasping
+\cite{zhou2026paf} predicts rigid-body trajectories from short pose histories, trained on randomised
+simulations of primitive shapes and transferred to real objects once their geometry and SE(3) state
+are recovered. ObjectForesight \cite{soraki2026objectforesight} forecasts 6-DoF object trajectories
+from egocentric video with pseudo-labels from 2 million clips. World Motion Models \cite{wmm2026}
+model dynamic scenes as sets of rigid SE(3) trajectories with flow matching.
+
+\emph{Relation.} The SE(3) state is becoming a common choice, which strengthens the premise and
+increases competition. The differences: these works obtain the state from point clouds, pose
+estimators with known geometry, or pseudo-labels, and target slow or quasi-static motion; the
+forecaster of \cite{zhou2026paf} is the closest in spirit (physics-aware forecasting of primitive
+shapes) but consumes estimated states. This project infers the state, including spin and an
+inertia-bearing shape latent, from RGB of a moving camera, for fast tumbling motion where the
+rotational dynamics matter.
+
+\subsection{Structured and physics-informed dynamics}
+Hamiltonian and Lagrangian networks \cite{greydanus2019hamiltonian,cranmer2020lagrangian,lutter2019deep}
+build conservation laws into learned dynamics; Finzi et al.\ \cite{finzi2020simplifying} work in
+Cartesian coordinates with explicit constraints; Duong and Atanasov
+\cite{duong2021hamiltonian,duong2024porthamiltonian} learn Hamiltonian and port-Hamiltonian dynamics
+directly on SE(3) and matrix Lie groups. Equivariant networks
+\cite{satorras2021egnn,fuchs2020se3,huang2022gmn} build in Euclidean symmetry. Residual physics
+\cite{zeng2020tossingbot,ajay2018augmenting} learns corrections to an analytic model.
+
+\emph{Relation.} The project's principle --- universal laws built in, object-specific facts
+inferred --- is in this tradition. Its contribution is to apply it at the observer: the rollout uses
+the Euler equations with an inertia decoded from a latent inferred from images, rather than a
+known or system-identified inertia, and the symmetry handling is derived from the same invariance.
+Most of this line starts from state; vision is rare.
+
+\subsection{Object pose estimation and symmetry}
+6D pose estimation is a mature computer-vision field with a common benchmark (BOP
+\cite{hodan2018bop}). PoseCNN \cite{xiang2018posecnn} introduced a shape-matching loss for symmetric
+objects; Brégier et al.\ \cite{bregier2018defining} define poses and distances of arbitrary objects
+modulo their symmetries; Manhardt et al.\ \cite{manhardt2019explaining} and Implicit-PDF
+\cite{murphy2021implicit} predict multiple hypotheses or full distributions on $\SO(3)$ for
+ambiguous views. CosyPose \cite{labbe2020cosypose} handles symmetries in multi-view refinement.
+Category-level methods (NOCS \cite{wang2019nocs}) estimate pose and size of unseen instances;
+FoundationPose \cite{wen2024foundationpose} estimates and tracks novel objects given a CAD model or
+a few reference images.
+
+\emph{Relation.} The symmetric loss of this project is standard practice in this field; its
+justification from physics (Section~\ref{sec:symmetry-physics}) is not. Pose estimators deliver
+poses, not twists, accelerations or inertia, and need a model or reference views of the object;
+category-level size estimation addresses the size--depth ambiguity the box exposed. These methods
+are candidates for a strong baseline observer (pose by FoundationPose, twist by differencing),
+against which the learned observer must show its value for fast spinning objects.
+
+\subsection{Differentiable filtering}
+Backprop KF \cite{haarnoja2016backprop}, differentiable particle filters \cite{jonschkowski2018dpf},
+Kalman VAEs \cite{fraccaro2017kvae} and recurrent Kalman networks \cite{becker2019rkn} learn the
+models inside Bayesian filters end-to-end. Kloss et al.\ \cite{kloss2021train} compare them and find
+that long training sequences and heteroscedastic observation noise are essential, recommending the
+differentiable EKF to start with. The recursive observer of this project follows that advice
+(error-state EKF on SE(3), learned heteroscedastic measurement variances).
+
+\subsection{Learning contact}
+ContactNets \cite{pfrommer2021contactnets} learn inter-body signed distances and contact Jacobians
+from 60\,s of real cube tosses (570 tosses tracked with AprilTags), with losses derived from
+complementarity rather than by differentiating stiff dynamics. Parmar et al.\
+\cite{parmar2021fundamental} show that stiffness alone degrades training, generalisation and data
+efficiency, because networks pick the smoothest interpolator. Acosta et al.\
+\cite{acosta2022validating} find that analytic simulators capture inelastic impacts of the cube toss
+well and elastic ones poorly. Bianchini et al.\ \cite{bianchini2023simultaneous} learn contact and
+continuous dynamics together. Allen et al.\ \cite{allen2022gns} counter the stiffness argument with
+graph networks.
+
+\emph{Relation.} The contact stage will meet these issues. The cube toss data is a real-world test
+bed with poses tracked by markers; a vision-based observer evaluated on it (or on a similar
+re-recorded set) would connect this project to that community directly.
+
+\subsection{Spin estimation and event cameras}
+Ball spin matters in sports, where it is estimated from the ball's logo with event cameras
+\cite{gossard2024tabletennis} or inferred from trajectories with networks trained on synthetic data
+\cite{kienzle2025uplifting}; aerodynamics of spin is classical \cite{nathan2008spin}. Event cameras
+\cite{gallego2022event} offer microsecond resolution and no motion blur; event-based
+structure-from-orbit \cite{elms2024orbit} reconstructs spinning objects and their rotation from a
+static event camera. At 40--60\,rad/s a body turns $23$--$34^\circ$ between frames at 100\,fps; the
+spin error growth with rate (Figure~\ref{fig:spin}) is the frame-rate limit that motivated the
+project's event-based name.
+
+\subsection{Position of this project}
+Table~\ref{tab:positioning} summarises the comparison.
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{lYYYY}
+\toprule
+line & input & state & spin and inertia & shapes \\
+\midrule
+latent world models & pixels & generic vector & implicit & any, not tested for physics \\
+learned simulators & privileged meshes, points & particles, meshes, SE(3) & from state, mass given & many; real only qualitatively \\
+simulators from vision & multi-view RGB(-D) & particles, Gaussians & implicit in particles & few objects \\
+SE(3) world models & point clouds, pose estimators & SE(3) per object & mostly not modelled; slow motion & many, known geometry \\
+pose estimation & RGB(-D), CAD or references & pose only & none & many, symmetry-aware \\
+\textbf{this project} & \textbf{monocular RGB, moving camera} & \textbf{SE(3), twist, acceleration per body; shape latent} & \textbf{spin from motion; inertia decoded from latent, Euler rollout} & \textbf{four trained, one held out; no generalisation yet} \\
+\bottomrule
+\end{tabularx}
+\caption{Where the project sits.}
+\label{tab:positioning}
+\end{table}
+
+\paragraph{How it differs.} (1) The state is an explicit SE(3) state per body \emph{including
+spin and acceleration}, inferred from RGB of a moving monocular camera in an anchor frame, not
+given. (2) Universal laws are built in and object facts are inferred: inertia is a latent whose
+consequence (precession) is a measurable output. (3) Orientation is supervised modulo the body's
+symmetry group, which is justified by physics, not only by perception. (4) The observer is
+interrogated with probes and interventions, not only scored.
+
+\paragraph{Why it is valuable.} The strongest contact models assume the state is given; the
+strongest latent models do not represent it. Physion \cite{bear2021physion} identifies the
+extraction of physical state from vision as the bottleneck; Kang et al.\ \cite{kang2025far} show
+that scale does not buy extrapolation. A model that extracts an explicit, physically meaningful
+state from pixels, and whose rollouts can be compared to the same dynamics on true state, tests
+exactly that bottleneck. Fast spinning bodies are a hard case: rotational dynamics are visible in
+a few frames, and errors in spin and inertia show up as wrong bounces.
+
+\paragraph{Where it is weak relative to the field.} Single object, synthetic data, four shapes, no
+contact yet, one seed, no real images. The SE(3) object-centric line is converging on similar
+states from easier inputs (point clouds); competition will be decided by the vision part and by
+the dynamics it enables.
+
+\subsection{Communities and where to contribute}
+\begin{itemize}\itemsep0pt
+\item \textbf{Machine learning (NeurIPS, ICLR, ICML).} World models, learned simulators, object-centric
+learning. A contribution here must be a clear claim with strong baselines: e.g.\ ``explicit SE(3)
+state with an inferred inertia extrapolates rotational dynamics where a generic latent (LeWM,
+DreamerV3) does not'', on the same data, with held-out shapes and horizons.
+\item \textbf{Robotics (CoRL, RSS, ICRA, IROS, RA-L).} Contact learning (the ContactNets and FIGNet
+lines), dynamic grasping and catching. A contribution: a vision-based observer whose estimates make
+a learned contact model work on tossed objects, evaluated on real or real-like tosses.
+\item \textbf{Computer vision (CVPR, ICCV, ECCV).} Pose estimation and tracking, 4D reconstruction.
+A contribution: symmetry-aware estimation of pose, twist and inertia of fast tumbling objects, with
+a benchmark (monocular moving camera, randomised rooms, held-out shapes, symmetry-aware metrics and
+chance levels).
+\item \textbf{Intuitive physics and cognitive science.} Physion- and IntPhys-style evaluations; an
+explicit-state model is an interpretable comparison point for models that learn physics implicitly.
+\item \textbf{Sports and event-based vision workshops.} Spin estimation and high-speed sensing; a
+natural venue for the event-camera stage.
+\end{itemize}
+The most defensible first publication combines the observer with a dynamics model: the observer
+alone competes with pose estimators, the dynamics alone with FIGNet and RigidFormer, but
+``pixels to rigid-body rollouts with an explicit state, compared against generic latents and
+against privileged-state simulators'' is a claim none of the cited works makes. It requires the
+contact stage, held-out shapes that work, and at least three seeds.
+
+%==================================================================================================
+\section{Reproduction}
+\label{sec:reproduction}
+\begin{itemize}\itemsep0pt
+\item Training: workspace \code{local\_experiments/rollout\_a}, run \code{runs/v2\_batch\_probed},
+config \code{training.yaml} (Section~\ref{sec:architecture}); probes with
+\code{ball\_world\_model probe-observer}; evaluation with \code{evaluate-kinematic} on the test split
+and on the box (\code{evaluation\_box.yaml}, split \code{all}).
+\item Source data, from the repository root:\\
+\code{python reports/261203\_observer-probes/collect\_source\_data.py}\\
+\code{\ \ --workspace local\_experiments/rollout\_a}\\ (needs the checkpoints and datasets; GPU recommended).
+It writes \code{source\_data/}: per-window records (not committed, about 110\,MB), probe and
+metric summaries, training curves.
+\item Figures and tables: \code{python generate\_report\_figures.py}, then \code{make}.
+\item Code at commit \code{521d90e} on branch \code{recursive-observer}.
+\end{itemize}
+
+\appendix
+\section{Metric definitions}
+\begin{itemize}\itemsep0pt
+\item \textbf{Position error}: Euclidean distance of the object's position relative to the camera
+at the last context frame. Along-ray: its component along the unit vector from the camera to the
+true position; across: the rest.
+\item \textbf{Orientation error modulo symmetry}: $\min_{S\in\mathcal S}\angle(\hat R, RS)$.
+Chance level: median of the same quantity for independent uniformly random $\hat R$ and $R$
+(20{,}000 pairs).
+\item \textbf{Spin error}: norm of the error of the interval-mean angular velocity, anchor frame.
+\item \textbf{$R^2$}: $1-\sum(\hat y-y)^2/\sum(y-\bar y)^2$ per axis over windows; undefined (n/a)
+if the target does not vary.
+\item \textbf{Rollout}: from the current state at the last context frame, constant linear
+acceleration and torque-free rotation with the decoded inertia, compared with the true future
+poses at 10--100\,ms.
+\end{itemize}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

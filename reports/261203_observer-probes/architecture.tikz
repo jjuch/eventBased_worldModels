@@ -1,0 +1,67 @@
+% Batch observer of the probed run: what is computed from what, and which outputs are explicit
+% physical quantities (green), learned feature context (blue), derived without parameters (grey).
+\begin{tikzpicture}[font=\scriptsize,
+feat/.style={draw=reportblue,fill=reportblue!6,rounded corners,align=center,minimum height=8mm,
+  text width=32mm},
+phys/.style={draw=reportgreen,fill=reportgreen!8,rounded corners,align=center,minimum height=8mm,
+  text width=32mm},
+derived/.style={draw=black!50,fill=black!4,rounded corners,align=center,minimum height=8mm,
+  text width=36mm},
+teach/.style={draw=reportred,fill=reportred!6,rounded corners,align=center,minimum height=7mm,
+  text width=32mm},
+arr/.style={-{Latex[length=1.8mm]},thick},
+sg/.style={-{Latex[length=1.8mm]},thick,dashed}]
+% column x positions (cm): 0, 4.1, 8.2, 12.3, 16.4 (lanes at 18.5 and 18.9), 21.2
+\node[feat] (rgb) at (0,0.6) {frames $I_k$, $k=0..19$\\$3\times384\times384$, 100 fps};
+\node[feat] (enc) at (0,-1.6) {shared frame encoder\\per-pixel norm, 0.58\,M\\$E_k$: stride 8, $F_k$: stride 16};
+\draw[arr] (rgb) -- (enc);
+
+\node[teach] (loct) at (4.1,4.0) {heatmap at the\\projected origin (KL)};
+\node[feat] (loc) at (4.1,2.4) {locator\\softmax over $F_k$\\centre $c_k$};
+\node[feat] (crop) at (8.2,2.4) {glimpse: $16\times16$ cells\\of $E_k$ around $\sg(c_k)$\\(128 px)};
+\node[feat] (desc) at (12.3,2.4) {layout descriptor\\$d_k\in\R^{256}$};
+\node[phys] (pose) at (16.4,2.4) {pose head\\$T^{C}_{O}[k]$: $p$ (m),\\6D rotation};
+\node[phys] (shape) at (12.3,0.6) {shape latent\\$z=\mathrm{MLP}(\mathrm{mean}_k\,d_k)$\\$z\in\R^{16}$};
+\node[phys] (decode) at (16.4,0.6) {extent $h(z,u)$ (m)\\inertia $J(z)$ (m$^2$)};
+
+\node[feat] (omot) at (4.1,-1.2) {object motion encoder\\$(F_k,F_{k+1},\Delta F/\Delta t)$\\pooled around $\sg(c_k)$};
+\node[feat] (omix) at (8.2,-1.2) {temporal mixer\\(1-D conv)};
+\node[phys] (otw) at (12.3,-1.2) {object twist $(\bar v,\bar\omega)$\\and acceleration $(\bar a,\bar\alpha)$\\per interval};
+\node[feat] (cmot) at (4.1,-2.9) {camera motion encoder\\whole image};
+\node[feat] (cmix) at (8.2,-2.9) {temporal mixer};
+\node[phys] (ctw) at (12.3,-2.9) {camera twist and\\acceleration per interval};
+\node[feat] (pair) at (4.1,-4.5) {anchor-pair encoder\\$(F_k, F_{19})$};
+\node[phys] (cpose) at (8.2,-4.5) {camera pose $T^{A}_{C}[k]$\\$T^A_C[19]=I$};
+\node[feat] (scene) at (4.1,-6.0) {scene descriptor\\(last frame, layout kept)};
+\node[phys] (grav) at (8.2,-6.0) {gravity $g^A\in\R^3$};
+
+\node[derived] (anchor) at (21.2,2.4) {object anchor pose\\$T^A_O[k]=T^A_C[k]\circ T^C_O[k]$};
+\node[derived] (current) at (21.2,-1.2) {current state at $t_{19}$\\$\xi=\bar\xi_{18}+\tfrac12\Delta t\,\dot{\bar\xi}_{18}$};
+\node[derived] (roll) at (21.2,-3.2) {rollout: constant $\bar a$,\\torque-free Euler with $J(z)$};
+
+% encoder to the branches
+\draw[arr] (enc.north east) ++(-0.2,0) |- (loc.west);
+\draw[arr] (enc.east) -- ++(0.4,0) |- (omot.west);
+\draw[arr] (enc.east) -- ++(0.4,0) |- (cmot.west);
+\draw[arr] (enc.south) |- (pair.west);
+\draw[arr] (enc.south) |- (scene.west);
+% object pose and shape
+\draw[arr] (loct) -- (loc);
+\draw[sg] (loc) -- (crop);
+\draw[arr] (crop) -- (desc);
+\draw[arr] (desc) -- (pose);
+\draw[arr] (desc) -- (shape);
+\draw[arr] (shape) -- (decode);
+% motion
+\draw[arr] (omot) -- (omix); \draw[arr] (omix) -- (otw);
+\draw[arr] (cmot) -- (cmix); \draw[arr] (cmix) -- (ctw);
+\draw[arr] (cmix.north east) -- (otw.south west);
+% camera pose and gravity
+\draw[arr] (pair) -- (cpose); \draw[arr] (scene) -- (grav);
+% derived quantities
+\draw[arr] (pose) -- (anchor);
+\draw[arr] (cpose.east) -- (18.5,-4.5) |- ([yshift=-2mm]anchor.west);
+\draw[arr] (otw) -- (current);
+\draw[arr] (current) -- (roll);
+\draw[arr] (decode.east) -- (18.9,0.6) |- (roll.west);
+\end{tikzpicture}

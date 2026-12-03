@@ -1,0 +1,16 @@
+pilot: {'box': 12, 'default': 12}, room light 100-200 W
+shape        frames  obj>=5%black  dLum<0.05  face diff  corner ratio  bg gradient  bg luminance
+sphere          121            3%        17%        nan          0.76       0.0480         0.409
+cube            121            2%         5%      0.155          9.37       0.0385         0.379
+pyramid         132            2%         8%      0.154          3.06       0.0525         0.397
+tetrahedron     121            4%         7%      0.277          4.55       0.0497         0.407
+box             132            2%         7%      0.170          1.79       0.0636         0.400
+
+all shapes, 627 frames
+  object: frames with >= 5 % near-black pixels         below 2 %            2.4%  FAIL
+  object: frames with dLum to surroundings < 0.05      below 5 %            8.6%  FAIL
+  object: luminance gap of the two brightest faces     at least 0.08       0.172  pass
+  object: corner response, object / background         at least 2           3.36  pass
+  room: background gradient energy (texture)           at least 0.047     0.0456  FAIL
+  room: frames with >= 2 % near-black background       below 5 %            3.3%  pass
+  room: frames with background luminance in 0.2-0.6    at least 90 %      100.0%  pass
