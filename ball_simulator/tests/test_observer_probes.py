@@ -54,9 +54,12 @@ def test_object_removal_and_background_swap_change_the_intended_pixels():
     rgb[0, :, :, 20:28, 20:28] = 5.0                      # object of window 0 differs from its room
     removed = _object_removed(rgb, labels)
     assert torch.allclose(removed[0, :, :, 20:28, 20:28], torch.zeros(1))
+    rgb[1, :, :, 30:38, 30:38] = 7.0                      # window 1 has its own object too
     swapped = _background_swapped(rgb, labels)
     assert torch.allclose(swapped[0, :, :, 20:28, 20:28], torch.full((1,), 5.0))   # object kept
     assert torch.allclose(swapped[0, :, :, 0, 0], torch.ones(1))   # background of window 1
+    # window 1's object does not appear in window 0's image: it is filled with its surroundings
+    assert torch.allclose(swapped[0, :, :, 30:38, 30:38], torch.ones(1))
 
 
 def test_saliency_enrichment_is_one_without_preference_and_large_on_the_object():

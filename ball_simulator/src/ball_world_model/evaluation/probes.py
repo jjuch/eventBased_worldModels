@@ -6,7 +6,8 @@ visible face index + 1). With them each question becomes a measurement:
     locator      does the locator find the object?   softmax mass on cells the object covers
     crop         is the object inside the crop?      share of object pixels outside the glimpse
     reliance     does the output depend on the object? predictions after replacing the
-                 background (object kept) and after removing the object (background kept)
+                 background (object kept; the donor window's own object removed) and after
+                 removing the object (background kept); orientation changes modulo symmetry
     saliency     where does the orientation output look? input gradient inside the object and
                  along its outline, relative to their share of the image
     faces        are features of a body-fixed face stable over frames? encoder features of the
@@ -37,6 +38,7 @@ from ball_world_model.config import DataConfig
 from ball_world_model.data.dataset import RenderedTrajectoryDataset
 from ball_world_model.data.transforms import denormalise_rgb
 from ball_world_model.geometry.se3 import rotation_angle
+from ball_world_model.geometry.symmetry import symmetric_rotation_angle
 from ball_world_model.models.glimpse import CROP_STRIDE, crop_cells
 from ball_world_model.training.module import SE3ObserverModule
 from ball_world_model.training.targets import anchor_window_targets
@@ -134,9 +136,11 @@ def _object_removed(rgb: Tensor, labels: Tensor) -> Tensor:
 
 
 def _background_swapped(rgb: Tensor, labels: Tensor) -> Tensor:
-    """Frames with the object kept and the background of the next window in the batch."""
+    """Frames with the object kept and the background of the next window in the batch, whose own
+    object is removed first (else the image would hold two objects)."""
     mask = _object_mask(labels)[:, :, None]
-    return rgb * mask + rgb.roll(1, dims=0) * (1.0 - mask)
+    other = _object_removed(rgb, labels).roll(1, dims=0)
+    return rgb * mask + other * (1.0 - mask)
 
 
 def _outputs(prediction) -> dict[str, Tensor]:
@@ -147,10 +151,18 @@ def _outputs(prediction) -> dict[str, Tensor]:
     }
 
 
-def _changes(first: dict[str, Tensor], second: dict[str, Tensor]) -> dict[str, Tensor]:
+def _changes(
+    first: dict[str, Tensor], second: dict[str, Tensor], symmetries: Tensor | None
+) -> dict[str, Tensor]:
+    """Change of the outputs; orientation modulo the body's symmetry (symmetries [B, G, 3, 3],
+    None: plain angle), so a jump between indistinguishable poses does not count."""
+    if symmetries is None:
+        orientation = rotation_angle(first["rotation"], second["rotation"])
+    else:
+        orientation = symmetric_rotation_angle(first["rotation"], second["rotation"], symmetries)
     return {
         "position_m": torch.linalg.vector_norm(first["position"] - second["position"], dim=-1),
-        "orientation_deg": torch.rad2deg(rotation_angle(first["rotation"], second["rotation"])),
+        "orientation_deg": torch.rad2deg(orientation),
         "angular_velocity_radps": torch.linalg.vector_norm(
             first["angular"] - second["angular"], dim=-1).mean(-1),
     }
@@ -341,14 +353,16 @@ def probe_observer(
             dim=-1)
         collected["position_error_m"] += error.tolist()
         original = _outputs(prediction)
+        symmetries = batch.get("symmetry_rotations")
         removed = _changes(original, _outputs(
-            _forward(model, batch, _object_removed(batch["context_rgb"], labels))))
+            _forward(model, batch, _object_removed(batch["context_rgb"], labels))), symmetries)
         for name, value in removed.items():
             collected[f"removed_{name}"] += value.tolist()
         swapped = None
         if len(labels) > 1:
             swapped = _changes(original, _outputs(
-                _forward(model, batch, _background_swapped(batch["context_rgb"], labels))))
+                _forward(model, batch, _background_swapped(batch["context_rgb"], labels))),
+                symmetries)
             for name, value in swapped.items():
                 collected[f"swapped_{name}"] += value.tolist()
         fine_maps, _ = model.frame_encoder.levels(batch["context_rgb"])
