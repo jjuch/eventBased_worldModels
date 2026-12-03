@@ -137,10 +137,10 @@ The first run's output is kept as `trajectory_fit_ceiling_first_attempt/`.
 From the repository root (run folder `R = local_experiments/rollout_a/runs/v2_batch_probed`):
 
 ```bash
-setsid nohup env OMP_NUM_THREADS=1 ball_world_model trajectory-fit-ceiling \
+mkdir -p $R/trajectory_fit_ceiling && setsid nohup env OMP_NUM_THREADS=1 ball_world_model trajectory-fit-ceiling \
   --checkpoint $R/checkpoints/best-018.ckpt --config $R/training.yaml \
   --held-out-config $R/evaluation_box.yaml --output $R/trajectory_fit_ceiling \
-  --workers 16 > $R/trajectory_fit_ceiling.nohup.log 2>&1 &
+  --workers 16 > $R/trajectory_fit_ceiling/nohup.log 2>&1 &
 ```
 
 It writes the collected windows (GPU, a few minutes), one result line per window (resumable:
