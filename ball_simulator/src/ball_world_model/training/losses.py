@@ -373,6 +373,40 @@ def observer_losses(
     return total, components
 
 
+def loss_groups(components: dict[str, Tensor], settings: LossSettings) -> dict[str, Tensor]:
+    """The weighted loss terms of observer_losses, gathered by what they teach (for monitoring
+    which term drives the updates); terms the model does not have are left out."""
+    weighted = {
+        "object_position": settings.pose * components["object_position"],
+        "object_orientation": settings.pose * components["object_orientation"],
+        "object_twist": settings.twist * (
+            components["object_linear_velocity"] + components["object_angular_velocity"]),
+        "object_acceleration": settings.acceleration * (
+            components["object_linear_acceleration"] + components["object_angular_acceleration"]),
+        "camera": settings.pose * (components["camera_position"]
+                                   + components["camera_orientation"])
+        + settings.twist * (components["camera_linear_velocity"]
+                            + components["camera_angular_velocity"])
+        + settings.acceleration * (components["camera_linear_acceleration"]
+                                   + components["camera_angular_acceleration"]),
+        "rollout": settings.rollout * sum(
+            components[f"{body}_rollout_{kind}"]
+            for body in BODIES for kind in ("position", "orientation")),
+        "kinematic": settings.kinematic * sum(
+            components[f"{body}_kinematic_{kind}"]
+            for body in BODIES for kind in ("linear", "angular")),
+        "gravity": settings.gravity * (
+            components["gravity_direction"] + components["gravity_magnitude"]),
+        "locator": settings.locator * components["object_locator"],
+        "shape": settings.shape * (components["shape_support"] + components["shape_inertia"]),
+        "measurement": settings.measurement * sum(components[name] for name in (
+            "measurement_pose", "measurement_twist",
+            "measurement_pose_likelihood", "measurement_twist_likelihood")),
+        "belief": settings.belief * (components["belief_smoothed"] + components["belief_forward"]),
+    }
+    return {name: value for name, value in weighted.items() if value.requires_grad}
+
+
 def gaussian_negative_log_likelihood(error: Tensor, covariance: Tensor) -> Tensor:
     """Mean over leading dimensions of 0.5 (e^T S^-1 e + log det S) / n for errors [..., n] and
     covariances [..., n, n] (float64, via Cholesky)."""

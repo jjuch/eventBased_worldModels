@@ -68,6 +68,7 @@ def train_kinematic(config_path: str | Path) -> Path:
         loss_config=config.loss.model_dump(),
         learning_rate=config.optimiser.learning_rate,
         weight_decay=config.optimiser.weight_decay,
+        gradient_share_every=config.training.gradient_share_every,
     )
 
     output = config.training.output_directory
@@ -79,6 +80,12 @@ def train_kinematic(config_path: str | Path) -> Path:
         auto_insert_metric_name=False,
     )
 
+    snapshots = [] if not config.checkpoint.every_n_epochs else [ModelCheckpoint(
+        dirpath=output / "checkpoints", filename="epoch-{epoch:03d}", monitor=None,
+        every_n_epochs=config.checkpoint.every_n_epochs, save_top_k=-1, save_last=False,
+        auto_insert_metric_name=False,
+    )]
+
     precision = config.training.precision
     if precision == "bf16-mixed" and not torch.cuda.is_available(): 
         precision = "32-true"
@@ -89,7 +96,7 @@ def train_kinematic(config_path: str | Path) -> Path:
         precision=precision, gradient_clip_val=config.training.gradient_clip_norm,
         deterministic=config.training.deterministic,
         num_sanity_val_steps=config.training.num_sanity_val_steps,
-        callbacks=[checkpoint, LearningRateMonitor(logging_interval="epoch")],
+        callbacks=[checkpoint, LearningRateMonitor(logging_interval="epoch"), *snapshots],
         logger=TensorBoardLogger(output, name=config.tensorboard.name, version=config.tensorboard.version),
         log_every_n_steps=config.training.log_every_n_steps,
     )

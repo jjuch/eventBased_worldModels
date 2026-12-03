@@ -165,6 +165,9 @@ class TrainerConfig(StrictModel):
     seed: int = 0
     log_every_n_steps: int = Field(default=10, ge=1)
     num_sanity_val_steps: int = Field(default=2, ge=0)
+    # Every this many training steps, log each loss group's gradient norm on the frame encoder and
+    # its share of the total (which term drives the shared features); 0: never.
+    gradient_share_every: int = Field(default=0, ge=0)
 
 
 class CheckpointConfig(StrictModel):
@@ -172,6 +175,9 @@ class CheckpointConfig(StrictModel):
     mode: Literal["min", "max"] = "min"
     save_top_k: int = Field(default=1, ge=-1)
     save_last: bool = True
+    # Keep a snapshot every this many epochs (epoch-NNN.ckpt, for probing how the model develops);
+    # 0: none.
+    every_n_epochs: int = Field(default=0, ge=0)
 
 
 class TensorBoardConfig(StrictModel):

@@ -185,5 +185,25 @@ def train_kinematic_command(
     print(f"[green]Best checkpoint:[/green] {checkpoint.resolve()}")
 
 
+@app.command("probe-observer")
+def probe_observer_command(
+    checkpoint: Annotated[Path, typer.Option("--checkpoint", exists=True, readable=True)],
+    config: Annotated[Path, typer.Option("--config", "-c", exists=True, readable=True)],
+    output: Annotated[Path, typer.Option("--output", "-o")],
+    split: Annotated[str, typer.Option("--split")] = "test",
+    windows: Annotated[int, typer.Option("--windows", min=4)] = 200,
+    untrained: Annotated[
+        bool, typer.Option("--untrained", help="Same architecture and buffers, fresh weights.")
+    ] = False,
+) -> None:
+    """Ask the observer what it reads: locator, crop, reliance on the object, saliency, feature
+    stability of body-fixed faces, layout selectivity, spin under time reversal (needs renders
+    with labels.npz)."""
+    from ball_world_model.evaluation.probes import probe_observer
+
+    probe_observer(checkpoint, config, output, split=split, windows=windows, untrained=untrained)
+    print(f"[green]Probes written to[/green] {output.resolve()}")
+
+
 register_evaluation_command(app)
 register_rollout_commands(app)
