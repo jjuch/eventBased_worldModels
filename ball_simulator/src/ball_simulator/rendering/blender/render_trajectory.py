@@ -264,7 +264,8 @@ def textured_wall_material(
         pattern.inputs["Detail"].default_value = 2.0 if texture["kind"] == "noise" else 6.0
         pattern.inputs["Roughness"].default_value = 0.5
     ramp = nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.3, 0.7
+    # Noise values cluster around 0.5: a narrow ramp there uses the full shade range.
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.4, 0.6
     ramp.color_ramp.elements[0].color = darken_color(base_color, contrast / 2.0)
     ramp.color_ramp.elements[1].color = lighten_color(base_color, contrast / 2.0)
     links.new(coordinates.outputs["Generated"], mapping.inputs["Vector"])
