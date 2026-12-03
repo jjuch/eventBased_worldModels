@@ -1,0 +1,51 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage[margin=22mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage[numbers,sort&compress]{natbib}
+\definecolor{reportblue}{HTML}{174A7E}
+\hypersetup{colorlinks=true,linkcolor=reportblue,citecolor=reportblue,urlcolor=reportblue,
+  pdftitle={SE(3) Observer for Several Shapes: Literature},
+  pdfauthor={Jasper Juchem}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{.55em}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}\fancyhf{}\lhead{SE(3) observer: literature}\rhead{3 December 2026}\cfoot{\thepage}
+\newcommand{\SO}{\mathrm{SO}}\newcommand{\SE}{\mathrm{SE}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+\begin{titlepage}\centering\vspace*{22mm}
+{\Huge\bfseries\color{reportblue} Ball World Model\par}\vspace{5mm}
+{\LARGE An SE(3) Observer for Several Shapes: Literature\par}\vspace{3mm}
+{\large Companion to the technical report ``An SE(3) Observer for Several Shapes''
+(\code{main.pdf})\par}\vspace{15mm}
+\fbox{\parbox{.87\textwidth}{\centering\large Where this research sits among world models, learned
+simulators and pose estimation, and what perception, photography, tomography and state estimation
+say about seeing a rigid body}}
+\vfill{\Large Dr.\ Jasper Juchem\par}\vspace{5mm}
+{\large 3 December 2026\par}{\large Version 1.0\par}
+\end{titlepage}
+
+\tableofcontents
+
+\chapter*{About this document}
+\addcontentsline{toc}{chapter}{About this document}
+Chapter~\ref{ch:landscape} was Section~11 of the technical report and is unchanged apart from its
+numbering; references to the report's sections and figures point to \code{main.pdf}.
+Chapter~\ref{ch:seeing} is new: it reviews how other fields recover the state of a moving rigid
+body from images, and records the direction and the decisions that followed for the observer.
+
+\input{literature_landscape}
+\input{literature_seeing}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

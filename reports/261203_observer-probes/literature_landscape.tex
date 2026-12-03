@@ -1,0 +1,240 @@
+\chapter{Literature: what exists, how this work differs, and where it can contribute}
+\label{ch:landscape}
+
+This chapter maps the research lines that overlap with this project, describes each by what it
+assumes as input, what state it represents, and what it predicts, and then positions the project.
+Recent preprints (2026) are included because the field is moving fast; several appeared in the
+three months before this report.
+
+\section{Latent world models}
+World models learn a latent state from pixels and a transition model in it, and use it for
+prediction and planning. Ha and Schmidhuber's world model \cite{ha2018world} and PlaNet
+\cite{hafner2019planet} established the recipe; DreamerV3 \cite{hafner2025dreamerv3} trains an
+actor-critic in imagination with a recurrent state-space model and one fixed configuration across
+more than 150 tasks. The joint-embedding predictive line \cite{lecun2022path} predicts in
+representation space rather than pixels: V-JEPA \cite{bardes2024vjepa} and V-JEPA 2
+\cite{assran2025vjepa2} pretrain on video at scale, the latter post-trained on under 62 hours of
+robot video for zero-shot planning; DINO-WM \cite{zhou2024dinowm} plans on frozen pretrained
+features; LeWorldModel \cite{maes2026lewm} trains a JEPA end-to-end from pixels with about 15\,M
+parameters and reports that probes find physical quantities in its latent. Generative
+interactive environments (Genie \cite{bruce2024genie}) and world foundation models (Cosmos
+\cite{agarwal2025cosmos}) predict pixels.
+
+\emph{Relation.} These models are the baseline the research claim is made against. Their latent
+has no pose, spin or contact; physical quantities can at best be decoded by probes. They are
+strong at scale and in control; whether they extrapolate rigid-body physics is the question the
+next line raises.
+
+\section{Do video and latent models learn physics?}
+Kang et al.\ \cite{kang2025far} trained video diffusion models on simple 2D physics up to 310\,M
+parameters and 3\,M examples: in-distribution generalisation is near perfect, out-of-distribution
+error does not improve with scale, and the models retrieve similar training cases with a priority
+of colour over size over velocity over shape. Physics-IQ \cite{motamed2026physicsiq} finds that
+the best generative video model scores 29.5\,\% and that visual realism and physical understanding
+are unrelated. In contrast, V-JEPA trained on natural video reaches 98\,\% zero-shot on IntPhys
+violation-of-expectation tests \cite{garrido2025intuitive,riochet2018intphys}, while IntPhys 2, with
+moving cameras and harder scenes, finds most models near chance \cite{bordes2025intphys2}. Physion
+\cite{bear2021physion} concludes that extracting physical representations from vision is the main
+bottleneck: graph networks given the true physical state came closest to humans, vision-only models
+fell far short. CLEVRER \cite{yi2020clevrer} and Kubric's MOVi \cite{greff2022kubric} are the
+standard synthetic collision datasets.
+
+\emph{Relation.} This literature supports the project's premise: generic models interpolate but
+do not extrapolate physics, and the gap between ``state given'' and ``pixels given'' is the
+bottleneck. Physion's finding is close to this project's thesis stated as a benchmark result.
+
+\section{Learned simulators on privileged state}
+Interaction networks \cite{battaglia2016interaction} and graph network simulators
+\cite{sanchezgonzalez2020learning,pfaff2021meshgraphnets} learn dynamics from simulator states of
+particles or meshes. For rigid bodies, FIGNet \cite{allen2023fignet} computes interactions between
+mesh faces of different objects; it is about four times more accurate and eight times more
+efficient than node-based methods on Kubric MOVi scenes and learns frictional dynamics from real
+planar pushing. Allen et al.\ \cite{allen2022gns} showed that general graph network simulators learn
+discontinuous rigid contact from the ContactNets cube toss data. SDF-Sim \cite{rubanova2024sdfsim}
+replaces meshes by learned signed distance functions and scales to hundreds of objects. RigidFormer
+\cite{dou2026rigidformer} is a mesh-free, object-centric transformer on point clouds: each object
+moves through anchor points integrated with Verlet steps and made rigid by differentiable Kabsch
+alignment; it improves on FIGNet in a matched setting and scales to more than 200 objects. Particle
+methods \cite{li2019dpi,mrowca2018flexible} cover rigid and deformable bodies together.
+
+\emph{Relation.} These are the strongest contact models and the intended comparison for the
+contact stage. All assume the state (meshes or points, poses, velocities) is given. None infers it
+from a monocular moving camera, and none represents a body's inertia as an inferred latent. Their
+evaluations use rollout position error on privileged states, which this project can adopt.
+
+\section{Simulators learned from vision}
+Several works close the gap from pixels. Visual interaction networks \cite{watters2017visual}
+learned 2D dynamics from frames. Galileo \cite{wu2015galileo} and visual de-animation
+\cite{wu2017deanimation} inferred physical properties by fitting a physics engine to video;
+physics-as-inverse-graphics \cite{jaques2020physics} and differentiable-physics identification
+\cite{kandukuri2020identify,belbuteperes2018,lelidec2021diff} recover parameters through
+differentiable simulation. Visual Particle Dynamics \cite{whitney2024vpd} learns a particle
+representation, a simulator and a renderer end-to-end from posed multi-view RGB-D video;
+3DGSim \cite{zhobro2026gaussian} does the same with 3D Gaussians from multi-view RGB alone.
+FIGNet* \cite{lopezguevara2024fignetstar} couples FIGNet with NeRF reconstructions of real scenes, as
+a qualitative proof of concept; SDF-Sim extracts SDFs from multi-view images. Compositional NeRF
+dynamics \cite{driess2022compositional} and PhysTwin \cite{jiang2025phystwin} build simulatable
+scene models from images for manipulation. MotionCore \cite{wang2026motioncore} separates a latent
+simulator of object-level rigid-body states from a frozen video diffusion renderer and reports better
+physical consistency than larger video generators.
+
+\emph{Relation.} This is the closest line in ambition: dynamics in a 3D state inferred from images.
+The differences are in the state and the sensing. VPD and 3DGSim use particles, not SE(3) bodies, so
+rotation and spin are implicit in particle motion; they need several posed cameras (and depth for
+VPD). Engine-fitting methods know the shape. MotionCore targets video generation. None reports spin
+or angular acceleration from a monocular moving camera, or tests on held-out shapes with
+symmetry-aware metrics.
+
+\section{Object-centric and SE(3) world models}
+Unsupervised object-centric models discover objects as slots \cite{locatello2020slot,kipf2022savi}
+or keypoints \cite{jakab2018unsupervised,kulkarni2019unsupervised,minderer2019unsupervised} and
+learn dynamics on them \cite{kipf2020cswm,wu2023slotformer}; Latent Particle World Models
+\cite{daniel2026lpwm} scale self-supervised keypoint, box and mask particles with stochastic latent
+actions to real multi-object video. SE3-Nets \cite{byravan2017se3nets} predicted rigid SE(3) motions
+of segmented point clouds. Several 2026 works make the SE(3) state explicit. ORD-WM
+\cite{weng2026ordwm} encodes each object's point cloud with an SDF-supervised vector-neuron VAE and
+applies predicted rigid transformations to the latent, separating geometry from pose; it targets
+low-dynamic, position-controlled manipulation. Physics-aware SE(3) forecasting for dynamic grasping
+\cite{zhou2026paf} predicts rigid-body trajectories from short pose histories, trained on randomised
+simulations of primitive shapes and transferred to real objects once their geometry and SE(3) state
+are recovered. ObjectForesight \cite{soraki2026objectforesight} forecasts 6-DoF object trajectories
+from egocentric video with pseudo-labels from 2 million clips. World Motion Models \cite{wmm2026}
+model dynamic scenes as sets of rigid SE(3) trajectories with flow matching.
+
+\emph{Relation.} The SE(3) state is becoming a common choice, which strengthens the premise and
+increases competition. The differences: these works obtain the state from point clouds, pose
+estimators with known geometry, or pseudo-labels, and target slow or quasi-static motion; the
+forecaster of \cite{zhou2026paf} is the closest in spirit (physics-aware forecasting of primitive
+shapes) but consumes estimated states. This project infers the state, including spin and an
+inertia-bearing shape latent, from RGB of a moving camera, for fast tumbling motion where the
+rotational dynamics matter.
+
+\section{Structured and physics-informed dynamics}
+Hamiltonian and Lagrangian networks \cite{greydanus2019hamiltonian,cranmer2020lagrangian,lutter2019deep}
+build conservation laws into learned dynamics; Finzi et al.\ \cite{finzi2020simplifying} work in
+Cartesian coordinates with explicit constraints; Duong and Atanasov
+\cite{duong2021hamiltonian,duong2024porthamiltonian} learn Hamiltonian and port-Hamiltonian dynamics
+directly on SE(3) and matrix Lie groups. Equivariant networks
+\cite{satorras2021egnn,fuchs2020se3,huang2022gmn} build in Euclidean symmetry. Residual physics
+\cite{zeng2020tossingbot,ajay2018augmenting} learns corrections to an analytic model.
+
+\emph{Relation.} The project's principle --- universal laws built in, object-specific facts
+inferred --- is in this tradition. Its contribution is to apply it at the observer: the rollout uses
+the Euler equations with an inertia decoded from a latent inferred from images, rather than a
+known or system-identified inertia, and the symmetry handling is derived from the same invariance.
+Most of this line starts from state; vision is rare.
+
+\section{Object pose estimation and symmetry}
+6D pose estimation is a mature computer-vision field with a common benchmark (BOP
+\cite{hodan2018bop}). PoseCNN \cite{xiang2018posecnn} introduced a shape-matching loss for symmetric
+objects; Brégier et al.\ \cite{bregier2018defining} define poses and distances of arbitrary objects
+modulo their symmetries; Manhardt et al.\ \cite{manhardt2019explaining} and Implicit-PDF
+\cite{murphy2021implicit} predict multiple hypotheses or full distributions on $\SO(3)$ for
+ambiguous views. CosyPose \cite{labbe2020cosypose} handles symmetries in multi-view refinement.
+Category-level methods (NOCS \cite{wang2019nocs}) estimate pose and size of unseen instances;
+FoundationPose \cite{wen2024foundationpose} estimates and tracks novel objects given a CAD model or
+a few reference images.
+
+\emph{Relation.} The symmetric loss of this project is standard practice in this field; its
+justification from physics (report, Section~4.2) is not. Pose estimators deliver
+poses, not twists, accelerations or inertia, and need a model or reference views of the object;
+category-level size estimation addresses the size--depth ambiguity the box exposed. These methods
+are candidates for a strong baseline observer (pose by FoundationPose, twist by differencing),
+against which the learned observer must show its value for fast spinning objects.
+
+\section{Differentiable filtering}
+Backprop KF \cite{haarnoja2016backprop}, differentiable particle filters \cite{jonschkowski2018dpf},
+Kalman VAEs \cite{fraccaro2017kvae} and recurrent Kalman networks \cite{becker2019rkn} learn the
+models inside Bayesian filters end-to-end. Kloss et al.\ \cite{kloss2021train} compare them and find
+that long training sequences and heteroscedastic observation noise are essential, recommending the
+differentiable EKF to start with. The recursive observer of this project follows that advice
+(error-state EKF on SE(3), learned heteroscedastic measurement variances).
+
+\section{Learning contact}
+ContactNets \cite{pfrommer2021contactnets} learn inter-body signed distances and contact Jacobians
+from 60\,s of real cube tosses (570 tosses tracked with AprilTags), with losses derived from
+complementarity rather than by differentiating stiff dynamics. Parmar et al.\
+\cite{parmar2021fundamental} show that stiffness alone degrades training, generalisation and data
+efficiency, because networks pick the smoothest interpolator. Acosta et al.\
+\cite{acosta2022validating} find that analytic simulators capture inelastic impacts of the cube toss
+well and elastic ones poorly. Bianchini et al.\ \cite{bianchini2023simultaneous} learn contact and
+continuous dynamics together. Allen et al.\ \cite{allen2022gns} counter the stiffness argument with
+graph networks.
+
+\emph{Relation.} The contact stage will meet these issues. The cube toss data is a real-world test
+bed with poses tracked by markers; a vision-based observer evaluated on it (or on a similar
+re-recorded set) would connect this project to that community directly.
+
+\section{Spin estimation and event cameras}
+Ball spin matters in sports, where it is estimated from the ball's logo with event cameras
+\cite{gossard2024tabletennis} or inferred from trajectories with networks trained on synthetic data
+\cite{kienzle2025uplifting}; aerodynamics of spin is classical \cite{nathan2008spin}. Event cameras
+\cite{gallego2022event} offer microsecond resolution and no motion blur; event-based
+structure-from-orbit \cite{elms2024orbit} reconstructs spinning objects and their rotation from a
+static event camera. At 40--60\,rad/s a body turns $23$--$34^\circ$ between frames at 100\,fps; the
+spin error growth with rate (report, Figure~8) is the frame-rate limit that motivated the
+project's event-based name.
+
+\section{Position of this project}
+Table~\ref{tab:positioning} summarises the comparison.
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{lYYYY}
+\toprule
+line & input & state & spin and inertia & shapes \\
+\midrule
+latent world models & pixels & generic vector & implicit & any, not tested for physics \\
+learned simulators & privileged meshes, points & particles, meshes, SE(3) & from state, mass given & many; real only qualitatively \\
+simulators from vision & multi-view RGB(-D) & particles, Gaussians & implicit in particles & few objects \\
+SE(3) world models & point clouds, pose estimators & SE(3) per object & mostly not modelled; slow motion & many, known geometry \\
+pose estimation & RGB(-D), CAD or references & pose only & none & many, symmetry-aware \\
+\textbf{this project} & \textbf{monocular RGB, moving camera} & \textbf{SE(3), twist, acceleration per body; shape latent} & \textbf{spin from motion; inertia decoded from latent, Euler rollout} & \textbf{four trained, one held out; no generalisation yet} \\
+\bottomrule
+\end{tabularx}
+\caption{Where the project sits.}
+\label{tab:positioning}
+\end{table}
+
+\paragraph{How it differs.} (1) The state is an explicit SE(3) state per body \emph{including
+spin and acceleration}, inferred from RGB of a moving monocular camera in an anchor frame, not
+given. (2) Universal laws are built in and object facts are inferred: inertia is a latent whose
+consequence (precession) is a measurable output. (3) Orientation is supervised modulo the body's
+symmetry group, which is justified by physics, not only by perception. (4) The observer is
+interrogated with probes and interventions, not only scored.
+
+\paragraph{Why it is valuable.} The strongest contact models assume the state is given; the
+strongest latent models do not represent it. Physion \cite{bear2021physion} identifies the
+extraction of physical state from vision as the bottleneck; Kang et al.\ \cite{kang2025far} show
+that scale does not buy extrapolation. A model that extracts an explicit, physically meaningful
+state from pixels, and whose rollouts can be compared to the same dynamics on true state, tests
+exactly that bottleneck. Fast spinning bodies are a hard case: rotational dynamics are visible in
+a few frames, and errors in spin and inertia show up as wrong bounces.
+
+\paragraph{Where it is weak relative to the field.} Single object, synthetic data, four shapes, no
+contact yet, one seed, no real images. The SE(3) object-centric line is converging on similar
+states from easier inputs (point clouds); competition will be decided by the vision part and by
+the dynamics it enables.
+
+\section{Communities and where to contribute}
+\begin{itemize}\itemsep0pt
+\item \textbf{Machine learning (NeurIPS, ICLR, ICML).} World models, learned simulators, object-centric
+learning. A contribution here must be a clear claim with strong baselines: e.g.\ ``explicit SE(3)
+state with an inferred inertia extrapolates rotational dynamics where a generic latent (LeWM,
+DreamerV3) does not'', on the same data, with held-out shapes and horizons.
+\item \textbf{Robotics (CoRL, RSS, ICRA, IROS, RA-L).} Contact learning (the ContactNets and FIGNet
+lines), dynamic grasping and catching. A contribution: a vision-based observer whose estimates make
+a learned contact model work on tossed objects, evaluated on real or real-like tosses.
+\item \textbf{Computer vision (CVPR, ICCV, ECCV).} Pose estimation and tracking, 4D reconstruction.
+A contribution: symmetry-aware estimation of pose, twist and inertia of fast tumbling objects, with
+a benchmark (monocular moving camera, randomised rooms, held-out shapes, symmetry-aware metrics and
+chance levels).
+\item \textbf{Intuitive physics and cognitive science.} Physion- and IntPhys-style evaluations; an
+explicit-state model is an interpretable comparison point for models that learn physics implicitly.
+\item \textbf{Sports and event-based vision workshops.} Spin estimation and high-speed sensing; a
+natural venue for the event-camera stage.
+\end{itemize}
+The most defensible first publication combines the observer with a dynamics model: the observer
+alone competes with pose estimators, the dynamics alone with FIGNet and RigidFormer, but
+``pixels to rigid-body rollouts with an explicit state, compared against generic latents and
+against privileged-state simulators'' is a claim none of the cited works makes. It requires the
+contact stage, held-out shapes that work, and at least three seeds.

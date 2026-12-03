@@ -1,0 +1,284 @@
+\chapter{Seeing a rigid body: perception, photography, tomography and state estimation}
+\label{ch:seeing}
+
+The first chapter compared this project with work that builds world models, simulators and pose
+estimators. This chapter asks a narrower question from further afield: how do other fields recover
+the 3D state of a moving rigid body from images, and what does that say about how the observer
+should use its context frames? The report's observer estimates each frame's pose on its own and
+fuses afterwards. Its per-frame errors are 14--35$^\circ$ and 27--39\,mm, its symmetric poses switch
+between consecutive frames in 9--24\,\% of frame pairs, and its spin error is a per-window bias
+of 9--15\,rad/s. The fields reviewed here solve the same problem the other way round: they
+explain all data with one model.
+
+\section{The two problems, made precise}
+
+\paragraph{Depth and size.} A 0.1\,m body at the median distance (1.02\,m, focal length 341\,px)
+spans 33\,px. One pixel of apparent size is 3\,\% of the distance, about 30\,mm, so a 10\,mm depth
+error is a third of a pixel of size. Depth has two separate limits. The first is
+\emph{precision}: sub-pixel edges are needed, and more measurements must be combined. The second
+is \emph{ambiguity}: the image fixes distance only in units of the body's size, so a metric ruler
+is needed, and more measurements of the same kind do not help. On the held-out box, whose size
+was never trained, the observer decoded the size 5.5\,\% too small and placed the box 7.3\,\% too
+close. Free flight does not need the mass (the equivalence principle); impacts depend on
+geometry, the inertia per unit mass and the contact parameters, so a scale error corrupts
+contact through geometry and the spin response, not through mass.
+
+\paragraph{Orientation.} The body subtends about $6^\circ$ of the view and its front and back
+differ in distance by about $\pm5$\,\%: the projection is nearly orthographic. Under orthographic
+projection the motion of a rigid body's outline is consistent with two 3D interpretations,
+mirror images in depth. This is the spinning-dancer illusion, a property of the projection, not
+a failure of a network; occlusion, shading and perspective break it. Symmetric bodies have no
+absolute orientation, but they do have an unambiguous rotation from one frame to the next as
+long as the body turns less than half its smallest symmetry angle per frame. Absolute
+orientation is global and ambiguous; relative rotation is local and unambiguous.
+
+\paragraph{What one window contains.} At the data's median spin (39.4\,rad/s) the body turns 1.2
+times in the 0.19\,s window (10th percentile 0.7), and it falls 0.18\,m, almost twice its own size.
+The window is close to a multi-view scan of one body, and it contains a metric ruler. The
+per-frame regression uses neither.
+
+\section{Human vision}
+
+\paragraph{Structure from motion.} The shadow of a rotating wire object looks flat when still and
+three-dimensional when it turns: the kinetic depth effect \cite{wallach1953kinetic}. Ullman
+\cite{ullman1979interpretation} showed that a few views of a few points of a rigid body determine
+its structure and motion under orthographic projection, up to a reflection in depth. The visual
+system uses rigidity as a constraint across time, not a pose per moment.
+
+\paragraph{Bistability and priors.} Observers resolve the spinning dancer with a prior, a
+preference for viewpoints from above \cite{troje2010viewing}. Two hypotheses are kept and a prior
+chooses when the evidence is equal. Under unknown lighting a surface and its flattened or
+deepened version (the generalised bas-relief transformation) give the same set of images; small
+motions do not resolve it, large changes of view do \cite{belhumeur1999basrelief}. A spinning
+body provides exactly those.
+
+\paragraph{Inverse graphics with a fast first guess.} Face perception has been modelled as a
+feedforward network that inverts a 3D graphics model in one pass, explaining the hollow-face
+illusion and mapping onto a face-processing circuit in the primate brain
+\cite{yildirim2020efficient}. Recognition gives a fast estimate of the 3D causes; analysis by
+synthesis refines it.
+
+\paragraph{An internal model of gravity.} Astronauts in weightlessness time their catching
+movements as if objects fell with 1\,g \cite{mcintyre2001brain}. Gravity's known acceleration is
+a cue to absolute distance and size \cite{watson1992gravity}; people can use it, though less well
+than the information allows \cite{hecht1996gravitational}. Collision judgements that look biased
+are explained as exact Newtonian mechanics combined with noisy perception by Bayesian inference
+(``noisy Newton'' \cite{sanborn2013reconciling}). That is the design of this project, exact
+dynamics with an uncertain perceptual state, stated as a theory of human physical reasoning.
+
+\paragraph{Lesson.} Humans hold a 3D model of the object, explain its motion as rigid, use priors
+only for what the evidence leaves open, and keep both hypotheses where the projection is
+ambiguous.
+
+\section{Photography and film}
+
+Forced perspective works because size and distance cannot be separated in one image.
+Film-makers sell scale with the cues an image does contain: defocus, whose pattern alone changes
+perceived absolute size and distance \cite{held2010blur}, and motion, since miniature effects are
+filmed at high frame rates so that falling debris looks heavy, which is the gravity ruler again.
+Motion blur in one exposure is the velocity times the exposure time, a velocity measurement in a
+single frame. Astrophotography aligns many short exposures by the sky's known motion and adds
+them; with the right motion the stack is sharp. Event cameras use the same principle: contrast
+maximisation finds the motion under which warped events form the sharpest image
+\cite{gallego2018contrast}.
+
+\paragraph{Lesson.} Align all frames under one candidate motion and score the alignment. The
+renders used here have neither defocus nor motion blur. Whether blur should be a cue or a
+nuisance for the observer is left open (Section~\ref{sec:seeing-decisions}).
+
+\section{Tomography and cryo-electron microscopy}
+
+Cryo-EM reconstructs a molecule from tens of thousands of noisy 2D projections at unknown
+orientations, often of symmetric particles and of structures that vary. Pose is a latent
+variable inferred per image against one 3D model in the particle's own frame; symmetry is handled
+in the model, so pose is only needed modulo the group; and variation in shape is modelled as a
+continuous low-dimensional manifold rather than as discrete classes. CryoDRGN learns a
+per-particle latent decoded into a 3D density \cite{zhong2021cryodrgn}, replacing 3D
+classification: the cryo-EM version of the question whether a shape latent should be a
+classifier.
+
+\paragraph{Lesson.} The window is a tomographic series of one body. Reconstruct it once in its body
+frame and explain each frame as a projection of that model at a pose on one trajectory.
+
+\section{SLAM and state estimation}
+
+\paragraph{Filtering or optimisation.} For the same compute, jointly optimising a few keyframes is
+more accurate than filtering, which summarises the past in a Gaussian too early
+\cite{strasdat2010why}. Monocular SLAM moved to sliding-window optimisation with old states
+marginalised into a prior.
+
+\paragraph{Coordinates for an unobservable scale.} A monocular point's depth is poorly known at
+first, and a Gaussian in Euclidean coordinates misrepresents it. Inverse-depth coordinates make
+the uncertainty close to Gaussian, so a point can enter a filter at once
+\cite{civera2008inverse}. The same holds for an object of unknown size: its distance is known in
+units of its size long before the size is known.
+
+\paragraph{Differentiable least squares.} Theseus \cite{pineda2022theseus} and the dense
+bundle-adjustment layer of DROID-SLAM \cite{teed2021droid} train features through a few
+Gauss--Newton steps.
+
+\paragraph{Gravity as the metric scale.} GraviCap recovers metric scale from monocular video by
+fitting free-flight trajectories over many frames jointly \cite{dabral2021gravicap}. Scale from
+free fall is established; orientation, spin, unknown shape and contact are not part of that work.
+
+\paragraph{Inertia from rotation alone.} A tumbling spacecraft's inertia can be identified, up to
+a common factor, from its attitude history through Euler's equations
+\cite{kobayashi2026inertia}. Spin about a principal axis carries no such information.
+
+\section{Object pose estimation and tracking}
+
+Implicit-PDF scores any candidate rotation given the image and represents the full set of
+symmetric poses without being told the symmetry \cite{murphy2021implicit}. PoseRBPF samples
+translations and keeps a discretised distribution over rotations per particle, which tracks
+symmetric objects \cite{deng2021poserbpf}. KeypointNet learns 3D keypoints as latent variables
+optimised for recovering the relative pose between two views, without keypoint labels
+\cite{suwajanakorn2018keypointnet}: a training signal for body-frame points. BundleSDF tracks an
+unseen object while reconstructing it, jointly with pose-graph optimisation, but needs RGB-D and
+has no dynamics \cite{wen2023bundlesdf}.
+
+\section{Differentiable physics inside perception}
+
+gradSim recovers mass, friction and elasticity from video by differentiating through simulation
+and rendering \cite{murthy2021gradsim}. Physically embodied Gaussian splatting runs a particle
+physics model, renders it, and corrects the physical state from the differences to the observed
+images at 30\,Hz with three cameras \cite{abouchakra2024embodied}. Visual de-animation and Galileo
+(Chapter~\ref{ch:landscape}) are earlier analysis-by-synthesis versions. None of these targets a
+monocular rigid-body world model with unknown shapes.
+
+\section{The direction that follows}
+\label{sec:seeing-idea}
+
+\begin{quote}
+Fit one SE(3) trajectory of one body to the features of a few frames jointly, through the pinhole
+projection and the rigid-body equations. Learned perception supplies per-frame features and is
+memoryless; the memory and the coupling between frames is physics. The fit's mean and information
+matrix are the belief, and the next frames' fit uses that belief as its prior.
+\end{quote}
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{lYl}
+\toprule
+part & what it is & learned or law \\
+\midrule
+body model & points in the body frame with appearance descriptors, a shape code and a scale & learned \\
+per-frame perception & feature maps of each frame alone, no recurrent state & learned, memoryless \\
+trajectory & pose and twist at one frame; gravity of known magnitude; torque-free Euler equations & law \\
+projection & pinhole camera, camera poses, visibility of faces & law \\
+solver & a few Levenberg--Marquardt steps on the trajectory, scale and shape & law, differentiable \\
+first guess & the batch observer of the report & learned \\
+uncertainty & inverse of the Gauss--Newton Hessian at the optimum & law \\
+\bottomrule
+\end{tabularx}
+\caption{Parts of the proposed observer.}
+\end{table}
+
+Why this addresses both problems: each point is followed between frames, where the motion is
+small and the match is local, and absolute orientation is solved once for all frames; for a
+symmetric body every symmetric pose fits equally well, which does no harm because the body model
+is symmetric too. The reflection in depth becomes two local minima of one cost; starting from
+both and keeping the lower cost is the explicit form of the two perceptual hypotheses, and
+visibility decides between them. With gravity's magnitude as a known constant, the trajectory's
+curvature fixes the metric scale independently of the shape. Each frame enters only through its
+own features: the same picture always gives the same evidence, so the independence that least
+squares and Kalman filters assume holds by construction.
+
+\paragraph{Idealised accuracy.} With $N=20$ frames, image noise $\sigma=1$\,px and a point
+17\,px from the centre, least squares gives about 0.1\,rad/s spin error with four visible points and
+an orientation error of about $0.4^\circ$, against 7--9\,rad/s and 14--35$^\circ$ now. These are
+ceilings: they assume points found to a pixel and matched across frames, points visible for much
+of the window, a known camera motion, and the right minimum.
+
+\section{Delay, observability and many points}
+\label{sec:seeing-delay}
+
+\paragraph{Delay.} A fit over the last 20 frames still estimates the state at the newest frame,
+so in steady state it adds no lag. It does cost latency at the start (0.2\,s before the first
+estimate), after every contact (one smooth trajectory must restart) and in compute. Hence short
+sub-windows of a few frames, each updating the belief: each update waits only for its own frames,
+and the belief carries what earlier ones showed. Accuracy is reported against the number of frames
+used.
+
+\paragraph{Observability is bounded by the frame rate.} The sampling time is fixed. A body that
+turns more than half its smallest symmetry angle between frames cannot be followed, because the
+next frame is equally consistent with a rotation the other way to a symmetric pose. At 100\,fps
+this is about 78\,rad/s for a cube or a square pyramid ($45^\circ$ per frame), 105\,rad/s for a
+tetrahedron ($60^\circ$) and 314\,rad/s for a body without symmetry ($180^\circ$). It is the
+Nyquist limit of the orientation signal: faster motion lies outside the test, as a frequency above
+half the sampling rate lies outside what a sampled signal represents. Results are reported against
+rotation per frame relative to this limit.
+
+\paragraph{Many rigid points beat one point's pixel accuracy.} The distances between a rigid body's
+points cannot change. $K$ points measured to $\sigma$ px each fix about seven numbers (pose and
+scale) from $2K$ coordinates per frame, so the pose error falls roughly as $\sigma/\sqrt{2K}$ per
+frame and further over frames. Sub-pixel accuracy of the whole body follows from rigidity, not
+from sub-pixel accuracy of any single feature. For an unknown shape the distances are unknown as
+well, but they are the same in every frame, so every frame adds information about them.
+
+\section{What is new}
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{lYY}
+\toprule
+work & has & lacks for this problem \\
+\midrule
+GraviCap \cite{dabral2021gravicap} & metric scale from free flight, monocular & orientation, spin, shape \\
+BundleSDF \cite{wen2023bundlesdf} & unknown object, joint model and pose optimisation & needs depth; no dynamics \\
+PoseRBPF, Implicit-PDF \cite{deng2021poserbpf,murphy2021implicit} & symmetric objects, multimodal rotations & known objects; no dynamics or scale \\
+gradSim, embodied Gaussians \cite{murthy2021gradsim,abouchakra2024embodied} & physics inside perception & full rendering; several cameras; no shape family \\
+attitude-only inertia \cite{kobayashi2026inertia} & inertia from torque-free motion & attitudes given; one known body \\
+cryoDRGN \cite{zhong2021cryodrgn} & continuous shape latent, unknown poses & static structures \\
+\bottomrule
+\end{tabularx}
+\caption{Closest work to the proposed observer.}
+\end{table}
+
+No work was found that fits, from monocular RGB, the SE(3) trajectory of an unknown rigid body
+from a continuous shape family, including spin, inertia and metric scale, as the observer of a
+learned world model that feeds a contact model. This is a statement about what was found, not a
+proof that it does not exist.
+
+\paragraph{Risks.} At $40^\circ$ per frame a poor first guess can lock onto the wrong rotation. At
+1.2 turns per window every point disappears and reappears, so descriptors must recognise a corner
+from another side. One RGB window may not suffice to learn a body model. The camera's translation is
+currently not recovered, and the gravity ruler needs the camera's acceleration. One smooth
+trajectory holds only between contacts.
+
+\section{Decisions and the geometry test}
+\label{sec:seeing-decisions}
+
+Decided on 3 December 2026:
+\begin{enumerate}\itemsep0pt
+\item \textbf{Batch fit and recursion, joined.} A trajectory is fitted to a few frames, then to the
+next few, and the belief is corrected with each: physics provides the expectation, the new frames
+the correction.
+\item \textbf{Gravity's magnitude is a known constant}, by the equivalence principle a universal law;
+its direction is estimated.
+\item \textbf{The geometry test runs} before any learned front end.
+\item \textbf{Blur is deferred}; whether it is a feature or a nuisance of perception is open.
+\textbf{Depth maps are excluded} as input: they do not exist for an unknown object, and humans have
+none.
+\end{enumerate}
+
+\paragraph{The geometry test.} True body corners of 300 windows (60 per shape, the box held out) are
+projected with the simulator's poses, hidden by facing, dropped at random and perturbed by
+$\sigma\in\{0.5,1,2,4\}$\,px; one trajectory is fitted by Levenberg--Marquardt, started from the
+report's observer and from its mirror. Decision rule, fixed before the run: on the training shapes,
+with 20 frames, $\sigma=1$\,px and the true camera, median spin error $\le1$\,rad/s, orientation
+$\le3^\circ$ modulo symmetry and position $\le10$\,mm. The plan is in
+\code{docs/experiments/trajectory\_fit\_ceiling\_plan.md}.
+
+\paragraph{A synthetic check before the run.} On one precessing box with a solver-independent
+truth, a joint 20-frame fit reached 5--25\,mm, $0.3$--$0.8^\circ$ and $0.3$--$0.4$\,rad/s over four
+noise draws. Five frames alone can leave the scale unbounded: gravity bends the path by about 3\,px
+in 0.04\,s at 1\,m. Fitting sub-windows independently and fusing them afterwards therefore failed
+(811\,mm). Fitting them recursively, each with the previous belief as prior, first failed too: with
+position in metres, the belief became confident in a wrong scale. It worked once position and
+velocity were carried in scale-free coordinates (divided by the scale, the inverse-depth idea of
+\cite{civera2008inverse}) and the prior was evaluated at the belief's own time, so that the dynamics
+stay exact: four sub-windows of five frames reached 9--31\,mm, $0.4$--$0.8^\circ$ and
+$0.3$--$0.4$\,rad/s with position $z$-scores below 2. The run on the real windows is in progress;
+its results will be added to a later version of this document.
+
+\paragraph{Sources.} All references were checked against publisher or arXiv listings, except
+\cite{ullman1979interpretation,wallach1953kinetic,teed2021droid}, standard references cited from
+memory, and \cite{kobayashi2026inertia}, of which only the title, authors and abstract were read.
