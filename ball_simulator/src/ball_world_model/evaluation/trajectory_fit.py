@@ -53,9 +53,17 @@ LOG = logging.getLogger(__name__)
 
 
 def so3_exp(rotation_vectors: np.ndarray) -> np.ndarray:
-    """[..., 3] rad -> [..., 3, 3]."""
-    flat = rotation_vectors.reshape(-1, 3)
-    return Rotation.from_rotvec(flat).as_matrix().reshape(*rotation_vectors.shape[:-1], 3, 3)
+    """[..., 3] rad -> [..., 3, 3] (Rodrigues' formula, series near zero)."""
+    angle = np.linalg.norm(rotation_vectors, axis=-1)[..., None, None]
+    x, y, z = np.moveaxis(rotation_vectors, -1, 0)
+    zero = np.zeros_like(x)
+    skew = np.stack((np.stack((zero, -z, y), -1), np.stack((z, zero, -x), -1),
+                     np.stack((-y, x, zero), -1)), -2)
+    small = angle < 1e-6
+    safe = np.where(small, 1.0, angle)
+    first = np.where(small, 1.0 - angle**2 / 6.0, np.sin(safe) / safe)
+    second = np.where(small, 0.5 - angle**2 / 24.0, (1.0 - np.cos(safe)) / safe**2)
+    return np.eye(3) + first * skew + second * (skew @ skew)
 
 
 def so3_log(rotations: np.ndarray) -> np.ndarray:
@@ -69,24 +77,26 @@ def rotation_track(
 ) -> tuple[np.ndarray, np.ndarray]:
     """Torque-free rotation from a state at offset 0 to every time offset (s, any sign).
 
-    rotation [P, 3, 3], angular_velocity [P, 3] (anchor frame), inertia [3, 3] (body frame, any
-    scale), offsets [T]. Returns rotations [P, T, 3, 3] and angular velocities [P, T, 3] (anchor
-    frame). Body-frame Euler equations J dw/dt = (J w) x w, integrated with RK4 on w and the
-    rotation advanced with the half-step angular velocity.
+    rotation [P, 3, 3], angular_velocity [P, 3] (anchor frame), inertia [3, 3] or one per row
+    [P, 3, 3] (body frame, any scale), offsets [T]. Returns rotations [P, T, 3, 3] and angular
+    velocities [P, T, 3] (anchor frame). Body-frame Euler equations J dw/dt = (J w) x w,
+    integrated with RK4 on w and the rotation advanced with the half-step angular velocity.
     """
     rotations = np.empty((len(rotation), len(offsets), 3, 3))
     velocities = np.empty((len(rotation), len(offsets), 3))
     eigenvalues = np.linalg.eigvalsh(inertia)
-    if eigenvalues.max() - eigenvalues.min() < 1e-9 * eigenvalues.max():
+    if np.all(eigenvalues.max(-1) - eigenvalues.min(-1) < 1e-9 * eigenvalues.max(-1)):
         # Isotropic inertia: the angular velocity is constant, the rotation an exponential.
         rotations[:] = so3_exp(offsets[None, :, None] * angular_velocity[:, None]) @ rotation[
             :, None]
         velocities[:] = angular_velocity[:, None]
         return rotations, velocities
+    inertia = np.broadcast_to(inertia, (len(rotation), 3, 3))
     inverse = np.linalg.inv(inertia)
 
     def rate(body: np.ndarray) -> np.ndarray:
-        return np.cross(body @ inertia, body) @ inverse
+        momentum = (inertia @ body[..., None])[..., 0]
+        return (inverse @ _cross(momentum, body)[..., None])[..., 0]
 
     order = np.argsort(np.abs(offsets), kind="stable")
     for sign in (1.0, -1.0):
@@ -112,6 +122,13 @@ def rotation_track(
             rotations[:, index] = current_rotation
             velocities[:, index] = np.einsum("pij,pj->pi", current_rotation, body)
     return rotations, velocities
+
+
+def _cross(first: np.ndarray, second: np.ndarray) -> np.ndarray:
+    """Cross product of [..., 3] arrays (faster than np.cross for small arrays)."""
+    return np.stack((first[..., 1] * second[..., 2] - first[..., 2] * second[..., 1],
+                     first[..., 2] * second[..., 0] - first[..., 0] * second[..., 2],
+                     first[..., 0] * second[..., 1] - first[..., 1] * second[..., 0]), axis=-1)
 
 
 @dataclass(frozen=True)
@@ -811,10 +828,15 @@ def _run_indexed(item: tuple[int, Window]) -> dict:
                 "error": repr(error)}
 
 
-def summarise(results: list[dict], baselines: dict) -> dict:
+DECISION_LIMITS = {"spin_radps": 1.0, "orientation_deg": 3.0, "position_mm": 10.0}
+
+
+def summarise(results: list[dict], baselines: dict, main: str = "main/frames_20/sigma_1.0",
+              limits: dict[str, float] = DECISION_LIMITS) -> dict:
     """Medians and 75th percentiles per condition and shape group, wrong-minimum and mirror
-    shares, covariance calibration, the batch observer's errors, and the main condition's
-    errors against rotation per frame relative to the symmetry limit."""
+    shares, covariance calibration, the batch observer's errors, the condition ``main``'s
+    errors against rotation per frame relative to the symmetry limit, and its decision against
+    ``limits`` (medians on the training shapes)."""
     checked = [r for r in results if "error" not in r]
     valid = [r for r in checked if r["model_check_px"] <= MODEL_CHECK_PX]
     groups = {"training_shapes": [r for r in valid if r["shape"] != "box"],
@@ -823,7 +845,7 @@ def summarise(results: list[dict], baselines: dict) -> dict:
         groups[shape] = [r for r in valid if r["shape"] == shape]
     names = sorted({name for r in valid for name in r["fits"]})
     metrics = ("position_mm", "along_ray_mm", "orientation_deg", "spin_radps", "velocity_mps",
-               "scale_percent")
+               "scale_percent", "shape_mm")
     summary: dict = {"windows": {g: len(rs) for g, rs in groups.items()},
                      "failed_windows": [r for r in results if "error" in r],
                      "model_check_px": {
@@ -845,7 +867,7 @@ def summarise(results: list[dict], baselines: dict) -> dict:
             fits = [r["fits"][name] for r in rows if r["fits"].get(name) is not None]
             entry: dict = {"fits": len(fits), "missing": len(rows) - len(fits)}
             if fits:
-                for key in metrics:
+                for key in (key for key in metrics if key in fits[0]):
                     values = np.abs([f[key] for f in fits])
                     entry[key] = {"median": float(np.median(values)),
                                   "p75": float(np.percentile(values, 75))}
@@ -861,27 +883,20 @@ def summarise(results: list[dict], baselines: dict) -> dict:
             summary["conditions"].setdefault(name, {})[group] = entry
     rows = groups["training_shapes"] + groups["box"]
     ratio = np.array([r["rotation_per_frame_rad"] / r["half_symmetry_angle_rad"] for r in rows])
-    main = [r["fits"].get("main/frames_20/sigma_1.0") for r in rows]
+    main_fits = [r["fits"].get(main) for r in rows]
     bins = [(0.0, 0.25), (0.25, 0.5), (0.5, 0.75), (0.75, 1.0), (1.0, np.inf)]
     summary["by_rotation_per_frame"] = []
     for low, high in bins:
-        chosen = [f for f, x in zip(main, ratio, strict=True) if f and low <= x < high]
+        chosen = [f for f, x in zip(main_fits, ratio, strict=True) if f and low <= x < high]
         summary["by_rotation_per_frame"].append({
             "rotation_per_frame_over_half_symmetry_angle": [low, high], "fits": len(chosen),
             **({key: float(np.median([abs(f[key]) for f in chosen])) for key in
                 ("orientation_deg", "spin_radps", "position_mm")} if chosen else {})})
-    main_training = summary["conditions"].get("main/frames_20/sigma_1.0", {}).get(
-        "training_shapes", {})
-    if "spin_radps" in main_training:
-        summary["decision"] = {
-            "spin_radps": main_training["spin_radps"]["median"],
-            "orientation_deg": main_training["orientation_deg"]["median"],
-            "position_mm": main_training["position_mm"]["median"],
-            "limits": {"spin_radps": 1.0, "orientation_deg": 3.0, "position_mm": 10.0},
-            "passed": bool(main_training["spin_radps"]["median"] <= 1.0
-                           and main_training["orientation_deg"]["median"] <= 3.0
-                           and main_training["position_mm"]["median"] <= 10.0),
-        }
+    main_training = summary["conditions"].get(main, {}).get("training_shapes", {})
+    if all(key in main_training for key in limits):
+        values = {key: main_training[key]["median"] for key in limits}
+        summary["decision"] = {"condition": main, **values, "limits": dict(limits),
+                               "passed": all(values[key] <= limits[key] for key in limits)}
     return summary
 
 

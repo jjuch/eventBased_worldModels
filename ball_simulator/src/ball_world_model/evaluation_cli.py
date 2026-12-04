@@ -45,6 +45,28 @@ def register_evaluation_command(app: typer.Typer) -> None:
         summary = run_ceiling(checkpoint, configs, output, windows_per_shape, workers)
         print(summary.get("decision"))
 
+    @app.command("structure-fit-ceiling")
+    def structure_fit_ceiling_command(
+        windows: Annotated[
+            Path, typer.Option("--windows", exists=True,
+                               help="windows.npz written by trajectory-fit-ceiling"),
+        ],
+        output: Annotated[Path, typer.Option("--output", "-o")],
+        workers: Annotated[int, typer.Option("--workers", min=1)] = 16,
+    ) -> None:
+        """Trajectory fit with the body's points and inertia unknown, on the windows of the
+        trajectory-fit ceiling (docs/experiments/structure_fit_plan.md). Resumable."""
+        import logging
+
+        from ball_world_model.evaluation.structure_fit import run_structure_ceiling
+
+        output.mkdir(parents=True, exist_ok=True)
+        logging.basicConfig(
+            level=logging.INFO, format="%(asctime)s %(message)s",
+            handlers=[logging.FileHandler(output / "run.log"), logging.StreamHandler()])
+        summary = run_structure_ceiling(windows, output, workers)
+        print(summary.get("decision"), summary.get("recursion"))
+
     @app.command("classical-feature-baseline")
     def classical_feature_baseline_command(
         windows: Annotated[
