@@ -1,5 +1,10 @@
 # Recursive observer (R1) on free-flight shape datasets
 
+> **Archived 4 December 2026.** R1 was built (`models/recursive_observer.py`, `models/belief.py`)
+> and trained on data version 1, where no observer learned orientation; it was stopped after 13
+> epochs and never evaluated. Its loop and pass limits carry over into
+> `docs/observer_architecture.md`. Kept for history; not current.
+
 Status: **decided 1 December 2026; data rendering, training queued.** Branch `recursive-observer`.
 
 ## Purpose

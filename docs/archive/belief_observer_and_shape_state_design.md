@@ -1,5 +1,10 @@
 # Design note: evaluator overlays, a belief observer with window measurements, and shape as state
 
+> **Archived 4 December 2026.** Superseded by `docs/observer_architecture.md`. Section 1 (evaluator
+> overlays) was built (commit 293d075). The measurements of section 2 still hold and are summarised
+> in the architecture document. The belief design of sections 3-5 is replaced there. Kept for
+> history; not current.
+
 Status: **design, 3 December 2026; to be agreed before any code.** Branch `recursive-observer`.
 
 Three parts, in the order they would be built: the evaluator draws what the observer sees (no

@@ -1,11 +1,12 @@
 # Symmetry-aware orientation loss on the free-flight shape datasets
 
-Status: **decided 2 December 2026; run queued.** Branch `recursive-observer`.
+Status: **record; closed 2 December 2026.** Branch `recursive-observer`. The symmetric loss is in
+use; the sphere diagnosis led to data version 2, whose pilot is at the end.
 
 ## Why
 
 The batch observer trained for 40 epochs on the free-flight shape datasets (plan:
-`recursive_observer_plan.md`) stayed at chance level for orientation, also on the training
+`docs/archive/recursive_observer_plan.md`) stayed at chance level for orientation, also on the training
 windows: median error 125-137 deg on the test split, while two random rotations differ by 132 deg.
 Scored modulo the shapes' symmetry it was still at chance (cube 44 deg against a chance level of
 42, tetrahedron 53 against 54, pyramid 87 against 93). Depth was nearly constant: the position

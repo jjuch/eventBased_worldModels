@@ -1,5 +1,10 @@
 # Design note: a second version of the free-flight shape data, and body-frame points
 
+> **Archived 4 December 2026.** Part 1 (data version 2) was rendered and is in use (`free_<shape>`
+> datasets, `runs/v2_batch_probed`); its pilot results are also in
+> `docs/experiments/symmetric_orientation_plan.md`. Part 2 (body-frame points) is replaced by
+> `docs/observer_architecture.md`. Kept for history; not current.
+
 Status: **design, 2 December 2026; to be agreed before any code.** Branch `recursive-observer`.
 
 Two decisions belong together: the data decides which features an object offers, and the body

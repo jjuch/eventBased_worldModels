@@ -1,7 +1,8 @@
 # Free-flight observer for the contact datasets
 
-Status: **trained and evaluated 1 December 2026; kept as the baseline.** Branch
-`free-flight-observer`. Outcome at the end.
+Status: **record; trained and evaluated 1 December 2026.** Branch `free-flight-observer`. Outcome
+at the end. Its walls-as-planes and derived-gap read-out carries over to contact (roadmap step 5);
+its shape code is replaced by body points (`docs/observer_architecture.md`).
 
 ## Purpose
 

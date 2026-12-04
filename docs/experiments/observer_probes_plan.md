@@ -1,7 +1,8 @@
 # Probing what the observer reads (data version 2)
 
-Status: **decided 2 December 2026; queued behind the render of data version 2.** Branch
-`recursive-observer`.
+Status: **record; done 3 December 2026 (outcome at the end).** Branch `recursive-observer`. The
+trained run, `v2_batch_probed`, is the baseline and first guess of
+`docs/observer_architecture.md`.
 
 ## Purpose
 

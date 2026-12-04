@@ -1,5 +1,10 @@
 # Seeing a rigid body: lessons from perception, photography, tomography and state estimation
 
+> **Archived 4 December 2026.** The literature is maintained in
+> `reports/261203_observer-probes/literature.tex` (chapter 2, with the outcome of the geometry
+> test); the design that followed is `docs/observer_architecture.md`; the decisions of section 8
+> are in `docs/roadmap.md`. Kept for history; not current.
+
 Status: **discussion note, 3 December 2026; decisions in section 8.** Branch
 `recursive-observer`. The geometry test of section 7 is planned in
 `experiments/trajectory_fit_ceiling_plan.md` and implemented in

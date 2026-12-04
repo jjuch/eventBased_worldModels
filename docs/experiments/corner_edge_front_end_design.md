@@ -1,8 +1,10 @@
 # Design note: a corner and edge front end for the trajectory fit
 
-Status: **design note, 4 December 2026; one measurement decided and run (sections 5, 5a).** Branch
-`recursive-observer`. Background: the geometry test (`trajectory_fit_ceiling_plan.md`, section
-Outcome) and `docs/seeing_rigid_bodies.md`.
+Status: **record, 4 December 2026.** The measurement (sections 5, 5a) is the record. The design
+of sections 3 and 4 is superseded by `docs/observer_architecture.md`: points are learned through
+a fixed-point loss, and classical channels are an ablation only. Branch `recursive-observer`.
+Background: the geometry test (`trajectory_fit_ceiling_plan.md`, section Outcome) and
+`docs/archive/seeing_rigid_bodies.md`.
 
 ## 1. Why
 

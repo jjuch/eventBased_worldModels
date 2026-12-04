@@ -55,6 +55,20 @@ tetrahedron with walls as planes, a shape latent and a derived gap.
   projected centre of mass: object-specific facts given as labels, which an unseen shape does not
   have (principle 10).
 
+Data version 2 and the turn to points (2-4 December 2026; current design:
+`docs/observer_architecture.md`):
+- Data version 2 (`free_<shape>`): free flight only, cameras independent of the object with
+  roll, randomised rooms, no markers. The batch observer trained on it (`v2_batch_probed`) is the
+  first to learn orientation and spin on these shapes: cube 27 mm, 14.5°, 7.8 rad/s; sphere
+  105° (chance 133°); box 111 mm, 74°. Its spin error is a per-window offset and its orientation
+  jumps between symmetric poses, so fusing its outputs over time cannot fix them.
+- Geometry test (no learning): one rigid trajectory fitted to body points with 1 px noise gives
+  1.0° and 0.35 rad/s, 30 times better than the batch observer; position 19 mm, limited by the
+  metric scale, which only the object's acceleration relative to the camera fixes. Short
+  sub-windows fitted recursively, each with the previous belief as prior, equal one joint fit.
+- Classical corner detection finds the body's corners to 0.37 px, but most detections lie on the
+  background: the information is in the frames, the selection must be learned.
+
 ## 2. Design principles
 
 1. **Kinematics is hard-coded or enforced, dynamics is learned.** How a pose evolves under a twist,
@@ -164,34 +178,21 @@ cameras that move independently of the object at 0.5–1.5 m with roll.
 Recurrent observer with uncertainty (mean and covariance in the SE(3) tangent space, plus `c`),
 updated every frame. Accept: uncertainty is calibrated and shrinks as motion is observed.
 
-Decided form (1 December 2026): the body latent is a Gaussian belief over the SE(3) state
-(pose, twist, acceleration), changed only by the exact SE(3) prediction and by Bayes' rule given
-measurements, plus a learned recurrent latent that decides how the frames are read (measurements,
-their noise, the process noise). Each frame: predict, crop where the prediction projects,
-correct. The same filter runs backwards in time; where forward and backward estimates disagree,
-the dynamics failed (a contact) or the state is not observable. The covariance is the confidence
-(an update could stop once it is small enough). The observer and the forecaster share one
-dynamics model.
-- R1 (`docs/experiments/recursive_observer_plan.md`): the belief and recurrent latent with the
-  current shape code, against the batch observer on free-flight shape datasets.
-- R2: the shape code replaced by learned body-frame points with appearance descriptors; the pose
-  measurement becomes the projection of those points (feature tracking on the object).
+The target (4 December 2026; design, steps and proposed pass limits:
+`docs/observer_architecture.md`): **one recursive observer whose latent is a belief over the
+SE(3) state plus a learned latent.** Per short sub-window: predict with the laws (exact SE(3)
+step, torque-free Euler equations, gravity of known magnitude); look where the body is predicted
+to project, at full resolution; measure body-fixed points (corners, edge ends, pattern marks)
+with a learned keypoint network, each with its uncertainty; update by iterated least squares over
+the sub-window with the belief as prior at its own time; update the learned latent. Position and
+velocity are scale-free with one log scale per body, and the body's points are states of the
+belief, so steps 2 and 3 are carried out inside this step. The points are trained by a fixed-point
+(reprojection) loss. The batch observer is the baseline and the first guess, not a second target.
 
-Revised direction (3 December 2026, `docs/seeing_rigid_bodies.md`): the measurement is not one
-frame but a short **sub-window**. Memoryless per-frame features (body-fixed points) of a few
-frames are explained by one rigid-body trajectory (exact kinematics, torque-free Euler
-equations, gravity of known magnitude, the pinhole camera), fitted by differentiable least
-squares. The fit's mean and information matrix are the belief; the next sub-window's fit uses it
-as prior, evaluated at the belief's own time so the dynamics stay exact (fixed-lag smoothing).
-Position and velocity are carried in scale-free coordinates with a separate log scale, so the
-size-depth ambiguity stays a straight line in the belief. Physics is the memory; perception has
-none. Many rigidly connected points fix a pose to well below one pixel each.
-- First, without learning, the geometry test (`docs/experiments/trajectory_fit_ceiling_plan.md`):
-  true body points with image noise, the fit's accuracy against frames used, noise and rotation
-  per frame. A synthetic check before it showed that independently fitted sub-windows cannot be
-  fused (one sub-window leaves the scale unbounded), while the recursive form reaches the joint
-  fit with calibrated uncertainty.
-- If the ceiling is good enough: a learned point front end with this solver, one training run.
+History: R1 (a per-frame Gaussian filter with the glimpse pose measurement, 1 December 2026) was
+trained only on data version 1 and never evaluated; the geometry test (3-4 December 2026,
+`docs/experiments/trajectory_fit_ceiling_plan.md`) replaced its per-frame measurement by the
+sub-window fit.
 
 ### Step 5: contact
 Wall planes from the static scene; contact GNN in the anchor frame over body-frame features;
@@ -242,7 +243,11 @@ Depends on: the Step 1 checks above, and the robustness question of C.
 - **Relative accelerations as targets:** mix Coriolis and centrifugal terms of the camera into the
   object's dynamics.
 - **A hand-built PnP or image-processing front end:** perception stays learned; structure lives in
-  the state and the losses.
+  the state and the losses. Measured on 4 December 2026: a classical corner detector locates the
+  body's corners to 0.37 px, but 66 % of its detections lie on the textured background
+  (`docs/experiments/corner_edge_front_end_design.md`). Classical channels are an ablation only.
+- **Improving the batch observer as a goal in itself:** it is the baseline and the first guess
+  of the recursive observer; every change belongs to the recursive observer's loop.
 - **Force laws in the model (Magnus or drag coefficients as heads):** would fit this simulator,
   teach nothing general. At most an interpretability probe.
 - **A constant-acceleration fit as the motion estimator:** wrong across contacts; evaluation
@@ -257,32 +262,25 @@ Depends on: the Step 1 checks above, and the robustness question of C.
 
 ## 6. Open questions
 
-- **The body latent** (1 December 2026). Agreed: the latent is an SE(3) element plus a part that
-  does not change under the group (body-frame quantities), and dynamics act only through the
-  group. Decided: the body-frame part is a **learned set of body-frame points with a common margin
-  radius**, compared against the shape code with decoders of the free-flight observer (baseline).
-  The points' support function is `max_k u·p_k + r`; projected points tie them to the image;
-  points near a wall are contact candidates; with uniform density (true in the simulator) their
-  hull gives the inertia per unit mass. The parts are coupled, not separate zones: a point at
-  distance `r` from the centre of mass moves at `|ω × r|`, so spin, size and the points' image
-  motion must agree, and a point must stay fixed in the body frame across frames, which rejects
-  features that do not move with the body (a highlight, a shadow). Rejected: features that
-  merely rotate with the body without being points (no control over what they encode).
-  Open: which signals replace the shape labels (consistency across frames, projection,
-  prediction, the zero gap at an impact), how the body frame is fixed for an unseen shape (centre
-  of mass as the point that moves on a parabola in free flight, principal axes from precession),
-  whether points also carry an appearance descriptor, and how evidence is pooled over frames.
+- **The body latent.** Decided (1 and 4 December 2026): an SE(3) belief plus body-frame points
+  in units of the body's size, with descriptors, plus a learned latent; dynamics act only through
+  the group. The points' support function `max_k u·p_k + r` gives contact geometry, their hull
+  the inertia per unit mass (uniform density). Design: `docs/observer_architecture.md`. Open:
+  how the body frame's axes are fixed for an unseen shape (principal axes from precession), and
+  which label-free signals replace the shape labels beyond the fixed-point loss (prediction, the
+  zero gap at an impact).
 - **Training shapes for perception:** decided to keep the current five shapes.
 - **Surface appearance:** polyhedra without markers, their texture randomised per render (as the
   rooms were) so that corners and edges, not a texture, carry the orientation. The sphere is the
   degenerate case (continuous symmetry, constant extent) but common, so it stays; it needs a
   pattern that breaks its symmetry. Open: one fixed pattern, or a random asymmetric one per render.
-- **Glimpse resolution:** at 1.5 m a 10 cm object spans about 23 px, three cells of the stride-8
-  maps the glimpse reads. Enough for shape, or does the read-out need finer maps?
+- **Crop resolution:** at 1.5 m a 10 cm object spans about 23 px, three cells of the stride-8
+  maps. Points need finer input: raw pixels or stride-2 maps (decision in the architecture).
 - How smooth must camera motion be for ego-motion to stay easy at 100 fps?
 - Does the camera head need its own pathway (global scene features) separate from the object read-out?
 - Uncertainty representation: Gaussian in the tangent space, or samples? A Gaussian in
-  scale-free coordinates was calibrated in the synthetic check; symmetric and mirror ambiguities
+  scale-free coordinates was nearly calibrated in the geometry test (66 % within 1σ, 91 % within
+  2σ); symmetric and mirror ambiguities
   are multimodal and still need several hypotheses.
 - **Motion blur:** a cue (it encodes velocity within one frame) or a nuisance? Deferred; the
   current renders have none.

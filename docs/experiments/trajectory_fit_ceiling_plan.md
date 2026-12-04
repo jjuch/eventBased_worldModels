@@ -1,7 +1,8 @@
 # Geometry test: how well can one rigid-body trajectory be fitted to the context frames?
 
-Status: **decided 3 December 2026, run before any learned front end.** Branch
-`recursive-observer`. Background: `docs/seeing_rigid_bodies.md`, sections 4 and 7.
+Status: **record; done 3 December 2026 (outcome at the end).** Branch `recursive-observer`.
+Background: `docs/archive/seeing_rigid_bodies.md`, sections 4 and 7. The design that followed:
+`docs/observer_architecture.md`.
 
 ## Question
 
