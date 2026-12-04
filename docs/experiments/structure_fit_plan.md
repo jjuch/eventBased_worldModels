@@ -168,8 +168,8 @@ about 10 by rigidity alone.
     spin:        min(2 × 13.3 rad/s, 2.98 rad/s) = 3.0 rad/s
 
 Both limits come from the second term (joint fit at 2 px): the classical reference is too weak
-to bind. Whether to use these or stricter limits is the author's choice, recorded in
-`docs/observer_architecture.md`.
+to bind. The author chose these for steps 1 and 2 (4 December 2026);
+recorded in `docs/observer_architecture.md`, section 5.
 
 ## Running
 

@@ -4,8 +4,7 @@ Status: **current design, 4 December 2026.** Branch `recursive-observer`. This i
 observer architecture the project builds. Every proposal is a step of it and says which part of
 the loop (section 3) it changes. The batch observer (`runs/v2_batch_probed`) is its baseline and
 its first guess, not a second target. Decided and open points: section 7. Steps 0 and 0b are
-done (section 2); step 0c is running; the pass limits of steps 1 and 2 await the author's
-choice (section 5).
+done (section 2); step 0c is running; the pass limits of steps 1 and 2 are fixed (section 5).
 
 It replaces four notes, now in `docs/archive/`: the belief and shape-state design, part 2 of the
 data-v2 design, the R1 plan and the literature note on seeing rigid bodies. Their measurements
@@ -185,23 +184,23 @@ held out.
 | 4 | shape: inertia from the points' hull, Euler's equations in the prediction; data with sizes and stretches varying per trajectory | step 3 | box from cube and stretch; angular acceleration of pyramid and box | render + GPU |
 | later | backward pass (disagreement marks a contact), contact flag in h | – | contact (roadmap step 5) | – |
 
-**Proposed pass limits** (to be fixed before each run; medians at the last context frame, test
+**Pass limits** (fixed 4 December 2026 for steps 1 and 2; medians at the last context frame, test
 split, training shapes, seed 0; the box reported without limits):
 
 - Step 0 (done): orientation ≤ 3° and spin ≤ 1 rad/s at 1 px and 20 frames: 2.0° and
   1.05 rad/s, spin narrowly above.
-- **The rule of section 7** gives orientation min(2 × 34.0°, 5.47°) = **5.5°** and spin
-  min(2 × 13.3, 2.98) = **3.0 rad/s**, both from the joint fit at 2 px. Whether steps 1 and 2 use
-  these or the stricter proposals below is the author's choice, not yet made.
-- Step 1: orientation and spin within the rule's limits (or stricter) with the learned points in
-  place of the true ones, scored with the step-0 solver and 0b's unlabelled alignment; matched
-  point reprojection residual ≤ 2 px.
+- **Rule of section 7:** orientation min(2 × 34.0°, 5.47°) = **5.5°** and spin
+  min(2 × 13.3, 2.98) = **3.0 rad/s**, both from the joint fit with unknown body at 2 px.
+  Chosen by the author for steps 1 and 2.
+- Step 1: orientation ≤ 5.5° and spin ≤ 3.0 rad/s with the learned points in place of the true
+  ones, scored with the step-0 solver and 0b's unlabelled alignment; matched point reprojection
+  residual ≤ 2 px.
 - Step 2, against `v2_batch_probed`:
 
   | criterion | limit |
   |---|---|
-  | orientation mod symmetry | ≤ 3° on cube, pyramid, tetrahedron; ≤ 10° on the sphere |
-  | spin | ≤ 2 rad/s |
+  | orientation mod symmetry | ≤ 5.5° (median over the training shapes; per shape reported) |
+  | spin | ≤ 3.0 rad/s |
   | position | ≤ the batch observer's, per shape (the absolute 10 mm waits for step 3) |
   | calibration | 1σ coverage 55-80 %, 2σ 90-98 % |
   | evidence accumulates | errors after 4 sub-windows below those after 1 |
@@ -230,8 +229,8 @@ Decided (4 December 2026):
 3. **Data with sizes and stretches per trajectory at step 4.**
 4. **Pass limits as tight as is realistic, set relative to what the images allow**, as measured
    without learning. Rule: limit = min(2 × classical reference, joint fit with unknown body at
-   2 px). Computed: 5.5° and 3.0 rad/s (section 5); the author has not yet chosen between these
-   and stricter limits.
+   2 px). Computed and chosen for steps 1 and 2: orientation ≤ 5.5°, spin ≤ 3.0 rad/s
+   (section 5).
 
 Open:
 5. The crop: raw pixels at full resolution (about 64-96 px around the body) or stride-2 maps.
