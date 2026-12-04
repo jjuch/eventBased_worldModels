@@ -92,3 +92,19 @@ def test_recursion_with_a_view_prior_recovers_the_body_without_noise():
     scored = structure_errors(result, window, ends[-1], result.belief.seen)
     assert scored["orientation_deg"] < 0.5
     assert scored["spin_radps"] < 0.5
+
+
+def test_a_long_first_update_fits_all_its_frames():
+    # The last SUB_WINDOW frames alone hold no detections: only a first update that really fits
+    # its first_frames frames has data to fit.
+    window = _window()
+    measured, detected = window.measure(0.0, 0)
+    first_frames = 3 * SUB_WINDOW
+    end = first_frames - 1
+    detected[end + 1 - SUB_WINDOW:end + 1] = False
+    result = recursive_structure_fit(window, [end], measured, detected, 1e-3,
+                                     window.first_guess(end), True, _unit(window),
+                                     first_frames=first_frames)
+    assert result is not None
+    scored = structure_errors(result, window, end, result.belief.seen)
+    assert scored["orientation_deg"] < 0.5

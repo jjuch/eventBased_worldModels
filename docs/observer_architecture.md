@@ -149,7 +149,7 @@ flight; its axes are fixed by the first frame.
 on the log scale (std 0.5) and none on the rest. Later sub-windows need no first guess. For an
 unknown body a 5-frame first fit fails (section 2, step 0). Measured (step 0c): a 15-frame first
 fit works; a learned view prior of the points (≤ 20 mm) works at the median with heavy tails.
-Which one the observer uses is open (section 7).
+Decided: the 15-frame first fit now, a learned view prior added from step 1 (section 7).
 
 **Symmetry.** Points carry identities through the descriptors and the predicted projection, so
 the fit follows one continuous pose; no symmetry group is needed at inference. Orientation is
@@ -244,10 +244,12 @@ Decided (4 December 2026):
    2 px). Computed and chosen for steps 1 and 2: orientation ≤ 5.5°, spin ≤ 3.0 rad/s
    (section 5).
 
+5. **How the recursion starts** (step 0c): a 15-frame first fit now, which needs no learning
+   and costs 0.15 s of delay; a learned single-view prior on the points is added from step 1
+   to test whether it shortens that wait (it must reach ≤ 20 mm).
+
 Open:
-5. The crop: raw pixels at full resolution (about 64-96 px around the body) or stride-2 maps.
-6. **How the recursion starts:** a 15-frame first fit (no learning, 0.15 s delay), a learned
-   view prior (≤ 20 mm, heavy tails), or both. Measured in step 0c.
+6. The crop: raw pixels at full resolution (about 64-96 px around the body) or stride-2 maps.
 
 ## 8. Code
 
