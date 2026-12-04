@@ -67,6 +67,32 @@ def register_evaluation_command(app: typer.Typer) -> None:
         summary = run_structure_ceiling(windows, output, workers)
         print(summary.get("decision"), summary.get("recursion"))
 
+    @app.command("classical-reference")
+    def classical_reference_command(
+        windows: Annotated[
+            Path, typer.Option("--windows", exists=True,
+                               help="windows.npz written by trajectory-fit-ceiling"),
+        ],
+        datasets: Annotated[
+            Path, typer.Option("--datasets", exists=True, file_okay=False,
+                               help="workspace folder holding the rendered datasets"),
+        ],
+        output: Annotated[Path, typer.Option("--output", "-o")],
+        workers: Annotated[int, typer.Option("--workers", min=1)] = 16,
+    ) -> None:
+        """Classical corners followed across frames, split by rigidity and fitted with the body
+        unknown: the reference for pass limits (docs/experiments/structure_fit_plan.md)."""
+        import logging
+
+        from ball_world_model.evaluation.classical_reference import run_reference
+
+        output.mkdir(parents=True, exist_ok=True)
+        logging.basicConfig(
+            level=logging.INFO, format="%(asctime)s %(message)s",
+            handlers=[logging.FileHandler(output / "run.log"), logging.StreamHandler()])
+        summary = run_reference(windows, datasets, output, workers)
+        print(summary["groups"].get("training_shapes"))
+
     @app.command("classical-feature-baseline")
     def classical_feature_baseline_command(
         windows: Annotated[
