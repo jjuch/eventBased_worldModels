@@ -243,7 +243,6 @@ Decided (4 December 2026):
    without learning. Rule: limit = min(2 × classical reference, joint fit with unknown body at
    2 px). Computed and chosen for steps 1 and 2: orientation ≤ 5.5°, spin ≤ 3.0 rad/s
    (section 5).
-
 5. **How the recursion starts** (step 0c): a 15-frame first fit now, which needs no learning
    and costs 0.15 s of delay; a learned single-view prior on the points is added from step 1
    to test whether it shortens that wait (it must reach ≤ 20 mm).
