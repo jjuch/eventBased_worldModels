@@ -475,7 +475,7 @@ def recursive_structure_fit(window: Window, ends: list[int], measured: np.ndarra
     results: dict[int, StructureFit] = {}
     latest_end = None
     for end in ends:
-        spec = FitSpec(max(end + 1 - lag, earliest), end)
+        spec = FitSpec(earliest if latest_end is None else max(end + 1 - lag, earliest), end)
         observed = detected[spec.first:spec.last + 1].any(axis=0)
         before = spec.first - 1
         if latest_end is None:
