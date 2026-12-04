@@ -1,6 +1,6 @@
 # How good must a prior on the body's points be for the recursion to work? (step 0c)
 
-Status: **decided 4 December 2026; running.** Branch `recursive-observer`. Design:
+Status: **record, 4 December 2026** (outcome below). Branch `recursive-observer`. Design:
 `docs/observer_architecture.md`, section 5. Follows `structure_fit_plan.md` (steps 0 and 0b).
 
 ## Question
@@ -65,7 +65,61 @@ windows:
 Per shape and the held-out box are reported too, and the share of windows where the
 condition's fit failed (`missing`). Position is reported, not judged.
 
-## Running
+## Outcome (4 December 2026)
+
+Results: `runs/v2_batch_probed/structure_prior/` (`summary.json`, `results.jsonl`).
+
+**A bug, found and fixed before reading.** In the first full run the long starts were not what
+they claimed: the first update fitted only the last 5 of its 10 or 15 frames (the lag limit was
+applied to it too). Found because "long start 15" was far worse than the 15-frame joint fit of
+step 0; fixed in commit `2b41c88`, all 300 windows rerun. The first run is kept in
+`structure_prior/first_run_long_start_bug/`; the view- and compact-prior conditions came out
+identical in both runs. The smoke test's long-start numbers in the disclosure above came from the
+bug too.
+
+Medians and 75th percentiles, training shapes (240 windows), σ = 1 px. Reference: the joint
+20-frame fit. Ratio = median / reference median; holds if both ratios ≤ 2.
+
+| condition | orientation (p75) | spin (p75) | ratios | holds | shape | failed fits |
+|---|---|---|---|---|---|---|
+| joint fit, 20 frames (reference) | 2.00° (4.6) | 1.05 rad/s (2.2) | | | 18 mm | 0 |
+| view prior 2 mm | 2.50° (11.9) | 1.29 (6.8) | 1.25 / 1.22 | yes | 2.5 mm | 4 |
+| view prior 5 mm | 2.68° (22.1) | 1.31 (9.6) | 1.34 / 1.25 | yes | 4.4 mm | 3 |
+| view prior 10 mm | 2.69° (18.1) | 1.70 (9.4) | 1.34 / 1.61 | yes | 6.5 mm | 2 |
+| view prior 20 mm | 3.23° (36.0) | 1.90 (14.9) | 1.61 / 1.81 | yes | 15 mm | 7 |
+| compact prior | 25.3° (63.0) | 11.6 (55.7) | 12.6 / 11.0 | no | 58 mm | 3 |
+| long start 10 frames | 3.87° (35.5) | 2.14 (11.0) | 1.93 / 2.03 | no (spin, narrowly) | 56 mm | 1 |
+| long start 15 frames | 2.31° (7.4) | 1.25 (2.9) | 1.15 / 1.19 | yes | 45 mm | 0 |
+
+For scale: the bodies' points lie at an RMS distance of 86-87 mm from the centre (sphere
+50 mm), so 20 mm is about a quarter of the body's size.
+
+Per shape (orientation / spin medians):
+
+| | joint 20 | view 2 mm | view 20 mm | long start 15 |
+|---|---|---|---|---|
+| cube | 1.53° / 0.62 | 1.47 / 0.79 | 1.92 / 0.96 | 1.48 / 0.83 |
+| pyramid | 2.01 / 1.29 | 2.40 / 1.31 | 2.60 / 1.49 | 2.73 / 1.23 |
+| tetrahedron | 1.69 / 0.90 | 1.53 / 0.84 | 2.89 / 1.52 | 1.84 / 0.94 |
+| sphere | 4.94 / 1.75 | 15.2 / 7.04 | 35.6 / 11.2 | 7.70 / 2.89 |
+| box (held out) | 1.61 / 1.03 | 2.03 / 1.46 | 3.04 / 2.80 | 2.21 / 1.44 |
+
+Reading, by the rules fixed above:
+
+1. **Required accuracy of a learned lift: 20 mm** (the largest std tested; all held). But the
+   medians hide heavy tails: the 75th percentile is 12-36° with a view prior, against 4.6° for
+   the joint fit, and the sphere fails at every std (11-36°). A view prior fixes the points
+   but not the first 5-frame fit's other ambiguities (spin from 5 frames, wrong minima).
+2. **The generic compact prior does not hold** (25°, 12 rad/s): a prior that holds for every
+   body carries too little to start the recursion. It works on the cube only (2.1°).
+3. **A 15-frame first fit holds**, with the best tails of all recursive conditions (p75 7.4°,
+   2.9 rad/s) and every fit succeeding; 10 frames narrowly fails in spin (2.03×). Its cost is
+   delay: the first estimate comes after 15 frames (0.15 s at 100 fps), and after that every 5.
+   Its shape error is larger than the joint fit's (45 against 18 mm), without hurting the pose.
+
+Not tested, and the obvious next combination: a view prior together with a longer first fit, or
+a first fit that keeps several hypotheses for its first 10-15 frames. Both target the tails.
+
 
 ```bash
 R=local_experiments/rollout_a/runs/v2_batch_probed

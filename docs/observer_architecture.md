@@ -3,8 +3,8 @@
 Status: **current design, 4 December 2026.** Branch `recursive-observer`. This is the one
 observer architecture the project builds. Every proposal is a step of it and says which part of
 the loop (section 3) it changes. The batch observer (`runs/v2_batch_probed`) is its baseline and
-its first guess, not a second target. Decided and open points: section 7. Steps 0 and 0b are
-done (section 2); step 0c is running; the pass limits of steps 1 and 2 are fixed (section 5).
+its first guess, not a second target. Decided and open points: section 7. Steps 0, 0b and 0c
+are done (section 2); the pass limits of steps 1 and 2 are fixed (section 5).
 
 It replaces four notes, now in `docs/archive/`: the belief and shape-state design, part 2 of the
 data-v2 design, the R1 plan and the literature note on seeing rigid bodies. Their measurements
@@ -76,7 +76,17 @@ the same windows, with the body's points and inertia unknowns of the fit too:
   belief as Gaussian prior, give 28.7° and 13.9 rad/s; re-fitting the last 10 frames (fixed-lag)
   gives 41.8° and 16.4 rad/s. With the points unknown, a 5-frame fit's posterior is far from
   Gaussian, so the belief drifts in scale and the sphere loses its orientation. With the
-  points known the same recursion equals the joint fit (above). Step 0c measures what fixes it.
+  points known the same recursion equals the joint fit (above).
+
+**What the first update needs** (step 0c, `docs/experiments/shape_prior_plan.md`; medians,
+training shapes; the joint 20-frame fit is 2.0° and 1.05 rad/s):
+- a **15-frame first fit**, then 5-frame updates: 2.3°, 1.25 rad/s, the best tails (p75 7.4°)
+  and no failed fit; costs 15 frames of delay before the first estimate. 10 frames: 3.9°,
+  2.1 rad/s, narrowly outside 2× in spin;
+- a **view prior on the points** (one view's 3D layout, true identities, noise 2-20 mm per
+  coordinate; bodies about 87 mm in RMS radius): every std up to 20 mm holds at the median
+  (2.5-3.2°, 1.3-1.9 rad/s), but the tails are heavy (p75 12-36°) and the sphere fails;
+- a **generic compact prior** (points within the body's size of its centre): fails, 25°.
 
 **Classical reference** (step 0b, the same solver fed by classical corners followed across
 frames and split by rigidity; same plan): 34.0° (sphere excluded), 13.3 rad/s, 200 mm: no
@@ -100,8 +110,9 @@ rigidity address; finding corners on the body is not the hard part.
 4. Scale needs a good estimate of the camera's acceleration; without it position stays where the
    batch observer is.
 5. The first update cannot be a plain 5-frame fit of an unknown body summarised as a Gaussian.
-   It needs a prior on the points, a longer first fit (delay), or a belief that keeps several
-   hypotheses; step 0c chooses.
+   A 15-frame first fit works without any learned prior (at 15 frames' delay); a learned
+   single-view lift of the points works at the median if its error is ≤ 20 mm, but leaves
+   heavy tails. A generic prior does not suffice. Once started, 5-frame updates hold.
 6. A classical front end is no reference to aim at: the pass limits come from the geometry test
    at 2 px (section 5).
 
@@ -136,8 +147,9 @@ flight; its axes are fixed by the first frame.
 
 **First sub-window.** The batch observer's pose and twist are the first guess, with a weak prior
 on the log scale (std 0.5) and none on the rest. Later sub-windows need no first guess. For an
-unknown body this alone fails (section 2, step 0); what is added to the first update (a prior on
-the points, a longer first fit, or several hypotheses) is decided by step 0c.
+unknown body a 5-frame first fit fails (section 2, step 0). Measured (step 0c): a 15-frame first
+fit works; a learned view prior of the points (≤ 20 mm) works at the median with heavy tails.
+Which one the observer uses is open (section 7).
 
 **Symmetry.** Points carry identities through the descriptors and the predicted projection, so
 the fit follows one continuous pose; no symmetry group is needed at inference. Orientation is
@@ -177,7 +189,7 @@ held out.
 |---|---|---|---|---|
 | 0 | geometry test with unknown body points and unknown inertia (no learning; the geometry test's 300 windows of data version 2, no new render) | geometry test | does the ceiling hold when the points are estimated too? | done: joint fit near the ceiling, recursion fails |
 | 0b | classical reference: corners followed, split by rigidity, fitted by the step-0 solver | batch observer | what do images allow without learning? | done: no better than the batch observer |
-| 0c | the recursion of step 0 with a view prior on the points (2-20 mm), a generic compact prior, or a 10-15-frame first fit (`docs/experiments/shape_prior_plan.md`) | step-0 joint fit | what must the first update get to make the recursion work? | running |
+| 0c | the recursion of step 0 with a view prior on the points (2-20 mm), a generic compact prior, or a 10-15-frame first fit (`docs/experiments/shape_prior_plan.md`) | step-0 joint fit | what must the first update get to make the recursion work? | done: 15-frame start holds; view prior ≤ 20 mm holds at the median, heavy tails; compact prior fails |
 | 1 | measure: keypoint network on the full-resolution crop, trained by the fixed-point loss with true poses; its points into the step-0 solver, true camera | geometry test at 1-2 px; batch observer | do learned points reach the geometry test's ceiling? | GPU, ~1 day |
 | 2 | the whole loop: look at the prediction, measure, update with the belief as prior, latent; fixed-point loss with estimated poses | `v2_batch_probed` | does the recursive SE(3) latent beat the batch observer? | GPU, ~1-2 days |
 | 3 | the camera as a body: its motion from the static scene's points, found and fitted by the same machinery | step 2 | does the ruler come back (position, scale)? | GPU |
@@ -234,6 +246,8 @@ Decided (4 December 2026):
 
 Open:
 5. The crop: raw pixels at full resolution (about 64-96 px around the body) or stride-2 maps.
+6. **How the recursion starts:** a 15-frame first fit (no learning, 0.15 s delay), a learned
+   view prior (≤ 20 mm, heavy tails), or both. Measured in step 0c.
 
 ## 8. Code
 
