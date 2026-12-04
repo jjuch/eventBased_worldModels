@@ -407,12 +407,13 @@ def first_prior(dimension: int, unknown_inertia: bool, size: bool) -> np.ndarray
 
 
 def joint_fit(window: Window, spec: FitSpec, measured: np.ndarray, detected: np.ndarray,
-              sigma: float, start: State, unknown_inertia: bool, unit: Callable,
+              sigma: float, start: State, unknown_inertia: bool, unit: Callable | None,
               start_points: np.ndarray | None = None, robust_px: float | None = None
               ) -> StructureFit | None:
     """One fit over the frames of ``spec`` from ``start`` and its mirror in depth, the points
     back-projected (or ``start_points``, given in the true body frame and metres: they are
-    turned into each start's frame). ``unit(points mask) -> float`` sets the size convention."""
+    turned into each start's frame). ``unit(points mask) -> float`` sets the size convention;
+    None: the back-projected start points' RMS distance (a body of unknown size)."""
     frames = slice(spec.first, spec.last + 1)
     observed = detected[frames].any(axis=0)
     inertia = np.zeros(INERTIA) if unknown_inertia else None
@@ -430,8 +431,10 @@ def joint_fit(window: Window, spec: FitSpec, measured: np.ndarray, detected: np.
         dimension = STATE + 3 * detected.shape[1] + INERTIA
         prior = BodyBelief(start, candidates[0][1], inertia,
                            first_prior(dimension, True, size=False))
+    size = (unit(observed) if unit is not None else
+            float(np.sqrt(np.mean(np.sum(candidates[0][1][observed] ** 2, axis=-1)))))
     return fit_structure(window, spec, measured, detected, sigma, candidates, prior=prior,
-                         gauge=Gauge(observed, unit(observed)), robust_px=robust_px)
+                         gauge=Gauge(observed, size), robust_px=robust_px)
 
 
 def recursive_structure_fit(window: Window, ends: list[int], measured: np.ndarray,
@@ -507,23 +510,24 @@ def labelled_alignment(estimated: np.ndarray, true: np.ndarray) -> np.ndarray:
     return u @ correction @ vt
 
 
-def structure_errors(result: StructureFit, window: Window, frame: int, used: np.ndarray,
-                     alignment: np.ndarray | None = None) -> dict:
+def structure_errors(result: StructureFit, window: Window, frame: int,
+                     used: np.ndarray | None = None, alignment: np.ndarray | None = None
+                     ) -> dict:
     """The errors of ``trajectory_fit.errors`` with the orientation expressed in the true body
-    frame: the estimated points ``used`` [K] are aligned to the true ones by rotation
-    (``alignment``, or the labelled Kabsch solution). Adds the shape error: RMS distance of the
-    aligned points, at the true size (mm)."""
+    frame through ``alignment`` A (estimated points ~ A true points). Without A: the estimated
+    points ``used`` [K] are labelled by the true ones, A is their Kabsch rotation, and the shape
+    error is added (RMS distance of the aligned points at the true size, mm)."""
     belief = result.belief
-    estimated = belief.points[used]
-    true = window.points[used]
+    extra = {}
     if alignment is None:
+        estimated, true = belief.points[used], window.points[used]
         alignment = labelled_alignment(estimated, true)
+        extra["shape_mm"] = 1e3 * float(np.sqrt(np.mean(np.sum(
+            (estimated - true @ alignment.T) ** 2, axis=-1))))
     state = State(belief.state.rotation @ alignment, belief.state.position,
                   belief.state.angular_velocity, belief.state.linear_velocity,
                   belief.state.log_scale)
-    record = errors(state, result.covariance[:STATE, :STATE], window, frame)
-    record["shape_mm"] = 1e3 * float(np.sqrt(np.mean(np.sum(
-        (estimated - true @ alignment.T) ** 2, axis=-1))))
+    record = errors(state, result.covariance[:STATE, :STATE], window, frame) | extra
     return record | {"rms_px": result.rms_px, "mirror_won": result.mirror_won,
                      "iterations": result.iterations}
 
@@ -556,36 +560,43 @@ def run_window(window: Window, index: int) -> dict:
         scale 1 is the true size (a choice of unit; the scale itself is fitted)."""
         return float(np.sqrt(np.mean(np.sum(window.points[which] ** 2, axis=-1))))
 
-    def store(name: str, result: StructureFit | None) -> None:
-        record["fits"][name] = None if result is None else structure_errors(
-            result, window, last, result.belief.seen)
+    def attempt(name: str, function: Callable, *arguments, **keywords) -> None:
+        """Run one condition; a numerical failure costs only this condition (kept as missing,
+        its error in ``condition_errors``)."""
+        try:
+            result = function(*arguments, **keywords)
+            if isinstance(result, StructureFit):
+                result = structure_errors(result, window, last, result.belief.seen)
+            elif result is not None:
+                result = errors(result.state, result.covariance, window, last) | {
+                    "rms_px": result.rms_px, "mirror_won": result.mirror_won,
+                    "iterations": result.iterations}
+            record["fits"][name] = result
+        except (np.linalg.LinAlgError, ValueError, FloatingPointError) as error:
+            record["fits"][name] = None
+            record.setdefault("condition_errors", {})[name] = repr(error)
 
     start = window.first_guess(last)
     spec = FitSpec(0, last)
+    ends = list(range(SUB_WINDOW - 1, last + 1, SUB_WINDOW))
     for sigma in SIGMAS:
         measured, detected = window.measure(sigma, index)
-        store(f"points_inertia/frames_20/sigma_{sigma}",
-              joint_fit(window, spec, measured, detected, sigma, start, True, unit))
+        data = (measured, detected, sigma)
+        attempt(f"points_inertia/frames_20/sigma_{sigma}", joint_fit, window, spec, *data,
+                start, True, unit)
         if sigma != 1.0:
             continue
         for frames in (5, 10, 15):
-            store(f"points_inertia/frames_{frames}/sigma_1.0",
-                  joint_fit(window, FitSpec(last + 1 - frames, last), measured, detected, sigma,
-                            start, True, unit))
-        store("points_from_truth/frames_20/sigma_1.0",
-              joint_fit(window, spec, measured, detected, sigma, start, True, unit,
-                        start_points=window.points))
-        ends = list(range(SUB_WINDOW - 1, last + 1, SUB_WINDOW))
+            attempt(f"points_inertia/frames_{frames}/sigma_1.0", joint_fit, window,
+                    FitSpec(last + 1 - frames, last), *data, start, True, unit)
+        attempt("points_from_truth/frames_20/sigma_1.0", joint_fit, window, spec, *data, start,
+                True, unit, start_points=window.points)
         for lag in (SUB_WINDOW, LAG):
-            store(f"points_inertia/recursive_lag_{lag}/sub_windows_{len(ends)}/sigma_1.0",
-                  recursive_structure_fit(window, ends, measured, detected, sigma,
-                                          window.first_guess(ends[0]), True, unit, lag))
-        known = fit(window, spec, measured, detected, sigma,
-                    [start, mirror_in_depth(start, window.camera_rotation[last])])
-        record["fits"]["known/frames_20/sigma_1.0"] = None if known is None else errors(
-            known.state, known.covariance, window, last) | {
-                "rms_px": known.rms_px, "mirror_won": known.mirror_won,
-                "iterations": known.iterations}
+            attempt(f"points_inertia/recursive_lag_{lag}/sub_windows_{len(ends)}/sigma_1.0",
+                    recursive_structure_fit, window, ends, *data, window.first_guess(ends[0]),
+                    True, unit, lag)
+        attempt("known/frames_20/sigma_1.0", fit, window, spec, *data,
+                [start, mirror_in_depth(start, window.camera_rotation[last])])
     record["seconds"] = time.time() - started
     return record
 
