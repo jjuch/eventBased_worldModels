@@ -28,6 +28,7 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -110,6 +111,19 @@ class StructureFit:
     mirror_won: bool
     iterations: int
     weights: np.ndarray  # [T, K] of the fitted frames (1 without a robust loss)
+
+
+@dataclass(frozen=True)
+class PointPrior:
+    """What is believed about the body's points before any motion is seen, for the first
+    update: a mean [K, 3] (scale-free, in the start's body frame) and a std per point [K]
+    (inf: nothing known). ``view``: a 3D estimate of the points seen in one view (as a learned
+    lift from an image would give); it starts the points and, holding their depth order,
+    decides the mirror ambiguity, so no mirrored start is tried."""
+
+    mean: np.ndarray
+    std: np.ndarray
+    view: bool
 
 
 @dataclass(frozen=True)
@@ -440,7 +454,8 @@ def joint_fit(window: Window, spec: FitSpec, measured: np.ndarray, detected: np.
 def recursive_structure_fit(window: Window, ends: list[int], measured: np.ndarray,
                             detected: np.ndarray, sigma: float, start: State,
                             unknown_inertia: bool, unit: Callable, lag: int = SUB_WINDOW,
-                            robust_px: float | None = None) -> StructureFit | None:
+                            robust_px: float | None = None, first_frames: int = SUB_WINDOW,
+                            point_prior: PointPrior | None = None) -> StructureFit | None:
     """Updates at ``ends`` (SUB_WINDOW frames apart), each re-fitting the measurements of the
     last ``lag`` frames (not before the first sub-window) with the belief of the update that
     ended just before them as prior, carried to its own time. ``lag`` = SUB_WINDOW: each frame
@@ -448,10 +463,11 @@ def recursive_structure_fit(window: Window, ends: list[int], measured: np.ndarra
     frames, so only older frames are summarised as a Gaussian (the fixed-lag smoother of
     sliding-window odometry); the delay is the same.
 
-    The first update starts from ``start`` and its mirror in depth. An update with nothing
-    before its frames has a weak size prior (the first guess's log scale) and the gauge; later
-    updates start from the latest belief carried forward, newly seen points back-projected."""
-    earliest = ends[0] + 1 - SUB_WINDOW
+    The first update fits ``first_frames`` frames and starts from ``start`` and its mirror in
+    depth; ``point_prior`` adds a prior on the points to it. An update with nothing before its
+    frames has a weak size prior (the first guess's log scale) and the gauge; later updates
+    start from the latest belief carried forward, newly seen points back-projected."""
+    earliest = ends[0] + 1 - first_frames
     count = detected.shape[1]
     dimension = STATE + 3 * count + (INERTIA if unknown_inertia else 0)
     size_prior = first_prior(dimension, unknown_inertia, size=True)
@@ -465,10 +481,16 @@ def recursive_structure_fit(window: Window, ends: list[int], measured: np.ndarra
         if latest_end is None:
             guess = (window.inertia if initial_inertia is None
                      else inertia_matrix(initial_inertia))
-            candidates = [(state, back_project(window, spec, measured, detected, state, guess,
-                                               observed), initial_inertia)
-                          for state in (start, mirror_in_depth(start,
-                                                               window.camera_rotation[end]))]
+            starts = [start]
+            if point_prior is None or not point_prior.view:
+                starts.append(mirror_in_depth(start, window.camera_rotation[end]))
+            candidates = []
+            for state in starts:
+                points = back_project(window, spec, measured, detected, state, guess, observed)
+                if point_prior is not None and point_prior.view:
+                    known = np.isfinite(point_prior.std)
+                    points[known] = point_prior.mean[known]
+                candidates.append((state, points, initial_inertia))
             gauge = Gauge(observed, unit(observed))
         else:
             belief = results[latest_end].belief
@@ -489,7 +511,14 @@ def recursive_structure_fit(window: Window, ends: list[int], measured: np.ndarra
             prior = BodyBelief(old.state, old.points, old.inertia, old.information,
                                float(window.time[before] - window.time[end]))
         else:
-            prior = BodyBelief(start, candidates[0][1], candidates[0][2], size_prior)
+            information = size_prior.copy()
+            mean = candidates[0][1].copy()
+            if latest_end is None and point_prior is not None:
+                for point in np.flatnonzero(np.isfinite(point_prior.std)):
+                    block = slice(STATE + 3 * point, STATE + 3 * point + 3)
+                    information[block, block] = point_prior.std[point] ** -2 * np.eye(3)
+                    mean[point] = point_prior.mean[point]
+            prior = BodyBelief(start, mean, candidates[0][2], information)
         result = fit_structure(window, spec, measured, detected, sigma, candidates,
                                prior=prior, gauge=gauge, robust_px=robust_px)
         if result is None:
@@ -542,40 +571,54 @@ RECURSIVE = "points_inertia/recursive_lag_{lag}/sub_windows_4/sigma_1.0"
 RECURSION_FACTOR = 2.0  # the recursive form holds if within this factor of the joint fit
 
 
-def run_window(window: Window, index: int) -> dict:
-    """Every condition of the plan for one window (body points unknown)."""
+def _attempt(record: dict, window: Window, name: str, function: Callable, *arguments,
+             **keywords) -> None:
+    """Run one condition and store its errors at the last frame in ``record["fits"]``; a
+    numerical failure costs only this condition (kept as missing, its error in
+    ``condition_errors``)."""
     last = len(window.time) - 1
-    started = time.time()
+    try:
+        result = function(*arguments, **keywords)
+        if isinstance(result, StructureFit):
+            result = structure_errors(result, window, last, result.belief.seen)
+        elif result is not None:
+            result = errors(result.state, result.covariance, window, last) | {
+                "rms_px": result.rms_px, "mirror_won": result.mirror_won,
+                "iterations": result.iterations}
+        record["fits"][name] = result
+    except (np.linalg.LinAlgError, ValueError, FloatingPointError) as error:
+        record["fits"][name] = None
+        record.setdefault("condition_errors", {})[name] = repr(error)
+
+
+def _record(window: Window, index: int) -> dict:
+    last = len(window.time) - 1
     record = {"index": index, "shape": window.shape, "trajectory_id": window.trajectory_id,
               "rotation_per_frame_rad": float(np.linalg.norm(
                   window.true_angular_velocity[last]) * np.diff(window.time).mean()),
               "half_symmetry_angle_rad": 0.5 * smallest_symmetry_angle(window.symmetries),
               "fits": {}}
     record["model_check_at_truth_px"], record["model_check_px"] = model_check(window)
-    if record["model_check_px"] > MODEL_CHECK_PX:
-        return record | {"seconds": time.time() - started}
+    return record
 
+
+def _true_unit(window: Window) -> Callable:
     def unit(which: np.ndarray) -> float:
         """Size convention: the true points' RMS distance from the centre of mass, so that
         scale 1 is the true size (a choice of unit; the scale itself is fitted)."""
         return float(np.sqrt(np.mean(np.sum(window.points[which] ** 2, axis=-1))))
+    return unit
 
-    def attempt(name: str, function: Callable, *arguments, **keywords) -> None:
-        """Run one condition; a numerical failure costs only this condition (kept as missing,
-        its error in ``condition_errors``)."""
-        try:
-            result = function(*arguments, **keywords)
-            if isinstance(result, StructureFit):
-                result = structure_errors(result, window, last, result.belief.seen)
-            elif result is not None:
-                result = errors(result.state, result.covariance, window, last) | {
-                    "rms_px": result.rms_px, "mirror_won": result.mirror_won,
-                    "iterations": result.iterations}
-            record["fits"][name] = result
-        except (np.linalg.LinAlgError, ValueError, FloatingPointError) as error:
-            record["fits"][name] = None
-            record.setdefault("condition_errors", {})[name] = repr(error)
 
+def run_window(window: Window, index: int) -> dict:
+    """Every condition of the plan for one window (body points unknown)."""
+    last = len(window.time) - 1
+    started = time.time()
+    record = _record(window, index)
+    if record["model_check_px"] > MODEL_CHECK_PX:
+        return record | {"seconds": time.time() - started}
+    unit = _true_unit(window)
+    attempt = partial(_attempt, record, window)
     start = window.first_guess(last)
     spec = FitSpec(0, last)
     ends = list(range(SUB_WINDOW - 1, last + 1, SUB_WINDOW))
@@ -608,6 +651,108 @@ def _run_indexed(item: tuple[int, Window]) -> dict:
     except Exception as error:  # one failing window must not stop the experiment
         return {"index": index, "shape": window.shape, "trajectory_id": window.trajectory_id,
                 "error": repr(error)}
+
+
+# --------------------------------------------------------------------------------------
+# How good must a prior on the body's points be for the recursion to hold?
+# --------------------------------------------------------------------------------------
+
+VIEW_PRIOR_MM = (2.0, 5.0, 10.0, 20.0)
+LONG_STARTS = (10, 15)  # frames of a first update fitted before recursing
+
+
+def view_prior(window: Window, start: State, frame: int, seen: np.ndarray, std_m: float,
+               seed: int) -> PointPrior:
+    """The points ``seen`` [K] in ``frame`` with their true 3D layout as seen from the camera,
+    placed in the start's body frame and perturbed by independent noise ``std_m`` (m, per
+    coordinate): a stand-in for a learned single-view lift of that accuracy. The layout seen
+    from the camera fixes the orientation relative to the camera, as a single view does."""
+    alignment = start.rotation.T @ window.true_rotation[frame]
+    noise = np.random.default_rng(seed).normal(0.0, std_m, window.points.shape)
+    return PointPrior(window.points @ alignment.T + noise,
+                      np.where(seen, std_m, np.inf), view=True)
+
+
+def compact_prior(window: Window, seen: np.ndarray, unit: float) -> PointPrior:
+    """A prior that holds for any body: its points lie within about its size of its centre.
+    Mean the centre, std unit / sqrt(3) per coordinate, so the expected squared distance is
+    unit^2: no information beyond the size convention itself."""
+    return PointPrior(np.zeros(window.points.shape),
+                      np.where(seen, unit / np.sqrt(3.0), np.inf), view=False)
+
+
+PRIOR_REFERENCE = "points_inertia/frames_20/sigma_1.0"
+
+
+def run_prior_window(window: Window, index: int) -> dict:
+    """The recursion (four 5-frame updates) with priors on the points of the first update, and
+    with longer first updates, against the joint fit over all frames (body unknown, σ = 1)."""
+    last = len(window.time) - 1
+    started = time.time()
+    record = _record(window, index)
+    if record["model_check_px"] > MODEL_CHECK_PX:
+        return record | {"seconds": time.time() - started}
+    unit = _true_unit(window)
+    attempt = partial(_attempt, record, window)
+    sigma = 1.0
+    measured, detected = window.measure(sigma, index)
+    data = (measured, detected, sigma)
+    attempt(PRIOR_REFERENCE, joint_fit, window, FitSpec(0, last), *data,
+            window.first_guess(last), True, unit)
+    ends = list(range(SUB_WINDOW - 1, last + 1, SUB_WINDOW))
+    start = window.first_guess(ends[0])
+    seen = detected[ends[0]]
+    for std_mm in VIEW_PRIOR_MM:
+        prior = view_prior(window, start, ends[0], seen, 1e-3 * std_mm, index)
+        attempt(f"view_prior_{std_mm:g}mm/recursive_lag_5/sub_windows_4/sigma_1.0",
+                recursive_structure_fit, window, ends, *data, start, True, unit,
+                point_prior=prior)
+    first = detected[ends[0] + 1 - SUB_WINDOW:ends[0] + 1].any(axis=0)
+    attempt("compact_prior/recursive_lag_5/sub_windows_4/sigma_1.0", recursive_structure_fit,
+            window, ends, *data, start, True, unit,
+            point_prior=compact_prior(window, first, unit(first)))
+    for frames in LONG_STARTS:
+        long_ends = [frames - 1, *range(frames - 1 + SUB_WINDOW, last + 1, SUB_WINDOW)]
+        attempt(f"long_start_{frames}/recursive_lag_5/sigma_1.0", recursive_structure_fit,
+                window, long_ends, *data, window.first_guess(long_ends[0]), True, unit,
+                first_frames=frames)
+    record["seconds"] = time.time() - started
+    return record
+
+
+def _run_prior_indexed(item: tuple[int, Window]) -> dict:
+    index, window = item
+    try:
+        return run_prior_window(window, index)
+    except Exception as error:  # one failing window must not stop the experiment
+        return {"index": index, "shape": window.shape, "trajectory_id": window.trajectory_id,
+                "error": repr(error)}
+
+
+def run_prior_test(windows_path: Path, output: Path, workers: int = 16) -> dict:
+    """The point-prior test on every window of ``windows.npz``; resumable; writes
+    results.jsonl and summary.json, with whether each recursive condition stays within
+    RECURSION_FACTOR of the joint fit (training shapes, medians)."""
+    output.mkdir(parents=True, exist_ok=True)
+    with np.load(windows_path, allow_pickle=True) as stored:
+        windows = list(stored["windows"])
+        baselines = stored["baselines"].item()
+    results = run_resumable(windows, _run_prior_indexed, output / "results.jsonl", workers)
+    summary = summarise(results, baselines, main=PRIOR_REFERENCE)
+    joint = summary["conditions"].get(PRIOR_REFERENCE, {}).get("training_shapes", {})
+    summary["recursion"] = {}
+    for name, groups in summary["conditions"].items():
+        recursive = groups.get("training_shapes", {})
+        if name == PRIOR_REFERENCE or not all(
+                key in recursive and key in joint for key in ("orientation_deg", "spin_radps")):
+            continue
+        ratios = {key: recursive[key]["median"] / joint[key]["median"]
+                  for key in ("orientation_deg", "spin_radps")}
+        summary["recursion"][name] = ratios | {
+            "factor": RECURSION_FACTOR, "missing": recursive["missing"],
+            "holds": all(value <= RECURSION_FACTOR for value in ratios.values())}
+    (output / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    return summary
 
 
 def run_resumable(items: list, worker: Callable, results_path: Path, workers: int) -> list[dict]:

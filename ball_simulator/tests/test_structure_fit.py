@@ -1,5 +1,6 @@
 """Fitting a rigid-body trajectory together with the body's unknown points and inertia: the
-analytic point Jacobian, recovery without noise, and the inertia parametrisation."""
+analytic point Jacobian, recovery without noise (joint, and recursive with a prior on the
+points), and the inertia parametrisation."""
 
 from __future__ import annotations
 
@@ -8,6 +9,7 @@ from test_trajectory_fit import _window
 
 from ball_world_model.evaluation.structure_fit import (
     STATE,
+    SUB_WINDOW,
     BodyBelief,
     Gauge,
     _Problem,
@@ -17,7 +19,9 @@ from ball_world_model.evaluation.structure_fit import (
     inertia_parameters,
     joint_fit,
     labelled_alignment,
+    recursive_structure_fit,
     structure_errors,
+    view_prior,
 )
 from ball_world_model.evaluation.trajectory_fit import FitSpec
 
@@ -74,3 +78,17 @@ def test_joint_fit_recovers_state_shape_and_inertia_without_noise():
     expected = alignment @ window.inertia @ alignment.T
     np.testing.assert_allclose(inertia_matrix(result.belief.inertia),
                                3.0 * expected / np.trace(expected), atol=0.01)
+
+
+def test_recursion_with_a_view_prior_recovers_the_body_without_noise():
+    window = _window()
+    last = len(window.time) - 1
+    measured, detected = window.measure(0.0, 0)
+    ends = list(range(SUB_WINDOW - 1, last + 1, SUB_WINDOW))
+    start = window.first_guess(ends[0])
+    prior = view_prior(window, start, ends[0], detected[ends[0]], 1e-3, 0)
+    result = recursive_structure_fit(window, ends, measured, detected, 1e-3, start, True,
+                                     _unit(window), point_prior=prior)
+    scored = structure_errors(result, window, ends[-1], result.belief.seen)
+    assert scored["orientation_deg"] < 0.5
+    assert scored["spin_radps"] < 0.5

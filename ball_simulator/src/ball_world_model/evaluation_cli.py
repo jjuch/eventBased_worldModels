@@ -67,6 +67,28 @@ def register_evaluation_command(app: typer.Typer) -> None:
         summary = run_structure_ceiling(windows, output, workers)
         print(summary.get("decision"), summary.get("recursion"))
 
+    @app.command("structure-prior-test")
+    def structure_prior_test_command(
+        windows: Annotated[
+            Path, typer.Option("--windows", exists=True,
+                               help="windows.npz written by trajectory-fit-ceiling"),
+        ],
+        output: Annotated[Path, typer.Option("--output", "-o")],
+        workers: Annotated[int, typer.Option("--workers", min=1)] = 16,
+    ) -> None:
+        """Recursive fit of an unknown body with priors on its points, and with longer first
+        updates (docs/experiments/shape_prior_plan.md). Resumable."""
+        import logging
+
+        from ball_world_model.evaluation.structure_fit import run_prior_test
+
+        output.mkdir(parents=True, exist_ok=True)
+        logging.basicConfig(
+            level=logging.INFO, format="%(asctime)s %(message)s",
+            handlers=[logging.FileHandler(output / "run.log"), logging.StreamHandler()])
+        summary = run_prior_test(windows, output, workers)
+        print(summary.get("recursion"))
+
     @app.command("classical-reference")
     def classical_reference_command(
         windows: Annotated[
