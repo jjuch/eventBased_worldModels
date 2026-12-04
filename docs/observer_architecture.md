@@ -3,8 +3,8 @@
 Status: **current design, 4 December 2026.** Branch `recursive-observer`. This is the one
 observer architecture the project builds. Every proposal is a step of it and says which part of
 the loop (section 3) it changes. The batch observer (`runs/v2_batch_probed`) is its baseline and
-its first guess, not a second target. Not yet agreed: the pass limits and decisions in sections
-5 and 7.
+its first guess, not a second target. Decided and open points: section 7; the concrete pass
+limits of section 5 are not yet agreed.
 
 It replaces four notes, now in `docs/archive/`: the belief and shape-state design, part 2 of the
 data-v2 design, the R1 plan and the literature note on seeing rigid bodies. Their measurements
@@ -149,10 +149,10 @@ held out.
 
 | step | changes | baseline | question | cost |
 |---|---|---|---|---|
-| 0 | geometry test with unknown body points and unknown inertia (no learning) | geometry test | does the ceiling hold when the points are estimated too? | CPU, hours |
+| 0 | geometry test with unknown body points and unknown inertia (no learning; the geometry test's 300 windows of data version 2, no new render) | geometry test | does the ceiling hold when the points are estimated too? | CPU, hours |
 | 1 | measure: keypoint network on the full-resolution crop, trained by the fixed-point loss with true poses; its points into the step-0 solver, true camera | geometry test at 1-2 px; batch observer | do learned points reach the geometry test's ceiling? | GPU, ~1 day |
 | 2 | the whole loop: look at the prediction, measure, update with the belief as prior, latent; fixed-point loss with estimated poses | `v2_batch_probed` | does the recursive SE(3) latent beat the batch observer? | GPU, ~1-2 days |
-| 3 | the camera as a body: its motion from the static scene's points in the same machinery, or given as the action | step 2 | does the ruler come back (position, scale)? | GPU |
+| 3 | the camera as a body: its motion from the static scene's points, found and fitted by the same machinery | step 2 | does the ruler come back (position, scale)? | GPU |
 | 4 | shape: inertia from the points' hull, Euler's equations in the prediction; data with sizes and stretches varying per trajectory | step 3 | box from cube and stretch; angular acceleration of pyramid and box | render + GPU |
 | later | backward pass (disagreement marks a contact), contact flag in h | – | contact (roadmap step 5) | – |
 
@@ -186,16 +186,20 @@ split, training shapes, seed 0; the box reported without limits):
   rigid trajectory through the points.
 - **Gravity not built in** (same note): reversed on 3 December 2026; its magnitude is a law.
 
-## 7. Decisions for the author
+## 7. Decisions
 
-1. The camera in step 3: observed through the static scene's points (principle 4, one machinery
-   for every body) or given as the action (principle 8; a robot knows its own motion, a human
-   has the vestibular sense). Until then position cannot reach 10 mm.
-2. The crop: raw pixels at full resolution (about 64-96 px around the body) or stride-2 maps.
-3. Number of points K (proposal: 16; a cube shows at most 7 corners at once) and sub-window
-   length S (proposal: 5, report 3-10).
-4. When to render data with sizes and stretches per trajectory (step 4).
-5. The pass limits of section 5.
+Decided (4 December 2026):
+1. **Camera motion from the static scene's points** (principle 4: one machinery for every body).
+   Until step 3, position cannot reach 10 mm.
+2. **K = 16 points** (a cube shows at most 7 corners at once), **sub-window S = 5 frames**
+   (report 3-10).
+3. **Data with sizes and stretches per trajectory at step 4.**
+4. **Pass limits as tight as is realistic, set relative to what the images allow**, as measured
+   without learning (the geometry test, classical detectors). The concrete limits of section 5
+   are still proposals.
+
+Open:
+5. The crop: raw pixels at full resolution (about 64-96 px around the body) or stride-2 maps.
 
 ## 8. Code
 
