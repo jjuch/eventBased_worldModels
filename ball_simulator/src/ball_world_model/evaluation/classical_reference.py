@@ -276,10 +276,11 @@ def run_window(window: Window, index: int, datasets: Path) -> dict:
                       "on_corner": int(sum(c[1] for c, k in zip(candidate_truth, kept,
                                                                 strict=True) if k))}
     metric = np.exp(result.belief.state.log_scale) * result.belief.points[kept]
-    # Orientation needs at least 3 kept points that a fit placed at finite positions; the
-    # sphere's true pattern points are not modelled.
-    orientation_scored = (window.shape != "sphere" and kept.sum() >= 3
-                          and bool(np.isfinite(metric).all()))
+    # Orientation needs at least 3 kept points at finite distances (a diverged fit has none);
+    # the sphere's true pattern points are not modelled.
+    with np.errstate(over="ignore", invalid="ignore"):
+        finite = bool(np.isfinite(np.square(metric).sum()))
+    orientation_scored = window.shape != "sphere" and kept.sum() >= 3 and finite
     alignment = (unlabelled_alignment(metric, window.points) if orientation_scored
                  else np.eye(3))
     scored = structure_errors(result, window, last, alignment=alignment)
