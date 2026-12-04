@@ -18,6 +18,8 @@ Where to look for the truth, in this order. If two documents disagree, the highe
 | `experiments/observer_probes_plan.md` | done 3 Dec 2026; `v2_batch_probed`, the baseline |
 | `experiments/trajectory_fit_ceiling_plan.md` | done 3 Dec 2026; the geometry test |
 | `experiments/corner_edge_front_end_design.md` | done 4 Dec 2026; classical detectors measured (its design part superseded) |
+| `experiments/structure_fit_plan.md` | done 4 Dec 2026; steps 0 and 0b: unknown body, classical reference, pass-limit rule |
+| `experiments/shape_prior_plan.md` | running; step 0c: what the recursion's first update needs |
 | `experiments/a_rollout_plan.md` | proposed 30 Nov 2026, not approved; experiment A (dynamics with contact, on simulator states) |
 
 ## Elsewhere

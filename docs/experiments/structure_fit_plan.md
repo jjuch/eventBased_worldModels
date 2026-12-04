@@ -1,7 +1,6 @@
 # Geometry test with an unknown body, and a classical reference (steps 0 and 0b)
 
-Status: **decided 4 December 2026; step 0 running, step 0b implemented next.** Branch
-`recursive-observer`. Design: `docs/observer_architecture.md`, section 5, steps 0 and 0b.
+Status: **record, 4 December 2026** (outcome below). Branch `recursive-observer`. Design: `docs/observer_architecture.md`, section 5, steps 0 and 0b.
 
 ## Questions
 
@@ -101,6 +100,76 @@ The first term is the author's rule ("twice as bad as classical"); the second ke
 tight when the classical pipeline fails. Steps 1 and 2 use these limits, computed once both runs
 are done and written into `docs/observer_architecture.md` before any training. Step 1 scores
 its learned points with the same solver and the same unlabelled orientation alignment as 0b.
+
+## Outcome (4 December 2026)
+
+Results: `runs/v2_batch_probed/structure_fit/` and `classical_reference/` (`summary.json`,
+`results.jsonl`). Medians, training shapes (240 windows), σ = 1 px unless stated.
+
+### Step 0: unknown body
+
+| condition | orientation | spin | position | shape |
+|---|---|---|---|---|
+| points and inertia known, 20 frames | 1.02° | 0.34 rad/s | 19 mm | - |
+| unknown, joint, 20 frames | 2.00° | 1.05 rad/s | 46 mm | 18 mm |
+| unknown, joint, 15 frames | 2.63° | 1.64 rad/s | 96 mm | 20 mm |
+| unknown, joint, 10 frames | 5.11° | 4.45 rad/s | 318 mm | 22 mm |
+| unknown, joint, 5 frames | 15.3° | 16.4 rad/s | 1131 mm | 34 mm |
+| unknown, points started at the truth | 1.82° | 0.92 rad/s | 34 mm | 12 mm |
+| unknown, σ = 0.5 / 2 / 4 px | 1.00 / 5.47 / 11.6° | 0.43 / 2.98 / 7.30 rad/s | | |
+| recursive, lag 5 (232/240 fits) | 28.7° | 13.9 rad/s | 226 mm | 89 mm |
+| recursive, lag 10 (227/240 fits) | 41.8° | 16.4 rad/s | 185 mm | 78 mm |
+| batch observer (first guess) | 34.6° | 8.7 rad/s | 32 mm | - |
+
+Held-out box, unknown, joint 20 frames: 1.61°, 1.03 rad/s, 33 mm. Per shape (joint, 20
+frames): cube 1.53° / 0.62 rad/s, pyramid 2.01° / 1.29, tetrahedron 1.69° / 0.90, sphere
+4.94° / 1.75.
+
+Reading:
+
+1. **The ceiling holds in orientation, narrowly not in spin:** 2.00° ≤ 3°, but 1.05 rad/s >
+   1 rad/s. Not passed by the rule as written. Not knowing the body costs about a factor 2 in
+   orientation and 3 in spin over 20 frames; started at the true points the fit is barely
+   better (1.82°, 0.92 rad/s), so the loss is information, not initialisation. Accuracy falls
+   fast with fewer frames: 15 frames is still usable, 10 frames is not.
+2. **The recursion does not hold:** lag 5 is 14× (orientation) and 13× (spin) worse than the
+   joint fit, lag 10 is 21× and 16×. Re-fitting more raw frames does not help. Cause: with the
+   points unknown, a 5-frame fit's posterior is far from Gaussian (one window: actual cost 212
+   at the recursive solution, against ~53 predicted by the Gaussian belief), so carrying it as
+   a Gaussian prior drifts the scale and loses the sphere's orientation. A Gaussian belief
+   cannot be bootstrapped from 5 frames of an unknown body. Step 0c
+   (`shape_prior_plan.md`) measures what prior, or what longer first update, fixes this.
+
+### Step 0b: classical reference
+
+| | orientation | spin | position | fits |
+|---|---|---|---|---|
+| training shapes (orientation without the sphere) | 34.0° | 13.3 rad/s | 200 mm | 219/240 |
+| cube | 25.9° | 2.34 rad/s | 84 mm | |
+| pyramid | 57° | 4.61 rad/s | | |
+| tetrahedron | 35° | 4.92 rad/s | | |
+| sphere | - | 43.7 rad/s | 592 mm | |
+| box (held out) | 30.6° | 7.0 rad/s | | |
+
+Per window: 25 tracks, 14 kept by the fit (weight ≥ 0.5); of the kept, 69 % on the body and
+46 % on a true corner. Rigidity split, object precision / recall by track length: 3-4 frames
+0.68 / 0.88 (4010 tracks), 5-9 frames 0.70 / 0.97 (1766), 10-20 frames 0.84 / 1.00 (263).
+
+Reading: the classical pipeline is no better than the batch observer's first guess. Its
+limits are the front end, not the solver: under half of the points it keeps are real corners,
+a third are off the body, and short tracks cannot be told from the background (precision 0.68
+at 3-4 frames). Tracks long enough to be split reliably (10+ frames) are rare (likely
+cause, not measured: the bodies turn fast, so corners change appearance or turn away). "How many frames tell object from background":
+about 10 by rigidity alone.
+
+### Pass limits by the rule
+
+    orientation: min(2 × 34.0°, 5.47°) = 5.5°
+    spin:        min(2 × 13.3 rad/s, 2.98 rad/s) = 3.0 rad/s
+
+Both limits come from the second term (joint fit at 2 px): the classical reference is too weak
+to bind. Whether to use these or stricter limits is the author's choice, recorded in
+`docs/observer_architecture.md`.
 
 ## Running
 

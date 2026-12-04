@@ -3,8 +3,9 @@
 Status: **current design, 4 December 2026.** Branch `recursive-observer`. This is the one
 observer architecture the project builds. Every proposal is a step of it and says which part of
 the loop (section 3) it changes. The batch observer (`runs/v2_batch_probed`) is its baseline and
-its first guess, not a second target. Decided and open points: section 7; the concrete pass
-limits of section 5 are not yet agreed.
+its first guess, not a second target. Decided and open points: section 7. Steps 0 and 0b are
+done (section 2); step 0c is running; the pass limits of steps 1 and 2 await the author's
+choice (section 5).
 
 It replaces four notes, now in `docs/archive/`: the belief and shape-state design, part 2 of the
 data-v2 design, the R1 plan and the literature note on seeing rigid bodies. Their measurements
@@ -65,6 +66,25 @@ trajectory fitted to true body points with 1 px noise, true camera, 20 frames, t
 What it assumed and a learned front end must supply: the body's points (its shape up to scale),
 their identities across frames, and its inertia.
 
+**Geometry test with an unknown body** (step 0, no learning; `docs/experiments/structure_fit_plan.md`):
+the same windows, with the body's points and inertia unknowns of the fit too:
+- joint fit over 20 frames: orientation 2.0°, spin 1.05 rad/s, position 46 mm (box 1.6°,
+  1.03 rad/s); about twice the known-body ceiling in orientation, three times in spin. Started at
+  the true points it is barely better (1.8°, 0.92 rad/s): the loss is information, not
+  initialisation. 15 frames: 2.6°, 1.6 rad/s; 10 frames: 5.1°, 4.5 rad/s;
+- noise 0.5 / 2 / 4 px: 1.0° / 5.5° / 11.6°, spin 0.43 / 2.98 / 7.3 rad/s;
+- **the recursion fails for an unknown body:** four 5-frame updates, each with the previous
+  belief as Gaussian prior, give 28.7° and 13.9 rad/s; re-fitting the last 10 frames (fixed-lag)
+  gives 41.8° and 16.4 rad/s. With the points unknown, a 5-frame fit's posterior is far from
+  Gaussian, so the belief drifts in scale and the sphere loses its orientation. With the
+  points known the same recursion equals the joint fit (above). Step 0c measures what fixes it.
+
+**Classical reference** (step 0b, the same solver fed by classical corners followed across
+frames and split by rigidity; same plan): 34.0° (sphere excluded), 13.3 rad/s, 200 mm: no
+better than the batch observer. The front end limits it: of the points the fit keeps, 69 % lie
+on the body and 46 % on a true corner; the rigidity split's object precision is 0.68 for tracks
+of 3-4 frames and 0.84 for 10-20 frames, which are rare.
+
 **Classical corner detection on the same frames** (a measuring stick, not a component;
 `docs/experiments/corner_edge_front_end_design.md`): 83 % of visible corners found, 0.37 px from
 the truth, so sub-pixel points are in these images. But only 26 % of detections lie on a true
@@ -80,6 +100,11 @@ rigidity address; finding corners on the body is not the hard part.
 3. Frames are combined by a rigid trajectory, not by averaging per-frame poses.
 4. Scale needs a good estimate of the camera's acceleration; without it position stays where the
    batch observer is.
+5. The first update cannot be a plain 5-frame fit of an unknown body summarised as a Gaussian.
+   It needs a prior on the points, a longer first fit (delay), or a belief that keeps several
+   hypotheses; step 0c chooses.
+6. A classical front end is no reference to aim at: the pass limits come from the geometry test
+   at 2 px (section 5).
 
 ## 3. The loop
 
@@ -111,7 +136,9 @@ states. The body frame's origin is the centre of mass, the point that moves on a
 flight; its axes are fixed by the first frame.
 
 **First sub-window.** The batch observer's pose and twist are the first guess, with a weak prior
-on the log scale (std 0.5) and none on the rest. Later sub-windows need no first guess.
+on the log scale (std 0.5) and none on the rest. Later sub-windows need no first guess. For an
+unknown body this alone fails (section 2, step 0); what is added to the first update (a prior on
+the points, a longer first fit, or several hypotheses) is decided by step 0c.
 
 **Symmetry.** Points carry identities through the descriptors and the predicted projection, so
 the fit follows one continuous pose; no symmetry group is needed at inference. Orientation is
@@ -149,7 +176,9 @@ held out.
 
 | step | changes | baseline | question | cost |
 |---|---|---|---|---|
-| 0 | geometry test with unknown body points and unknown inertia (no learning; the geometry test's 300 windows of data version 2, no new render) | geometry test | does the ceiling hold when the points are estimated too? | CPU, hours |
+| 0 | geometry test with unknown body points and unknown inertia (no learning; the geometry test's 300 windows of data version 2, no new render) | geometry test | does the ceiling hold when the points are estimated too? | done: joint fit near the ceiling, recursion fails |
+| 0b | classical reference: corners followed, split by rigidity, fitted by the step-0 solver | batch observer | what do images allow without learning? | done: no better than the batch observer |
+| 0c | the recursion of step 0 with a view prior on the points (2-20 mm), a generic compact prior, or a 10-15-frame first fit (`docs/experiments/shape_prior_plan.md`) | step-0 joint fit | what must the first update get to make the recursion work? | running |
 | 1 | measure: keypoint network on the full-resolution crop, trained by the fixed-point loss with true poses; its points into the step-0 solver, true camera | geometry test at 1-2 px; batch observer | do learned points reach the geometry test's ceiling? | GPU, ~1 day |
 | 2 | the whole loop: look at the prediction, measure, update with the belief as prior, latent; fixed-point loss with estimated poses | `v2_batch_probed` | does the recursive SE(3) latent beat the batch observer? | GPU, ~1-2 days |
 | 3 | the camera as a body: its motion from the static scene's points, found and fitted by the same machinery | step 2 | does the ruler come back (position, scale)? | GPU |
@@ -159,9 +188,14 @@ held out.
 **Proposed pass limits** (to be fixed before each run; medians at the last context frame, test
 split, training shapes, seed 0; the box reported without limits):
 
-- Step 0: orientation ≤ 3° and spin ≤ 1 rad/s at 1 px and 20 frames, as in the geometry test.
-- Step 1: the same limits with the learned points in place of the true ones; matched point
-  reprojection residual ≤ 2 px.
+- Step 0 (done): orientation ≤ 3° and spin ≤ 1 rad/s at 1 px and 20 frames: 2.0° and
+  1.05 rad/s, spin narrowly above.
+- **The rule of section 7** gives orientation min(2 × 34.0°, 5.47°) = **5.5°** and spin
+  min(2 × 13.3, 2.98) = **3.0 rad/s**, both from the joint fit at 2 px. Whether steps 1 and 2 use
+  these or the stricter proposals below is the author's choice, not yet made.
+- Step 1: orientation and spin within the rule's limits (or stricter) with the learned points in
+  place of the true ones, scored with the step-0 solver and 0b's unlabelled alignment; matched
+  point reprojection residual ≤ 2 px.
 - Step 2, against `v2_batch_probed`:
 
   | criterion | limit |
@@ -195,8 +229,9 @@ Decided (4 December 2026):
    (report 3-10).
 3. **Data with sizes and stretches per trajectory at step 4.**
 4. **Pass limits as tight as is realistic, set relative to what the images allow**, as measured
-   without learning (the geometry test, classical detectors). The concrete limits of section 5
-   are still proposals.
+   without learning. Rule: limit = min(2 × classical reference, joint fit with unknown body at
+   2 px). Computed: 5.5° and 3.0 rad/s (section 5); the author has not yet chosen between these
+   and stricter limits.
 
 Open:
 5. The crop: raw pixels at full resolution (about 64-96 px around the body) or stride-2 maps.
@@ -209,4 +244,6 @@ Open:
 | loop: predict, look, measure, update, latent; forward and backward | `models/recursive_observer.py` | built for the glimpse pose measurement; step 2 replaces measure and update |
 | sub-window fit with prior at its own time, scale-free coordinates | `evaluation/trajectory_fit.py` | built, NumPy/SciPy, true points; step 0 extends it, step 2 ports it to a differentiable form |
 | first guess | `models/observer.py` (batch observer) | built; `runs/v2_batch_probed` |
+| sub-window fit with the body's points and inertia unknown; recursion with priors on the points | `evaluation/structure_fit.py` | built, NumPy/SciPy (steps 0 and 0c) |
 | measuring stick for points | `evaluation/classical_features.py` | built; scoring against projected true corners |
+| classical reference: tracks, rigidity split, fit with the body unknown | `evaluation/classical_reference.py` | built (step 0b) |
