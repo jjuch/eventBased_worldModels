@@ -146,3 +146,60 @@ mkdir -p $R/trajectory_fit_ceiling && setsid nohup env OMP_NUM_THREADS=1 ball_wo
 It writes the collected windows (GPU, a few minutes), one result line per window (resumable:
 the same command continues an interrupted run), `summary.json`, figures and `run.log`. Detached,
 it does not depend on an open session.
+
+## Outcome (3 December 2026)
+
+Run: 300 windows (60 per shape), finished; output in
+`runs/v2_batch_probed/trajectory_fit_ceiling/` (`summary.json`, `results.jsonl`, figures). The
+model check passed on every window (noise-free fit residual at most 0.045 px). Two windows (one
+pyramid, one box) stopped with a numerical error (SVD did not converge) and are excluded: 239
+training-shape and 59 box windows remain.
+
+**Decision rule: not met.** Training shapes, 20 frames, σ = 1 px, true camera:
+
+| | median | limit | batch observer, same windows |
+|---|---|---|---|
+| spin | 0.35 rad/s | ≤ 1 | 8.7 rad/s |
+| orientation modulo symmetry | 1.0° | ≤ 3° | 34.6° (sphere included) |
+| position | 19.4 mm | ≤ 10 mm | 31.8 mm |
+
+Spin and orientation pass by a wide margin; position fails. The breakdown says what to change
+first: the metric scale, not the geometry.
+
+- The position error lies along the viewing ray (19.4 of 19.4 mm) and follows the scale error
+  (rank correlation 0.87; median scale error 1.9 %). With the size known, position falls to
+  5.9 mm at unchanged orientation (1.0°) and spin (0.35 rad/s).
+- The ruler is the object's acceleration relative to the camera, gravity minus the camera's
+  acceleration (camera acceleration median 2.1 m/s²). Its component across the viewing ray sets
+  the scale error: 2.8 % at 4–7 m/s², 1.8 % at 9–11 m/s², 0.75 % above 11 m/s².
+- Noise: σ = 0.5 / 2 / 4 px gives 9.4 / 42 / 61 mm, 0.48 / 2.0 / 4.0° and 0.17 / 0.74 /
+  1.3 rad/s.
+
+Other conditions (training shapes, σ = 1 px; position, orientation, spin):
+
+| condition | position (mm) | orientation (°) | spin (rad/s) |
+|---|---|---|---|
+| main, 5 / 10 / 15 / 20 frames | 528 / 87 / 38 / 19 | 2.5 / 1.6 / 1.2 / 1.0 | 1.9 / 0.72 / 0.41 / 0.35 |
+| recursive, 2 / 3 / 4 sub-windows | 82 / 39 / 21 | 1.6 / 1.2 / 1.0 | 0.73 / 0.42 / 0.35 |
+| fused independent fits, 2 / 3 / 4 | 239 / 289 / 301 | 1.8 / 1.6 / 1.7 | 0.81 / 0.55 / 0.60 |
+| size known, 5 / 10 / 20 frames | 12.7 / 7.5 / 5.9 | 2.5 / 1.6 / 1.0 | 1.8 / 0.71 / 0.35 |
+| no ruler, 20 frames | 242 (scale 25 %) | 1.0 | 0.34 |
+| estimated camera, 20 frames | 233 | 2.0 | 0.84 |
+| estimated gravity direction, 20 frames | 21.7 | 1.0 | 0.34 |
+
+- The recursive fit equals the joint fit at every length; fusing independent fits fails, with
+  badly calibrated covariances (6 % of positions within 1σ at 4 sub-windows).
+- Orientation and spin are good after 10 frames; position needs the ruler's time.
+- The batch observer's camera translation destroys the ruler; its 3° gravity-direction error
+  costs about 2 mm.
+- Held-out box, 20 frames: 14.4 mm, 0.84°, 0.33 rad/s (recursive: 15.9 mm, 0.75°, 0.32 rad/s).
+- Per shape, 20 frames: sphere 20 mm, 2.1°, 0.93 rad/s, wrong minimum in 12 % of windows; cube,
+  pyramid and tetrahedron 0.74–0.92° and 0.28–0.29 rad/s without wrong minima; position worst on
+  the tetrahedron (27 mm).
+- Training shapes overall: wrong minima 2.9 %, mirror start won in 18 %; covariance slightly
+  overconfident (66 % within 1σ, 91 % within 2σ, against 68 % and 95 %).
+- Rotation per frame stayed below 0.78 of half the smallest symmetry angle (median 0.35): the
+  data does not reach the frame-rate limit, so this run does not test it.
+
+What this does not show: the fit was given the true body points, i.e. the shape and inertia up
+to scale, with identities followed across frames. A learned front end has to supply both.

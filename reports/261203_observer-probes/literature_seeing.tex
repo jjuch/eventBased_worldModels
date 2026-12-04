@@ -276,8 +276,82 @@ position in metres, the belief became confident in a wrong scale. It worked once
 velocity were carried in scale-free coordinates (divided by the scale, the inverse-depth idea of
 \cite{civera2008inverse}) and the prior was evaluated at the belief's own time, so that the dynamics
 stay exact: four sub-windows of five frames reached 9--31\,mm, $0.4$--$0.8^\circ$ and
-$0.3$--$0.4$\,rad/s with position $z$-scores below 2. The run on the real windows is in progress;
-its results will be added to a later version of this document.
+$0.3$--$0.4$\,rad/s with position $z$-scores below 2.
+
+\paragraph{Corrections before the real run counted.} The first real run failed the model check on
+every window and was stopped. The batch observer's gravity direction is about $3^\circ$ off on
+this data, which is about 1\,px over a window; the fits now use the true direction and the
+observer's direction became a separate condition. The simulator's stored velocities differ from
+the exact free flight through its stored positions by $gh/2 = 0.98$\,mm/s (its fixed step
+$h = 0.2$\,ms), so the model check fits the noise-free points from the truth instead of comparing
+at the stored state.
+
+\section{Outcome of the geometry test}
+\label{sec:seeing-outcome}
+
+All 300 windows were fitted; the model check passed on every one (residual at most 0.045\,px).
+Two windows stopped with a numerical error and are excluded, leaving 239 training-shape and 59 box
+windows.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lrrr}
+\toprule
+training shapes, 20 frames, $\sigma=1$\,px & median & limit & batch observer \\
+\midrule
+spin (rad/s) & 0.35 & $\le 1$ & 8.7 \\
+orientation modulo symmetry ($^\circ$) & 1.0 & $\le 3$ & 34.6 \\
+position (mm) & 19.4 & $\le 10$ & 31.8 \\
+\bottomrule
+\end{tabular}
+\caption{The decision rule: spin and orientation pass, position fails. The observer's orientation
+error includes the sphere.}
+\end{table}
+
+\paragraph{What the test establishes.} If body-fixed points can be located to about a pixel and
+followed from frame to frame, one rigid-body trajectory fitted to them recovers orientation to
+$1^\circ$ and spin to $0.35$\,rad/s: about 30 and 25 times better than the observer of the report.
+The bistable mirror ambiguity and the symmetric poses cost little: the fit ends in a wrong minimum
+in 2.9\,\% of windows (the sphere, with only twelve surface points, in 12\,\%), and the mirror
+start wins in 18\,\%. The covariance is nearly calibrated (66\,\% of positions within $1\sigma$,
+91\,\% within $2\sigma$). The held-out box behaves like the training shapes (14.4\,mm,
+$0.84^\circ$, 0.33\,rad/s), because nothing in the solver is trained.
+
+\paragraph{Why position fails.} The position error lies along the viewing ray and follows the
+scale error (rank correlation 0.87, median scale error 1.9\,\%). With the size known, position
+falls to 5.9\,mm at unchanged orientation and spin. The geometry delivers; the ruler is weak. What
+fixes the scale is the object's acceleration relative to the camera, gravity minus the camera's
+own acceleration, across the viewing ray: the median scale error is 2.8\,\% at 4--7\,m/s$^2$,
+1.8\,\% at 9--11\,m/s$^2$ and 0.75\,\% above 11\,m/s$^2$.
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{Yrrr}
+\toprule
+condition (training shapes, $\sigma = 1$\,px) & position (mm) & orientation ($^\circ$) & spin (rad/s) \\
+\midrule
+joint fit, 5 / 10 / 15 / 20 frames & 528 / 87 / 38 / 19 & 2.5 / 1.6 / 1.2 / 1.0 & 1.9 / 0.72 / 0.41 / 0.35 \\
+recursive, 2 / 3 / 4 sub-windows of 5 frames & 82 / 39 / 21 & 1.6 / 1.2 / 1.0 & 0.73 / 0.42 / 0.35 \\
+independent fits fused, 2 / 3 / 4 & 239 / 289 / 301 & 1.8 / 1.6 / 1.7 & 0.81 / 0.55 / 0.60 \\
+size known, 5 / 10 / 20 frames & 12.7 / 7.5 / 5.9 & 2.5 / 1.6 / 1.0 & 1.8 / 0.71 / 0.35 \\
+no ruler (free acceleration), 20 frames & 242 & 1.0 & 0.34 \\
+observer's camera poses, 20 frames & 233 & 2.0 & 0.84 \\
+observer's gravity direction, 20 frames & 21.7 & 1.0 & 0.34 \\
+\bottomrule
+\end{tabularx}
+\caption{Medians per condition. Noise $\sigma$ = 0.5 / 2 / 4\,px with 20 frames gives 9.4 / 42 /
+61\,mm, 0.48 / 2.0 / 4.0$^\circ$ and 0.17 / 0.74 / 1.3\,rad/s.}
+\end{table}
+
+\paragraph{Batch and recursion.} The recursive fit equals the joint fit at every length, while
+fusing independent fits fails and its covariance is badly calibrated (6\,\% of positions within
+$1\sigma$ with four sub-windows). This supports the first decision: short sub-windows, each
+updating the belief, lose nothing against one long fit. On delay, orientation and spin are good
+after 10 frames; the position needs the ruler's time.
+
+\paragraph{Limits of the test.} The fit was given the true body points, i.e.\ the shape and
+inertia up to scale, with identities known across frames; a learned front end must supply both.
+The observer's camera translation destroys the ruler, so the camera's motion must be recovered
+better before the scale can be trusted with an estimated camera. The data stays below 0.78 of
+half the smallest symmetry angle per frame, so the frame-rate limit itself was not tested.
 
 \paragraph{Sources.} All references were checked against publisher or arXiv listings, except
 \cite{ullman1979interpretation,wallach1953kinetic,teed2021droid}, standard references cited from
