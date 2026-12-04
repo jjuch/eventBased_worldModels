@@ -1,6 +1,6 @@
 # Design note: a corner and edge front end for the trajectory fit
 
-Status: **design note, 4 December 2026; one measurement decided and run (section 5).** Branch
+Status: **design note, 4 December 2026; one measurement decided and run (sections 5, 5a).** Branch
 `recursive-observer`. Background: the geometry test (`trajectory_fit_ceiling_plan.md`, section
 Outcome) and `docs/seeing_rigid_bodies.md`.
 
@@ -114,6 +114,40 @@ median distance across the edge, and the share of edge pixels on a true edge.
   points at texture and background: a fixed bias alone (option A) is not worth it, and selection
   has to come from learning and rigidity (options B, C).
 - These numbers guide the design; they are not a decision to train.
+
+## 5a. Outcome (4 December 2026)
+
+Run: 300 windows, 6000 frames, finished; output in
+`runs/v2_batch_probed/classical_feature_baseline/` (`summary.json`, `examples.png`). The mean
+offset between matched corners and the projected truth is at most 0.03 px per axis, so the
+projection and frame conventions agree.
+
+| shape | corner recall | matched corner error, median / p75 (px) | detections per frame | on a true corner | elsewhere on the body | on the background | edge recall | edge distance, median (px) | edge pixels on a true edge |
+|---|---|---|---|---|---|---|---|---|---|
+| cube | 79 % | 0.39 / 0.61 | 15.2 | 36 % | 9 % | 56 % | 86 % | 0.24 | 48 % |
+| pyramid | 85 % | 0.38 / 0.64 | 20.3 | 19 % | 7 % | 74 % | 87 % | 0.23 | 31 % |
+| tetrahedron | 88 % | 0.33 / 0.57 | 12.7 | 26 % | 7 % | 66 % | 88 % | 0.26 | 37 % |
+| training polyhedra | 83 % | 0.37 / 0.61 | 16.1 | 26 % | 7 % | 66 % | 87 % | 0.24 | 38 % |
+| box (held out) | 78 % | 0.39 / 0.61 | 17.5 | 31 % | 7 % | 63 % | 86 % | 0.24 | 45 % |
+| sphere | – | – | 9.5 | – | 62 % | 38 % | – | – | – |
+
+**Reading against section 5.**
+
+- **Localisation: yes.** Matched corners lie 0.37 px from the truth (median; within 1 px) and 83 %
+  of visible corners are found (at least 70 %). Points of 1-2 px are attainable from these
+  images where corners are visible; a classical detector is at 0.4 px.
+- **Selectivity: no.** Only 26 % of corner detections lie on a true corner (below 30 %); 66 % lie
+  on the background. A fixed corner score mostly points at the textured room, so a fixed bias
+  alone (option A) is not worth it; selection has to come from learning and rigidity.
+
+Not fixed before the run, reported as an observation: on the body itself, detections are mostly
+true corners (26 % against 7 % elsewhere on the body, i.e. 78 % of on-body detections). The
+problem is telling body from background, which the belief's predicted silhouette and rigidity
+address, not finding corners on the body. The background share depends on the crop: the square
+crop around the body's image radius contains much background. Edges behave alike: 87 % of true
+edge length is found at 0.24 px, but only 38 % of edge pixels lie on a true edge. The figure
+shows faint edges between faces of similar brightness (missed), and busy room textures (most of
+the false detections).
 
 ## 6. Risks
 
