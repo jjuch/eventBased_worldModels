@@ -239,7 +239,8 @@ def run_window(window: Window, index: int, datasets: Path) -> dict:
         on_body.append(np.mean(inside) > 0.5)
         on_corner.append(np.mean(near) >= 0.5)
         static.append(static_residual(track, window) <= STATIC_PX)
-    on_body, on_corner, static = map(np.asarray, (on_body, on_corner, static))
+    on_body, on_corner, static = (np.asarray(values, dtype=bool)
+                                  for values in (on_body, on_corner, static))
     lengths = np.array([len(track.frames) for track in tracks])
     record["split"] = [{
         "frames": [low, high],
@@ -274,15 +275,16 @@ def run_window(window: Window, index: int, datasets: Path) -> dict:
                                                               strict=True) if k)),
                       "on_corner": int(sum(c[1] for c, k in zip(candidate_truth, kept,
                                                                 strict=True) if k))}
-    alignment = None
-    if window.shape != "sphere" and kept.sum() >= 3:
-        metric = np.exp(result.belief.state.log_scale) * result.belief.points[kept]
-        alignment = unlabelled_alignment(metric, window.points)
-    if alignment is None:
-        alignment = np.eye(3)
+    metric = np.exp(result.belief.state.log_scale) * result.belief.points[kept]
+    # Orientation needs at least 3 kept points that a fit placed at finite positions; the
+    # sphere's true pattern points are not modelled.
+    orientation_scored = (window.shape != "sphere" and kept.sum() >= 3
+                          and bool(np.isfinite(metric).all()))
+    alignment = (unlabelled_alignment(metric, window.points) if orientation_scored
+                 else np.eye(3))
     scored = structure_errors(result, window, last, alignment=alignment)
     scored.pop("scale_percent")  # the size unit is the start's guess, not the true size
-    if window.shape == "sphere" or kept.sum() < 3:
+    if not orientation_scored:
         scored["orientation_deg"] = None
     record["fit"] = scored
     return record
