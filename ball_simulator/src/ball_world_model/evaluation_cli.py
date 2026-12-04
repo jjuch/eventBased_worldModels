@@ -45,6 +45,31 @@ def register_evaluation_command(app: typer.Typer) -> None:
         summary = run_ceiling(checkpoint, configs, output, windows_per_shape, workers)
         print(summary.get("decision"))
 
+    @app.command("classical-feature-baseline")
+    def classical_feature_baseline_command(
+        windows: Annotated[
+            Path, typer.Option("--windows", exists=True,
+                               help="windows.npz written by trajectory-fit-ceiling"),
+        ],
+        datasets: Annotated[
+            Path, typer.Option("--datasets", exists=True, file_okay=False,
+                               help="workspace folder holding the rendered datasets"),
+        ],
+        output: Annotated[Path, typer.Option("--output", "-o")],
+    ) -> None:
+        """Classical corner and edge detection in the windows' frames, scored against the
+        projected true corners and edges (docs/experiments/corner_edge_front_end_design.md)."""
+        import logging
+
+        from ball_world_model.evaluation.classical_features import run_baseline
+
+        output.mkdir(parents=True, exist_ok=True)
+        logging.basicConfig(
+            level=logging.INFO, format="%(asctime)s %(message)s",
+            handlers=[logging.FileHandler(output / "run.log"), logging.StreamHandler()])
+        summary = run_baseline(windows, datasets, output)
+        print(summary["training_polyhedra"])
+
     @app.command("evaluate-kinematic")
     def evaluate_kinematic_command(
         checkpoint: Annotated[
